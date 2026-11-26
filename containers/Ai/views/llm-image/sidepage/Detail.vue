@@ -17,6 +17,7 @@ import {
   getImageLabelTableColumn,
   getImageSourceTableColumn,
   getContainerImageTableColumn,
+  getCapabilitiesTableColumn,
 } from '../utils/columns'
 
 export default {
@@ -43,6 +44,7 @@ export default {
         getContainerImageTableColumn({ vm: this }),
         getImageNameTableColumn(),
         getImageLabelTableColumn(),
+        getCapabilitiesTableColumn(),
       ],
     }
   },
