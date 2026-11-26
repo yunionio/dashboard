@@ -2223,5 +2223,6 @@
   "compute.ipmi_port_invalid": "ポートは 1～65535 の整数で入力してください",
   "compute.gpu.total_fp16_tflops": "総演算性能",
   "compute.gpu.total_mem": "総メモリ",
-  "compute.gpu.total_tdp_w": "総ピーク電力"
+  "compute.gpu.total_tdp_w": "総ピーク電力",
+  "compute.container_log_previous": "前回終了時のログ"
 }

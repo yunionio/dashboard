@@ -1,0 +1,156 @@
+<template>
+  <div class="resource-playground">
+    <div class="resource-playground__kinds mb-3">
+      <a-radio-group v-model="activeKind" size="small" button-style="solid">
+        <a-radio-button
+          v-for="k in allKinds"
+          :key="k"
+          :value="k"
+          :disabled="!availableKinds.includes(k)">
+          {{ kindLabel(k) }}
+        </a-radio-button>
+      </a-radio-group>
+    </div>
+
+    <ai-chat
+      v-if="activeKind === 'chat'"
+      :key="chatKey"
+      mode="chatTest"
+      :data="data"
+      :res-id="resId"
+      :initial-virtual-key-id="initialVirtualKeyId"
+      :initial-virtual-key="initialVirtualKey"
+      :initial-chat-model="initialModel" />
+
+    <template v-else>
+      <playground-toolbar
+        :key="`toolbar-${activeKind}`"
+        locked
+        :kind="activeKind"
+        :locked-target="data"
+        :locked-target-type="targetType"
+        :initial-model="initialModel"
+        :initial-virtual-key-id="initialVirtualKeyId"
+        @change="onToolbarChange" />
+      <embedding-panel
+        v-if="activeKind === 'embedding'"
+        :selection="selection" />
+      <rerank-panel
+        v-else-if="activeKind === 'rerank'"
+        :selection="selection" />
+      <tts-panel
+        v-else-if="activeKind === 'tts'"
+        :selection="selection" />
+    </template>
+  </div>
+</template>
+
+<script>
+import AiChat from '@Ai/sections/Chat'
+import { categoriesMatchKind } from '@Ai/utils/playgroundTargets'
+import PlaygroundToolbar from './PlaygroundToolbar'
+import EmbeddingPanel from './EmbeddingPanel'
+import RerankPanel from './RerankPanel'
+import TtsPanel from './TtsPanel'
+
+const ALL_KINDS = ['chat', 'embedding', 'rerank', 'tts']
+
+export default {
+  name: 'ResourcePlayground',
+  components: {
+    AiChat,
+    PlaygroundToolbar,
+    EmbeddingPanel,
+    RerankPanel,
+    TtsPanel,
+  },
+  props: {
+    data: {
+      type: Object,
+      required: true,
+    },
+    resId: {
+      type: String,
+      required: true,
+    },
+    /** 'deployment' | 'routing' — how openaiBase / models are resolved. */
+    targetType: {
+      type: String,
+      default: 'deployment',
+      validator: v => ['deployment', 'routing'].includes(v),
+    },
+    initialKind: {
+      type: String,
+      default: '',
+    },
+    initialVirtualKeyId: {
+      type: String,
+      default: '',
+    },
+    initialVirtualKey: {
+      type: String,
+      default: '',
+    },
+    initialModel: {
+      type: String,
+      default: '',
+    },
+  },
+  data () {
+    return {
+      allKinds: ALL_KINDS,
+      activeKind: 'chat',
+      selection: null,
+    }
+  },
+  computed: {
+    availableKinds () {
+      const cats = this.data?.categories
+      const kinds = ALL_KINDS.filter(k => categoriesMatchKind(cats, k))
+      return kinds.length ? kinds : ['chat']
+    },
+    chatKey () {
+      return `${this.targetType}:${this.resId}`
+    },
+  },
+  watch: {
+    availableKinds: {
+      immediate: true,
+      handler (kinds) {
+        this.ensureActiveKind(kinds)
+      },
+    },
+    initialKind (val) {
+      this.ensureActiveKind(this.availableKinds, val)
+    },
+  },
+  methods: {
+    kindLabel (kind) {
+      return this.$t(`aice.aiproxy.playground.kind.${kind}`)
+    },
+    ensureActiveKind (kinds, preferred) {
+      const list = Array.isArray(kinds) && kinds.length ? kinds : ['chat']
+      const want = String(preferred || this.initialKind || this.activeKind || '').trim()
+      if (want && list.includes(want)) {
+        this.activeKind = want
+        return
+      }
+      if (!list.includes(this.activeKind)) {
+        this.activeKind = list[0]
+      }
+    },
+    onToolbarChange (selection) {
+      this.selection = selection
+    },
+  },
+}
+</script>
+
+<style lang="less" scoped>
+.resource-playground {
+  &__kinds {
+    display: flex;
+    flex-wrap: wrap;
+  }
+}
+</style>
