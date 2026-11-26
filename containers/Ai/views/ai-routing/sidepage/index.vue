@@ -19,6 +19,7 @@
       :on-manager="onManager"
       :detail-on-manager="onManager"
       :columns="columns"
+      :initial-kind="chatTestKind"
       :initial-virtual-key-id="chatTestVirtualKeyId"
       :initial-virtual-key="chatTestVirtualKey"
       :initial-chat-model="chatTestClientModel" />
@@ -48,6 +49,7 @@ export default {
   mixins: [SidePageMixin, WindowsMixin, ColumnsMixin, SingleActionsMixin],
   data () {
     return {
+      chatTestKind: '',
       chatTestVirtualKeyId: '',
       chatTestVirtualKey: '',
       chatTestClientModel: '',
@@ -79,8 +81,9 @@ export default {
     this.$bus.$off('aiRoutingOpenChatTest', this.handleOpenChatTest)
   },
   methods: {
-    handleOpenChatTest ({ routingId, virtualKeyId, virtualKey, clientModel }) {
+    handleOpenChatTest ({ routingId, virtualKeyId, virtualKey, clientModel, kind }) {
       if (routingId !== this.data.id) return
+      this.chatTestKind = kind || ''
       this.chatTestVirtualKeyId = virtualKeyId || ''
       this.chatTestVirtualKey = virtualKey || ''
       this.chatTestClientModel = clientModel || ''

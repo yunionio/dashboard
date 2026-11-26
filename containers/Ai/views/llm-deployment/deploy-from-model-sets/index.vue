@@ -37,7 +37,7 @@
                   <a-tag v-if="spec.backend">{{ spec.backend }}</a-tag>
                   <a-tag v-if="spec.mode">{{ spec.mode }}</a-tag>
                   <a-tag v-if="spec.quantization">{{ spec.quantization }}</a-tag>
-                  <a-tag v-if="spec.source" color="cyan">{{ spec.source }}</a-tag>
+                  <a-tag v-if="spec.source" color="cyan">{{ sourceLabel(spec.source) }}</a-tag>
                 </div>
                 <div class="spec-row-source">{{ specSourceText(spec) }}</div>
                 <div v-if="(spec.backend_parameters || []).length > 0" class="spec-row-params">
@@ -53,7 +53,8 @@
               :key="deployFormKey"
               ref="deployFormRef"
               :deploy-form="deployForm"
-              :llm-type="deployLlmType" />
+              :llm-type="deployLlmType"
+              :categories="deployCategories" />
           </template>
 
           <a-alert
@@ -87,6 +88,7 @@ import {
   isCatalogInferenceBackend,
   resolveCatalogLlmType,
 } from '@Ai/utils/catalogSpec'
+import { getLlmSkuSourceLabel } from '@Ai/views/llm-sku/utils/skuSourceDisplay'
 
 export default {
   name: 'LlmDeploymentDeployFromModelSets',
@@ -122,6 +124,11 @@ export default {
       if (!this.selectedSpec) return ''
       return resolveCatalogLlmType(this.selectedSpec)
     },
+    deployCategories () {
+      const fromSet = Array.isArray(this.set?.categories) ? this.set.categories : []
+      const fromSpec = Array.isArray(this.selectedSpec?.categories) ? this.selectedSpec.categories : []
+      return fromSpec.length ? fromSpec : fromSet
+    },
     deployFormKey () {
       return `${getCatalogSpecId(this.selectedSpec)}-${this.deployLlmType}`
     },
@@ -136,6 +143,7 @@ export default {
   },
   methods: {
     getCatalogSpecId,
+    sourceLabel: getLlmSkuSourceLabel,
     specTitle (spec) {
       if (!spec) return ''
       if (spec.name || spec.label) return spec.name || spec.label
@@ -186,7 +194,7 @@ export default {
       }
       this.submitLoading = true
       try {
-        const payload = buildCatalogDeploymentPayload(this.deployForm, spec, this.deployLlmType, this.podPciModels)
+        const payload = buildCatalogDeploymentPayload(this.deployForm, spec, this.deployLlmType, this.podPciModels, this.set)
         await this.deploymentsManager.create({ data: payload })
         this.$message.success(this.$t('common.success'))
         this.clearSet()

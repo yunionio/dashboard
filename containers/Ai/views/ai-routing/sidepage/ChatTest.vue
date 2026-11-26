@@ -1,20 +1,22 @@
 <template>
-  <ai-chat
-    mode="chatTest"
+  <resource-playground
+    :key="playgroundKey"
+    target-type="routing"
     :data="data"
     :res-id="resId"
+    :initial-kind="initialKind"
     :initial-virtual-key-id="initialVirtualKeyId"
     :initial-virtual-key="initialVirtualKey"
-    :initial-chat-model="initialChatModel" />
+    :initial-model="initialChatModel" />
 </template>
 
 <script>
-import AiChat from '@Ai/sections/Chat'
+import ResourcePlayground from '@Ai/sections/ResourcePlayground'
 
 export default {
   name: 'AiRoutingChatTest',
   components: {
-    AiChat,
+    ResourcePlayground,
   },
   props: {
     data: {
@@ -24,6 +26,10 @@ export default {
     resId: {
       type: String,
       required: true,
+    },
+    initialKind: {
+      type: String,
+      default: '',
     },
     initialVirtualKeyId: {
       type: String,
@@ -36,6 +42,16 @@ export default {
     initialChatModel: {
       type: String,
       default: '',
+    },
+  },
+  computed: {
+    playgroundKey () {
+      return [
+        this.resId,
+        this.initialKind || '',
+        this.initialVirtualKeyId || '',
+        this.initialChatModel || '',
+      ].join(':')
     },
   },
 }
