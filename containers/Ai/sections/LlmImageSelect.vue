@@ -100,6 +100,10 @@ export default {
       if (item.app_name) {
         parts.push(`${this.$t('aice.llm_image.app_name')}：${item.app_name}`)
       }
+      const caps = Array.isArray(item.capabilities) ? item.capabilities : []
+      if (caps.some(c => String(c).toLowerCase() === 'omni')) {
+        parts.push(this.$t('aice.llm_image.capability.omni'))
+      }
       const desc = item.description
       if (desc && desc !== '-') {
         parts.push(desc)
