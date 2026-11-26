@@ -2221,5 +2221,6 @@
   "compute.ipmi_port_invalid": "Port must be an integer between 1 and 65535",
   "compute.gpu.total_fp16_tflops": "Total compute",
   "compute.gpu.total_mem": "Total memory",
-  "compute.gpu.total_tdp_w": "Total peak power"
+  "compute.gpu.total_tdp_w": "Total peak power",
+  "compute.container_log_previous": "Previous terminated logs"
 }
