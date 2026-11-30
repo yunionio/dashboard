@@ -2225,5 +2225,6 @@
   "compute.ipmi_port_invalid": "端口需为 1-65535 之间的整数",
   "compute.gpu.total_fp16_tflops": "总算力",
   "compute.gpu.total_mem": "总显存",
-  "compute.gpu.total_tdp_w": "总峰值功率"
+  "compute.gpu.total_tdp_w": "总峰值功率",
+  "compute.container_log_previous": "上次退出日志"
 }

@@ -23,6 +23,9 @@
         </a-row>
       </a-form-model-item>
       <a-form-model-item>
+        <a-checkbox v-model="form.previous">{{ $t('compute.container_log_previous') }}</a-checkbox>
+      </a-form-model-item>
+      <a-form-model-item>
         <a-button type="primary" style="margin-left: -20px;" @click="fetchUrl">{{$t('common.ok')}}</a-button>
       </a-form-model-item>
     </a-form-model>
@@ -46,6 +49,7 @@ export default {
         activeContainer: '',
         time: 3600,
         customTime: 3600,
+        previous: false,
       },
       connectParams: '',
       durationOptions: [
@@ -93,7 +97,10 @@ export default {
     async fetchUrl () {
       const params = {
         container_id: this.form.activeContainer,
-        follow: true,
+        follow: !this.form.previous,
+      }
+      if (this.form.previous) {
+        params.previous = true
       }
       if (!this.isAllTime) {
         if (this.isCustomTime) {

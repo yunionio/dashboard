@@ -76,3 +76,28 @@ export const getAppNameTableColumn = () => {
     },
   }
 }
+
+export const getCapabilitiesTableColumn = () => {
+  return {
+    field: 'capabilities',
+    title: i18n.t('aice.llm_image.capabilities'),
+    width: 120,
+    formatter: ({ row }) => {
+      const caps = Array.isArray(row.capabilities) ? row.capabilities : []
+      return caps.length ? caps.join(', ') : '-'
+    },
+    slots: {
+      default: ({ row }, h) => {
+        const caps = Array.isArray(row.capabilities) ? row.capabilities : []
+        if (!caps.length) return '-'
+        return caps.map((cap, idx) => h('a-tag', {
+          key: idx,
+          class: 'mr-1',
+          props: { color: String(cap).toLowerCase() === 'omni' ? 'purple' : undefined },
+        }, String(cap).toLowerCase() === 'omni'
+          ? i18n.t('aice.llm_image.capability.omni')
+          : cap))
+      },
+    },
+  }
+}
