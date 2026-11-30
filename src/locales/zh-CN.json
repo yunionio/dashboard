@@ -3781,6 +3781,7 @@
   "scope.text_4": "API AccessKey",
   "scope.text_5": "更改密码",
   "scope.text_6": "退出",
+  "scope.try_new_version": "新版尝鲜",
   "scope.text_7": "新建中，请稍后",
   "scope.text_8": "注意：这是用户能查看 AccessKeySecret 的唯一机会，请及时保存！",
   "scope.text_9": "新建 AccessKey 成功",

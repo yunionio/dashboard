@@ -3757,6 +3757,7 @@
   "scope.text_4": "API AccessKeys",
   "scope.text_5": "Change Password",
   "scope.text_6": "Exit",
+  "scope.try_new_version": "Try new UI",
   "scope.text_7": "Newly created, please wait",
   "scope.text_8": "Note: This is the only opportunity for users to view AccessKeySecret, please save it in time!",
   "scope.text_9": "Create AccessKey succeeded",
