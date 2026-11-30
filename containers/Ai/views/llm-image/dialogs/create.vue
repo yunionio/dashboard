@@ -66,6 +66,13 @@
             v-model="form.app_name"
             :placeholder="$t('common.tips.input', [$t('aice.llm_image.app_name')])" />
         </a-form-model-item>
+        <a-form-model-item
+          v-if="form.llm_type === 'vllm'"
+          :label="$t('aice.llm_image.capability.omni')">
+          <a-checkbox v-model="form.omni">
+            {{ $t('aice.llm_image.capability.omni_help') }}
+          </a-checkbox>
+        </a-form-model-item>
       </a-form-model>
     </div>
     <div slot="footer">
@@ -105,6 +112,7 @@ export default {
         ? 'container_image'
         : 'manual'
     }
+    const caps = Array.isArray(data.capabilities) ? data.capabilities : []
     return {
       loading: false,
       type: this.params.type,
@@ -118,6 +126,7 @@ export default {
         image_name: data.image_name || undefined,
         image_label: data.image_label || undefined,
         app_name: data.app_name || undefined,
+        omni: caps.some(c => String(c).toLowerCase() === 'omni'),
       },
       rules: {
         name: [{ required: true, validator: this.$validate('imageName') }],
@@ -221,6 +230,9 @@ export default {
       }
       if (this.form.llm_type === 'desktop' && this.form.app_name) {
         data.app_name = this.form.app_name
+      }
+      if (this.form.llm_type === 'vllm') {
+        data.capabilities = this.form.omni ? ['omni'] : []
       }
       if (this.form.image_source === 'container_image') {
         data.container_image_id = this.form.container_image_id
