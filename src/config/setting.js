@@ -3,7 +3,7 @@ import storage from '@/utils/storage'
 import { getLanguage } from '@/utils/common/cookie'
 
 const _l2MenuVisible = storage.get('__oc_l2_menu_visible__')
-const defaultBrand = { 'zh-CN': '内置虚拟化', en: 'Buiilt-in Virtualization', 'ja-JP': '内蔵バーチャライゼーション', 'es-ES': 'Virtualización integrada' }
+const defaultBrand = { 'zh-CN': '内置虚拟化', en: 'Built-in Virtualization', 'ja-JP': '内蔵バーチャライゼーション', 'es-ES': 'Virtualización integrada' }
 
 export default {
   language: getLanguage(),
