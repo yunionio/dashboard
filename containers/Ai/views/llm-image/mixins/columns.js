@@ -11,6 +11,7 @@ import {
   getImageSourceTableColumn,
   getContainerImageTableColumn,
   getAppNameTableColumn,
+  getCapabilitiesTableColumn,
 } from '../utils/columns'
 
 export default {
@@ -52,6 +53,8 @@ export default {
     ]
     if (imageCtx.isDesktopImageRoute) {
       columns.push(getAppNameTableColumn())
+    } else {
+      columns.push(getCapabilitiesTableColumn())
     }
     columns.push(
       getProjectTableColumn(),
