@@ -23,6 +23,7 @@
       :getParams="getParams"
       :on-manager="onManager"
       :columns="columns"
+      :initial-kind="chatTestKind"
       :initial-virtual-key-id="chatTestVirtualKeyId"
       :initial-virtual-key="chatTestVirtualKey"
       :initial-chat-model="chatTestClientModel" />
@@ -53,6 +54,7 @@ export default {
   mixins: [SidePageMixin, WindowsMixin, ColumnsMixin, SingleActionsMixin],
   data () {
     return {
+      chatTestKind: '',
       chatTestVirtualKeyId: '',
       chatTestVirtualKey: '',
       chatTestClientModel: '',
@@ -87,8 +89,9 @@ export default {
     this.$bus.$off('llmDeploymentOpenChatTest', this.handleOpenChatTest)
   },
   methods: {
-    handleOpenChatTest ({ deploymentId, virtualKeyId, virtualKey, clientModel }) {
+    handleOpenChatTest ({ deploymentId, virtualKeyId, virtualKey, clientModel, kind }) {
       if (deploymentId !== this.data.id) return
+      this.chatTestKind = kind || ''
       this.chatTestVirtualKeyId = virtualKeyId || ''
       this.chatTestVirtualKey = virtualKey || ''
       this.chatTestClientModel = clientModel || ''
