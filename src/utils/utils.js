@@ -1173,6 +1173,21 @@ export const escapeHTML = str =>
   )
 /* eslint-enable */
 
+/* eslint-disable */
+export const unescapeHTML = str =>
+  String(str == null ? '' : str).replace(
+    /&(?:amp|#39|quot|lt|gt);/g,
+    entity =>
+    ({
+      '&amp;': '&',
+      '&lt;': '<',
+      '&gt;': '>',
+      '&#39;': "'",
+      '&quot;': '"',
+    }[entity] || entity),
+  )
+/* eslint-enable */
+
 /**
  * 替换云账号中OneStack、费用云账号中的YunionCloud为oem.brand.en
  * @param {Object} param data: {Array|Object}
