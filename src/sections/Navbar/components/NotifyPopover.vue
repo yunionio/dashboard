@@ -27,7 +27,7 @@
                   <div class="item-header-type">{{$t('navbar.tips.service_message')}}</div>
                   <div class="item-header-time flex-fill text-right">{{ $moment(item.created_at).format() }}</div>
                 </div>
-                <div class="item-content mt-2">{{ item.title }}</div>
+                <div class="item-content mt-2">{{ unescapeHTML(item.title) }}</div>
               </li>
             </ul>
           </template>
@@ -39,6 +39,8 @@
 
 <script>
 import { mapGetters } from 'vuex'
+
+import { unescapeHTML } from '@/utils/utils'
 
 export default {
   name: 'NotifyPopover',
@@ -73,6 +75,7 @@ export default {
     this.manager = new this.$Manager('notifications', 'v1')
   },
   methods: {
+    unescapeHTML,
     async fetchNotify () {
       this.loading = true
       const params = {
