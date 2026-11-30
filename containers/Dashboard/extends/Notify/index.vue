@@ -16,7 +16,10 @@
       <div class="dashboard-card-body flex-column mini-text justify-content-center">
         <template v-if="data && data[0]">
           <div class="flex-fill position-relative">
-            <div class="dashboard-fco-wrap">{{ data[0]['content'] }}</div>
+            <div class="dashboard-fco-wrap">
+              <div v-if="data[0].title" class="notice-title">{{ data[0].title }}</div>
+              <div class="notice-content">{{ data[0].content }}</div>
+            </div>
           </div>
           <div class="d-flex flex-shrink-0 flex-grow-0 mt-1">
             <div class="text-color-help flex-fill">{{ data[0]['author'] }} · {{ $moment(data[0]['updated_at']).fromNow() }}</div>
@@ -182,6 +185,7 @@ export default {
         const params = {
           scope: this.$store.getters.scope,
           $t: getRequestT(),
+          limit: 1,
         }
         if (this.isAdminMode) {
           if (this.dataRangeParams?.scope === 'system') {
@@ -256,3 +260,15 @@ export default {
   },
 }
 </script>
+
+<style lang="less" scoped>
+.notice-title {
+  font-weight: 500;
+  margin-bottom: 8px;
+  word-break: break-word;
+}
+.notice-content {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+</style>
