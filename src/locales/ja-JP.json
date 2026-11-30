@@ -3770,6 +3770,7 @@
   "scope.text_4": "API アクセスキー",
   "scope.text_5": "パスワードを変更する",
   "scope.text_6": "辞める",
+  "scope.try_new_version": "新UIを試す",
   "scope.text_7": "途中で新しい、しばらくお待ちください",
   "scope.text_8": "注:これはユーザーがAccessKeySecretを表示する唯一の機会ですので、時間内に保存してください!",
   "scope.text_9": "新しいアクセスキーが成功しました",
