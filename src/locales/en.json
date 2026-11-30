@@ -3089,7 +3089,7 @@
   "auth.mfa.title": "Please answer the following security questions for identity verification",
   "auth.question.reset.success": "Reset the secret key successfully, please scan the code again to bind",
   "auth.login.cas.tooltip": "CAS Login",
-  "auth.login.fast.login.title": "Sign in with",
+  "auth.login.fast.login.title": "Third-party sign-in",
   "auth.login.fast.login.fail": "Login failed, please log in again",
   "auth.remove.history.user.btn": "Remove Account",
   "auth.outher.history.user.btn": "Use Another Account",
@@ -5648,7 +5648,7 @@
     "month": "month",
     "year": "year"
   },
-  "common.yunion_cloud": "Buiilt-in Virtualization",
+  "common.yunion_cloud": "Built-in Virtualization",
   "common.not_limited": "no limit",
   "common.not_set": "Not set",
   "common.change_bandwidth": "Adjust Bandwidth",
