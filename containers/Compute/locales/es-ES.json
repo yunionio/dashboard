@@ -2227,5 +2227,6 @@
   "compute.disk.high_performance_extra": "Activar el modo de alto rendimiento consume recursos adicionales de CPU",
   "compute.gpu.total_fp16_tflops": "Cómputo total",
   "compute.gpu.total_mem": "Memoria total",
-  "compute.gpu.total_tdp_w": "Potencia pico total"
+  "compute.gpu.total_tdp_w": "Potencia pico total",
+  "compute.container_log_previous": "Registros de la terminación anterior"
 }
