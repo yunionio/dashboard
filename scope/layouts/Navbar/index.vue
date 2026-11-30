@@ -150,7 +150,9 @@
           <a-menu-item key="toClouduser" v-if="showClouduser && showMenuMap.clouduser"><a-icon class="mr-2 ml-2" type="cloud-upload" />{{ $t('scope.cloudid') }}</a-menu-item>
           <a-menu-item key="toCredentials" v-if="showMenuMap.credential"><icon class="mr-2 ml-2" type="access-credentials" />{{ $t('common_631') }}</a-menu-item>
           <a-menu-item key="handleUpdatePassword" v-if="showMenuMap['change-password']"><a-icon class="mr-2 ml-2" type="usergroup-delete" />{{ $t('scope.text_5') }}</a-menu-item>
-          <a-menu-item key="toNewVersion"><a-icon class="mr-2 ml-2" type="swap" />新版尝鲜</a-menu-item>
+          <a-menu-item key="toNewVersion">
+            <icon class="mr-2 ml-2" type="navbar-try-new-version" />{{ $t('scope.try_new_version') }}
+          </a-menu-item>
           <a-menu-item key="logout"><a-icon class="mr-2 ml-2" type="logout" />{{ $t('scope.text_6') }}</a-menu-item>
         </a-menu>
       </a-dropdown>
