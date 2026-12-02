@@ -15,8 +15,7 @@
             style="width: 200px"
             :placeholder="$t('common.select')">
             <a-select-option value="">{{ $t('compute.text_1') }}</a-select-option>
-            <a-select-option value="4.2.0">4.2.0</a-select-option>
-            <a-select-option value="10.0.7">10.0.7</a-select-option>
+            <a-select-option v-for="ver in qemuVersionOptions" :key="ver" :value="ver">{{ ver }}</a-select-option>
           </a-select>
         </a-form-item>
         <a-form-item class="mb-0" v-show="canAutoPrepaid">
@@ -43,6 +42,22 @@ import WindowsMixin from '@/mixins/windows'
 import WorkflowMixin from '@/mixins/workflow'
 import { BATCH_OPERATE_SERVERS_MAX } from '@/constants/workflow'
 import { getNameDescriptionTableColumn, getStatusTableColumn } from '@/utils/common/tableColumn'
+
+function parseHostQemuVersions (metadata) {
+  if (!metadata || metadata.qemu_versions == null || metadata.qemu_versions === '') {
+    return []
+  }
+  try {
+    const raw = metadata.qemu_versions
+    const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw
+    if (!Array.isArray(parsed)) return []
+    return parsed
+      .map(v => (v == null ? '' : String(v).trim()))
+      .filter(Boolean)
+  } catch (e) {
+    return []
+  }
+}
 
 export default {
   name: 'VmStartDialog',
@@ -91,6 +106,7 @@ export default {
         },
       },
       dataList: [],
+      qemuVersionOptions: [],
     }
   },
   computed: {
@@ -115,10 +131,13 @@ export default {
     isOpenWorkflow () {
       return this.checkWorkflowEnabled(this.WORKFLOW_TYPES.APPLY_SERVER_START)
     },
-    /** 所选机器均为 KVM 时才展示 QEMU 版本 */
+    /** KVM 且宿主机 metadata.qemu_versions 解析成功时展示 */
     showQemuVersion () {
       if (this.hideAdvancedOptions) return false
-      return this.dataList.length > 0 && this.dataList.every(item => item.hypervisor === 'kvm')
+      if (!this.dataList.length || !this.dataList.every(item => item.hypervisor === 'kvm')) {
+        return false
+      }
+      return this.qemuVersionOptions.length > 0
     },
   },
   created () {
@@ -134,6 +153,41 @@ export default {
       } else {
         this.dataList = this.params.data || []
       }
+      await this.loadQemuVersionOptions()
+    },
+    async loadQemuVersionOptions () {
+      this.qemuVersionOptions = []
+      if (this.hideAdvancedOptions) return
+      const kvmServers = this.dataList.filter(item => item.hypervisor === 'kvm')
+      if (!kvmServers.length) return
+      if (kvmServers.some(item => !item.host_id)) return
+      const hostIds = [...new Set(kvmServers.map(item => item.host_id))]
+      try {
+        const { data: { data: hosts = [] } } = await new this.$Manager('hosts', 'v2').batchGet({
+          id: hostIds,
+        })
+        const versionLists = hosts.map(host => parseHostQemuVersions(host.metadata))
+        if (!versionLists.length || versionLists.some(list => !list.length)) {
+          return
+        }
+        let options = versionLists[0]
+        for (let i = 1; i < versionLists.length; i++) {
+          options = options.filter(ver => versionLists[i].includes(ver))
+        }
+        this.qemuVersionOptions = [...new Set(options)]
+      } catch (error) {
+        this.qemuVersionOptions = []
+      }
+    },
+    emitQemuVersionRefreshBus () {
+      const params = this.buildStartParams()
+      if (!params.qemu_version) return
+      const ids = this.dataList.filter(item => item.status !== 'running').map(item => item.id)
+      if (!ids.length) return
+      this.$bus.$emit('vm-instance-start-qemu-version', {
+        ids,
+        qemuVersion: params.qemu_version,
+      })
     },
     buildStartParams () {
       const data = {}
@@ -178,6 +232,7 @@ export default {
           await this.handleShutDownByWorkflowSubmit()
         } else {
           await this.doShutDownSubmit()
+          this.emitQemuVersionRefreshBus()
         }
         this.loading = false
         this.cancelDialog()
