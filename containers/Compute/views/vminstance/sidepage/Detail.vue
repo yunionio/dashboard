@@ -176,6 +176,9 @@ export default {
       cmdline: '',
       qemu_version: '',
       showCmdline: false,
+      watchQemuAfterStart: false,
+      qemuRefreshCount: 0,
+      expectedQemuVersion: '',
     }
   },
   computed: {
@@ -713,11 +716,54 @@ export default {
         this.fetchGuestIsolatedDevices()
       },
     },
+    'data.status' (val, oldVal) {
+      this.onStatusChangeForQemuWatch(val, oldVal)
+    },
   },
   created () {
     this.initQemuInfo()
+    this.$bus.$on('vm-instance-start-qemu-version', this.handleStartWithQemuVersion)
+  },
+  beforeDestroy () {
+    this.resetQemuStartWatch()
+    this.$bus.$off('vm-instance-start-qemu-version', this.handleStartWithQemuVersion)
   },
   methods: {
+    resetQemuStartWatch () {
+      this.watchQemuAfterStart = false
+      this.qemuRefreshCount = 0
+      this.expectedQemuVersion = ''
+    },
+    isQemuInfoSatisfied () {
+      const expected = String(this.expectedQemuVersion || '').trim()
+      if (!expected) return false
+      const version = String(this.qemu_version || '').trim()
+      return version !== '' && version !== '-' && version === expected
+    },
+    handleStartWithQemuVersion (payload) {
+      const ids = Array.isArray(payload) ? payload : (payload?.ids || [])
+      const qemuVersion = Array.isArray(payload) ? '' : (payload?.qemuVersion || '')
+      const list = Array.isArray(ids) ? ids : [ids]
+      if (!list.some(id => String(id) === String(this.data?.id))) return
+      if (!qemuVersion) return
+      this.resetQemuStartWatch()
+      this.expectedQemuVersion = String(qemuVersion).trim()
+      this.watchQemuAfterStart = true
+    },
+    async onStatusChangeForQemuWatch (val, oldVal) {
+      if (!this.watchQemuAfterStart) return
+      if (val === oldVal) return
+      if (val === 'start_start') return
+      if (this.qemuRefreshCount >= 2) {
+        this.resetQemuStartWatch()
+        return
+      }
+      await this.initQemuInfo()
+      this.qemuRefreshCount += 1
+      if (this.isQemuInfoSatisfied() || this.qemuRefreshCount >= 2) {
+        this.resetQemuStartWatch()
+      }
+    },
     getIsolatedDevicesForDisplay (row) {
       if (this.guestIsolatedDevices.length) return this.guestIsolatedDevices
       return row.isolated_devices || []
