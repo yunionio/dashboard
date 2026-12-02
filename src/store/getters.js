@@ -1,3 +1,7 @@
+const isOpenSourceEdition = state => !process.env.VUE_APP_IS_PRIVATE || state.app.isSysCE
+
+const DEFAULT_THEME_COLOR = '#1890FF'
+
 export default {
   logo: (state, getters) => getters['app/logo'],
   loginLogo: (state, getters) => getters['app/loginLogo'],
@@ -24,13 +28,19 @@ export default {
   isSidepageOpen: (state, getters) => getters['sidePage/isSidepageOpen'],
   userConfigInfo: (state, getters) => state.userConfig.info,
   profile: (state, getters) => state.profile.data,
-  theme: (state, getters) => {
+  theme: (state) => {
+    if (isOpenSourceEdition(state)) {
+      return state.setting.theme
+    }
     const profile = state.profile.data
     return (profile.value && profile.value.theme) || state.setting.theme
   },
-  themeColor: (state, getters) => {
+  themeColor: (state) => {
+    if (isOpenSourceEdition(state)) {
+      return process.env.THEME_COLOR || DEFAULT_THEME_COLOR
+    }
     const profile = state.profile.data
-    return (profile.value && profile.value.themeColor) || state.setting.themeColor
+    return (profile.value && profile.value.themeColor) || state.setting.themeColor || DEFAULT_THEME_COLOR
   },
   setting: state => state.setting,
   scopedPolicy: state => state.scopedPolicy,
