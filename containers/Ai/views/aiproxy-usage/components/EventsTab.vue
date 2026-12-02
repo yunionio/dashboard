@@ -76,6 +76,11 @@ export default {
           { label: this.$t('res.project'), key: 'project_name' },
           { label: this.$t('res.domain'), key: 'domain_name' },
           { label: this.$t('aice.aiproxy.usage.input_token_short'), key: 'input_tokens' },
+          {
+            label: this.$t('aice.aiproxy.usage.cached_tokens'),
+            key: 'cached_tokens',
+            formatter: ({ row }) => row.tokens?.cached_tokens ?? row.cached_tokens ?? 0,
+          },
           { label: this.$t('aice.aiproxy.usage.output_token_short'), key: 'output_tokens' },
           { label: this.$t('aice.aiproxy.usage.total_token_short'), key: 'total_tokens' },
           { label: this.$t('aice.aiproxy.usage.latency'), key: 'latency_ms' },
@@ -197,6 +202,12 @@ export default {
           title: this.$t('aice.aiproxy.usage.input_token_short'),
           minWidth: 90,
           formatter: ({ cellValue }) => cellValue ?? 0,
+        },
+        {
+          field: 'cached_tokens',
+          title: this.$t('aice.aiproxy.usage.cached_tokens'),
+          minWidth: 100,
+          formatter: ({ row }) => row.tokens?.cached_tokens ?? row.cached_tokens ?? 0,
         },
         {
           field: 'output_tokens',
