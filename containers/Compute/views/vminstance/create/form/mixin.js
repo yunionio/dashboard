@@ -712,7 +712,6 @@ export default {
         VM_CREATE_FORM_DRAFT_FIELD.VGA,
         VM_CREATE_FORM_DRAFT_FIELD.MACHINE,
         VM_CREATE_FORM_DRAFT_FIELD.IS_DAEMON,
-        VM_CREATE_FORM_DRAFT_FIELD.QEMU_VERSION,
       ]
       return keys.some((key) => {
         const draft = this.readCreateFormFieldDraft(key)
@@ -741,7 +740,6 @@ export default {
         }
         ;[
           VM_CREATE_FORM_DRAFT_FIELD.IS_DAEMON,
-          VM_CREATE_FORM_DRAFT_FIELD.QEMU_VERSION,
           VM_CREATE_FORM_DRAFT_FIELD.DEPLOY_TELEGRAF,
         ].forEach((key) => {
           try { this.restoreCreateFormFieldDraft(key) } catch (e) { /* ignore */ }
@@ -1375,7 +1373,6 @@ export default {
       if (initData.vdi) kvmAdvance.vdi = initData.vdi
       if (initData.vga) kvmAdvance.vga = initData.vga
       if (initData.machine) kvmAdvance.machine = initData.machine
-      if (initData.qemu_version) kvmAdvance.qemu_version = initData.qemu_version
       if (Object.prototype.hasOwnProperty.call(initData, 'is_daemon')) {
         kvmAdvance.is_daemon = !!initData.is_daemon
       }
