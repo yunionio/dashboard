@@ -4,6 +4,7 @@ export default {
       instanceGroupActions: [
         {
           label: this.$t('compute.text_272'),
+          permission: 'llms_perform_start',
           action: () => {
             this.createDialog('LlmBatchConfirmDialog', {
               data: this.list.selectedItems,
@@ -57,6 +58,7 @@ export default {
         },
         {
           label: this.$t('common.text00043'),
+          permission: 'llms_perform_syncstatus',
           action: () => {
             this.onManager('batchPerformAction', {
               steadyStatus: ['running', 'ready'],
@@ -125,6 +127,7 @@ export default {
               },
               {
                 label: this.$t('table.action.delete'),
+                permission: 'llms_delete',
                 action: () => {
                   this.createDialog('DeleteResDialog', {
                     vm: this,
