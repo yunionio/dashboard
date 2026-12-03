@@ -1,6 +1,6 @@
 import { sizestr } from '@/utils/utils'
 import i18n from '@/locales'
-import { aiModelCategoryTagColor } from '@Ai/constants/aiModelCategory'
+import { aiModelCategoryTagColor, parseAiModelCategories } from '@Ai/constants/aiModelCategory'
 import { formatDevicesDisplay } from '@Ai/utils/deviceFormUtils'
 import { getSkuModelDisplayText } from './modelDisplay'
 import LlmSkuMountedModels from '../components/LlmSkuMountedModels.vue'
@@ -225,13 +225,10 @@ export const getLlmSkuCategoriesTableColumn = () => {
     field: 'categories',
     title: i18n.t('aice.llm_sku.categories'),
     minWidth: 140,
-    formatter: ({ row }) => (Array.isArray(row.categories) && row.categories.length
-      ? row.categories.join(', ')
-      : '-'),
+    formatter: ({ row }) => parseAiModelCategories(row.categories).join(', '),
     slots: {
       default: ({ row }, h) => {
-        const cats = Array.isArray(row.categories) ? row.categories : []
-        if (!cats.length) return '-'
+        const cats = parseAiModelCategories(row.categories)
         return cats.map((cat, idx) => h('a-tag', {
           key: idx,
           class: 'mr-1',

@@ -8,9 +8,11 @@ import {
   isRerankCategory,
   isTtsCategory,
   categoriesNeedOmniImage,
+  inferCategoriesFromPipelineTag,
   llmImageHasOmniCapability,
   normalizeAiModelCategory,
   normalizeAiModelCategoryList,
+  parseAiModelCategories,
   resolveModelCategoryFromList,
 } from '../aiModelCategory'
 
@@ -76,7 +78,7 @@ describe('aiModelCategoryTagColor', () => {
     expect(aiModelCategoryTagColor('embedding')).toBe('magenta')
     expect(aiModelCategoryTagColor('reranker')).toBe('cyan')
     expect(aiModelCategoryTagColor('image')).toBe('orange')
-    expect(aiModelCategoryTagColor('speech_to_text')).toBe('processing')
+    expect(aiModelCategoryTagColor('speech_to_text')).toBe('purple')
     expect(aiModelCategoryTagColor('text_to_speech')).toBe('geekblue')
     expect(aiModelCategoryTagColor('unknown')).toBeUndefined()
   })
@@ -115,5 +117,29 @@ describe('normalizeAiModelCategoryList', () => {
   it('dedupes and normalizes', () => {
     expect(normalizeAiModelCategoryList(['Embedding', 'embedding', ' Reranker ']))
       .toEqual(['embedding', 'reranker'])
+  })
+})
+
+describe('parseAiModelCategories', () => {
+  it('accepts arrays and JSON / comma strings', () => {
+    expect(parseAiModelCategories(['speech_to_text'])).toEqual(['speech_to_text'])
+    expect(parseAiModelCategories('["embedding","llm"]')).toEqual(['embedding', 'llm'])
+    expect(parseAiModelCategories('text_to_speech, llm')).toEqual(['text_to_speech', 'llm'])
+  })
+
+  it('falls back to llm for empty payloads', () => {
+    expect(parseAiModelCategories(null)).toEqual(['llm'])
+    expect(parseAiModelCategories('')).toEqual(['llm'])
+    expect(parseAiModelCategories([])).toEqual(['llm'])
+  })
+})
+
+describe('inferCategoriesFromPipelineTag', () => {
+  it('maps HF pipeline tags to serving categories', () => {
+    expect(inferCategoriesFromPipelineTag('feature-extraction')).toEqual(['embedding', 'llm'])
+    expect(inferCategoriesFromPipelineTag('automatic-speech-recognition')).toEqual(['speech_to_text'])
+    expect(inferCategoriesFromPipelineTag('text-to-speech')).toEqual(['text_to_speech'])
+    expect(inferCategoriesFromPipelineTag('text-to-image')).toEqual(['image'])
+    expect(inferCategoriesFromPipelineTag('text-generation')).toEqual(['llm'])
   })
 })

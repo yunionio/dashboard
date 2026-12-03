@@ -13,7 +13,9 @@ import { getAiproxyResourceScope } from '@Ai/constants/aiproxyResources'
 import {
   isChatCategory,
   isEmbeddingCategory,
+  isImageCategory,
   isRerankCategory,
+  isSttCategory,
   isTtsCategory,
   normalizeAiModelCategory,
 } from '../constants/aiModelCategory'
@@ -26,6 +28,8 @@ export function targetMatchesKind (category, kind) {
   if (kind === 'embedding') return isEmbeddingCategory(cat)
   if (kind === 'rerank') return isRerankCategory(cat)
   if (kind === 'tts') return isTtsCategory(cat)
+  if (kind === 'stt') return isSttCategory(cat)
+  if (kind === 'image') return isImageCategory(cat)
   return isChatCategory(cat)
 }
 
@@ -35,6 +39,8 @@ export function categoryToPlaygroundKind (category) {
   if (cat === 'embedding') return 'embedding'
   if (cat === 'reranker') return 'rerank'
   if (cat === 'text_to_speech') return 'tts'
+  if (cat === 'speech_to_text') return 'stt'
+  if (cat === 'image') return 'image'
   return 'chat'
 }
 

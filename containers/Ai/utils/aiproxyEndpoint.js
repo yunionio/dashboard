@@ -71,6 +71,38 @@ export function buildAudioSpeechUrl (baseUrl) {
   return `${openaiBase}/audio/speech`
 }
 
+export function buildAudioTranscriptionsUrl (baseUrl) {
+  const openaiBase = buildOpenAIBaseUrl(baseUrl)
+  if (!openaiBase) return ''
+  return `${openaiBase}/audio/transcriptions`
+}
+
+export function buildImagesGenerationsUrl (baseUrl) {
+  const openaiBase = buildOpenAIBaseUrl(baseUrl)
+  if (!openaiBase) return ''
+  return `${openaiBase}/images/generations`
+}
+
+export function buildImagesEditsUrl (baseUrl) {
+  const openaiBase = buildOpenAIBaseUrl(baseUrl)
+  if (!openaiBase) return ''
+  return `${openaiBase}/images/edits`
+}
+
+/**
+ * Pick the OpenAI-compatible inference path for a model category.
+ * Empty / llm / unknown → chat/completions.
+ */
+export function buildOpenAIEndpointUrl (baseUrl, category) {
+  const cat = String(category || '').trim().toLowerCase()
+  if (cat === 'embedding') return buildEmbeddingsUrl(baseUrl)
+  if (cat === 'reranker') return buildRerankUrl(baseUrl)
+  if (cat === 'text_to_speech') return buildAudioSpeechUrl(baseUrl)
+  if (cat === 'speech_to_text') return buildAudioTranscriptionsUrl(baseUrl)
+  if (cat === 'image') return buildImagesGenerationsUrl(baseUrl)
+  return buildChatCompletionsUrl(baseUrl)
+}
+
 export function buildModelsUrl (baseUrl) {
   const openaiBase = buildOpenAIBaseUrl(baseUrl)
   if (!openaiBase) return ''
@@ -233,17 +265,62 @@ export function buildAnthropicCurlExample ({
   ].join('\n')
 }
 
+/**
+ * Attach optional sampling params. Empty maxTokens is omitted for OpenAI;
+ * Anthropic always gets a prompt-safe max_tokens via resolveAnthropicMaxTokens.
+ */
+export function assignChatSamplingParams (body, {
+  temperature,
+  topP,
+  maxTokens,
+  contextWindow,
+  protocol = 'openai',
+} = {}) {
+  if (!body || typeof body !== 'object') return body
+  if (temperature !== undefined && temperature !== null && temperature !== '') {
+    const t = Number(temperature)
+    if (Number.isFinite(t)) body.temperature = t
+  }
+  if (topP !== undefined && topP !== null && topP !== '') {
+    const p = Number(topP)
+    if (Number.isFinite(p)) body.top_p = p
+  }
+  if (protocol === 'anthropic') {
+    body.max_tokens = resolveAnthropicMaxTokens({ contextWindow, requested: maxTokens })
+  } else if (maxTokens !== undefined && maxTokens !== null && maxTokens !== '') {
+    const mt = Number(maxTokens)
+    if (Number.isFinite(mt) && mt > 0) body.max_tokens = Math.floor(mt)
+  }
+  return body
+}
+
 export function buildAnthropicChatTestRequestConfig ({
   endpoint,
   model,
   virtualKey,
   maxTokens,
   contextWindow,
+  temperature,
+  topP,
+  system,
 } = {}) {
   const url = String(endpoint || '').trim()
   const m = String(model || '').trim()
   const key = String(virtualKey || '').trim()
   if (!url || !m || !key) return null
+  const body = {
+    model: m,
+    messages: [{ role: 'user', content: 'hello' }],
+  }
+  const sys = String(system || '').trim()
+  if (sys) body.system = sys
+  assignChatSamplingParams(body, {
+    temperature,
+    topP,
+    maxTokens,
+    contextWindow,
+    protocol: 'anthropic',
+  })
   return {
     url,
     method: 'POST',
@@ -251,11 +328,7 @@ export function buildAnthropicChatTestRequestConfig ({
       Authorization: `Bearer ${key}`,
       'Content-Type': 'application/json',
     },
-    body: {
-      model: m,
-      max_tokens: resolveAnthropicMaxTokens({ contextWindow, requested: maxTokens }),
-      messages: [{ role: 'user', content: 'hello' }],
-    },
+    body,
     model: m,
     protocol: 'anthropic',
   }
@@ -281,11 +354,33 @@ export function buildAiproxyCurlExample ({ endpoint, model, virtualKey = '<API K
   ].join('\n')
 }
 
-export function buildChatTestRequestConfig ({ endpoint, model, virtualKey } = {}) {
+export function buildChatTestRequestConfig ({
+  endpoint,
+  model,
+  virtualKey,
+  maxTokens,
+  temperature,
+  topP,
+  system,
+} = {}) {
   const url = String(endpoint || '').trim()
   const m = String(model || '').trim()
   const key = String(virtualKey || '').trim()
   if (!url || !m || !key) return null
+  const sys = String(system || '').trim()
+  const messages = sys
+    ? [{ role: 'system', content: sys }, { role: 'user', content: 'hello' }]
+    : [{ role: 'user', content: 'hello' }]
+  const body = {
+    model: m,
+    messages,
+  }
+  assignChatSamplingParams(body, {
+    temperature,
+    topP,
+    maxTokens,
+    protocol: 'openai',
+  })
   return {
     url,
     method: 'POST',
@@ -293,10 +388,7 @@ export function buildChatTestRequestConfig ({ endpoint, model, virtualKey } = {}
       Authorization: `Bearer ${key}`,
       'Content-Type': 'application/json',
     },
-    body: {
-      model: m,
-      messages: [{ role: 'user', content: 'hello' }],
-    },
+    body,
     model: m,
     protocol: 'openai',
   }
@@ -341,6 +433,89 @@ export function buildRerankCurlExample ({
     '  -H \'Content-Type: application/json\' \\',
     `  -d '${jsonBody(payload)}'`,
   ].join('\n')
+}
+
+/** curl for POST /audio/speech. */
+export function buildAudioSpeechCurlExample ({
+  endpoint,
+  model,
+  virtualKey = '<API Key>',
+  input = 'hello',
+  voice = 'alloy',
+} = {}) {
+  const url = endpoint || '<endpoint>/ai/openai/v1/audio/speech'
+  const m = model || 'your-model'
+  const key = virtualKey || '<API Key>'
+  return [
+    `curl -X POST '${url}' \\`,
+    `  -H 'Authorization: Bearer ${key}' \\`,
+    '  -H \'Content-Type: application/json\' \\',
+    `  -d '${jsonBody({ model: m, input, voice })}' \\`,
+    '  --output speech.mp3',
+  ].join('\n')
+}
+
+/** curl for POST /audio/transcriptions (multipart). */
+export function buildAudioTranscriptionsCurlExample ({
+  endpoint,
+  model,
+  virtualKey = '<API Key>',
+  file = './audio.wav',
+} = {}) {
+  const url = endpoint || '<endpoint>/ai/openai/v1/audio/transcriptions'
+  const m = model || 'your-model'
+  const key = virtualKey || '<API Key>'
+  return [
+    `curl -X POST '${url}' \\`,
+    `  -H 'Authorization: Bearer ${key}' \\`,
+    `  -F 'model=${m}' \\`,
+    `  -F 'file=@${file}'`,
+  ].join('\n')
+}
+
+/** curl for POST /images/generations. */
+export function buildImagesGenerationsCurlExample ({
+  endpoint,
+  model,
+  virtualKey = '<API Key>',
+  prompt = 'a cat',
+} = {}) {
+  const url = endpoint || '<endpoint>/ai/openai/v1/images/generations'
+  const m = model || 'your-model'
+  const key = virtualKey || '<API Key>'
+  return [
+    `curl -X POST '${url}' \\`,
+    `  -H 'Authorization: Bearer ${key}' \\`,
+    '  -H \'Content-Type: application/json\' \\',
+    `  -d '${jsonBody({ model: m, prompt, n: 1 })}'`,
+  ].join('\n')
+}
+
+/** curl for POST /images/edits (multipart). */
+export function buildImagesEditsCurlExample ({
+  endpoint,
+  model,
+  virtualKey = '<API Key>',
+  prompt = 'make it sunny',
+  imageFile = 'image.png',
+  maskFile = '',
+} = {}) {
+  const url = endpoint || '<endpoint>/ai/openai/v1/images/edits'
+  const m = model || 'your-model'
+  const key = virtualKey || '<API Key>'
+  const lines = [
+    `curl -X POST '${url}' \\`,
+    `  -H 'Authorization: Bearer ${key}' \\`,
+    `  -F model='${m}' \\`,
+    `  -F prompt='${prompt}' \\`,
+    `  -F image='@${imageFile}' \\`,
+    "  -F response_format='b64_json'",
+  ]
+  if (maskFile) {
+    lines[lines.length - 1] += ' \\'
+    lines.push(`  -F mask='@${maskFile}'`)
+  }
+  return lines.join('\n')
 }
 
 async function fetchServiceApiServer (vm) {
@@ -494,6 +669,12 @@ export async function resolveAiproxyBaseUrl (vm, { routingId } = {}) {
 export async function resolveAiproxyChatCompletionsUrl (vm, { routingId } = {}) {
   const base = await resolveAiproxyBaseUrl(vm, { routingId })
   return buildChatCompletionsUrl(base)
+}
+
+/** Resolve the category-specific OpenAI inference URL for a routing. */
+export async function resolveAiproxyEndpointUrl (vm, { routingId, category } = {}) {
+  const base = await resolveAiproxyBaseUrl(vm, { routingId })
+  return buildOpenAIEndpointUrl(base, category)
 }
 
 export async function resolveAiproxyOpenAIBaseUrl (vm, { routingId } = {}) {

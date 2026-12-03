@@ -1,5 +1,5 @@
 import i18n from '@/locales'
-import { aiModelCategoryTagColor } from '@Ai/constants/aiModelCategory'
+import { aiModelCategoryTagColor, parseAiModelCategories } from '@Ai/constants/aiModelCategory'
 import { getParallelModeShortLabel, formatTopologySummary } from './topology'
 
 export const getReplicasTableColumn = () => ({
@@ -32,13 +32,10 @@ export const getDeploymentCategoriesTableColumn = () => ({
   field: 'categories',
   title: i18n.t('aice.llm_sku.categories'),
   minWidth: 140,
-  formatter: ({ row }) => (Array.isArray(row.categories) && row.categories.length
-    ? row.categories.join(', ')
-    : '-'),
+  formatter: ({ row }) => parseAiModelCategories(row.categories).join(', '),
   slots: {
     default: ({ row }, h) => {
-      const cats = Array.isArray(row.categories) ? row.categories : []
-      if (!cats.length) return '-'
+      const cats = parseAiModelCategories(row.categories)
       return cats.map((cat, idx) => h('a-tag', {
         key: idx,
         class: 'mr-1',
