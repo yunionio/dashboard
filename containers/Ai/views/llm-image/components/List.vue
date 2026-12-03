@@ -37,6 +37,7 @@ export default {
       groupActions: [
         {
           label: this.$t('common.create'),
+          permission: 'llm_images_create',
           action: () => {
             this.createDialog('DesktopImageCreateDialog', {
               onManager: this.onManager,
@@ -51,6 +52,7 @@ export default {
         },
         {
           label: this.$t('table.action.delete'),
+          permission: 'llm_images_delete',
           action: () => {
             this.createDialog('DeleteResDialog', {
               vm: this,

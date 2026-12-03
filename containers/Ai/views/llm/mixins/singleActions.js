@@ -6,6 +6,7 @@ export default {
       // 同步状态
       {
         label: this.$t('common.text00043'),
+        permission: 'llms_perform_syncstatus',
         action: (obj) => {
           this.onManager('batchPerformAction', {
             steadyStatus: ['running', 'ready'],
@@ -51,6 +52,7 @@ export default {
           return [
             {
               label: this.$t('aice.llm_spec_update'),
+              permission: 'llms_update',
               action: (row) => {
                 this.createDialog('LlmUpdateSpecDialog', {
                   data: [row],
@@ -68,6 +70,7 @@ export default {
             },
             {
               label: this.$t('aice.llm_update_config'),
+              permission: 'llms_update',
               action: (row) => {
                 this.createDialog('LlmUpdateConfigDialog', {
                   data: [row],
@@ -85,6 +88,7 @@ export default {
             // 开机
             {
               label: this.$t('compute.text_272'),
+              permission: 'llms_perform_start',
               action: (obj) => {
                 this.createDialog('LlmBatchConfirmDialog', {
                   data: [obj],
@@ -126,7 +130,7 @@ export default {
             // 重启
             {
               label: this.$t('aice.action.restart'),
-              permission: 'server_perform_restart',
+              permission: 'llms_perform_restart',
               action: (obj) => {
                 this.createDialog('LlmBatchConfirmDialog', {
                   data: [obj],
@@ -162,7 +166,7 @@ export default {
             // 关机
             {
               label: this.$t('compute.text_273'),
-              permission: 'server_perform_stop',
+              permission: 'llms_perform_stop',
               action: (obj) => {
                 this.createDialog('LlmBatchConfirmDialog', {
                   data: [obj],
@@ -185,6 +189,7 @@ export default {
             // 删除
             {
               label: this.$t('table.action.delete'),
+              permission: 'llms_delete',
               action: (obj) => {
                 this.createDialog('DeleteResDialog', {
                   vm: this,
