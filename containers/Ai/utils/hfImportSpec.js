@@ -2,6 +2,7 @@
  * Hugging Face 导入：构造与模型目录 catalog 兼容的 set / spec，供 LlmSkuCreateForm 复用。
  */
 
+import { inferCategoriesFromPipelineTag } from '@Ai/constants/aiModelCategory'
 import { buildHfCatalogSetMeta } from '@Ai/utils/catalogDrawerMeta'
 
 export function buildHfCatalogSet (repoItem, repoId) {
@@ -9,9 +10,7 @@ export function buildHfCatalogSet (repoItem, repoId) {
 }
 
 function inferHfCategories (repoItem) {
-  const tag = repoItem?.pipeline_tag || ''
-  if (tag === 'feature-extraction') return ['embedding', 'llm']
-  return ['llm']
+  return inferCategoriesFromPipelineTag(repoItem?.pipeline_tag)
 }
 
 /** @param {string} repoId @param {string} backend vLLM | SGLang */

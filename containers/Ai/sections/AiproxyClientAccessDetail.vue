@@ -137,9 +137,12 @@ import {
 import {
   buildAiproxyCurlExample,
   buildAnthropicCurlExample,
+  buildAudioSpeechCurlExample,
+  buildAudioTranscriptionsCurlExample,
   buildClaudeCodeEnvExample,
   buildCodexClimcExample,
   buildEmbeddingsCurlExample,
+  buildImagesGenerationsCurlExample,
   buildRerankCurlExample,
   isPlaceholderApiKey,
   parseShellScriptLines,
@@ -199,7 +202,7 @@ export default {
       type: String,
       default: '',
     },
-    /** Model category of the currently selected client model (embedding/reranker change the sample). */
+    /** Model category of the currently selected client model (drives endpoint/sample). */
     category: {
       type: String,
       default: '',
@@ -221,12 +224,26 @@ export default {
     isRerankModel () {
       return this.normalizedCategory === 'reranker'
     },
-    /** Embedding/reranker models do not serve chat or Anthropic Messages. */
+    isTtsModel () {
+      return this.normalizedCategory === 'text_to_speech'
+    },
+    isSttModel () {
+      return this.normalizedCategory === 'speech_to_text'
+    },
+    isImageModel () {
+      return this.normalizedCategory === 'image'
+    },
+    /** Non-chat categories do not serve chat or Anthropic Messages. */
     isChatProtocolApplicable () {
-      return !this.isEmbeddingModel && !this.isRerankModel
+      return !this.isEmbeddingModel &&
+        !this.isRerankModel &&
+        !this.isTtsModel &&
+        !this.isSttModel &&
+        !this.isImageModel
     },
     showAgentCliTab () {
-      return this.isChatProtocolApplicable && !this.anthropicBlocked
+      // Codex / Claude Code only apply to chat (llm) models.
+      return this.isChatProtocolApplicable
     },
     agentCliTabLabel () {
       if (this.protocol === 'anthropic') {
@@ -262,33 +279,33 @@ export default {
       }
     },
     curlExample () {
+      const endpoint = this.openaiEndpointUrl
+      const model = this.displayModel
+      const virtualKey = this.virtualKey
       if (this.isEmbeddingModel) {
-        return buildEmbeddingsCurlExample({
-          endpoint: this.openaiEndpointUrl ? this.openaiEndpointUrl.replace(/\/chat\/completions$/, '/embeddings') : '',
-          model: this.displayModel,
-          virtualKey: this.virtualKey,
-        })
+        return buildEmbeddingsCurlExample({ endpoint, model, virtualKey })
       }
       if (this.isRerankModel) {
-        return buildRerankCurlExample({
-          endpoint: this.openaiEndpointUrl ? this.openaiEndpointUrl.replace(/\/chat\/completions$/, '/rerank') : '',
-          model: this.displayModel,
-          virtualKey: this.virtualKey,
-        })
+        return buildRerankCurlExample({ endpoint, model, virtualKey })
+      }
+      if (this.isTtsModel) {
+        return buildAudioSpeechCurlExample({ endpoint, model, virtualKey })
+      }
+      if (this.isSttModel) {
+        return buildAudioTranscriptionsCurlExample({ endpoint, model, virtualKey })
+      }
+      if (this.isImageModel) {
+        return buildImagesGenerationsCurlExample({ endpoint, model, virtualKey })
       }
       if (this.protocol === 'anthropic') {
         return buildAnthropicCurlExample({
           endpoint: this.anthropicMessagesUrl,
-          model: this.displayModel,
-          virtualKey: this.virtualKey,
+          model,
+          virtualKey,
           clientModelOptions: this.clientModelOptions,
         })
       }
-      return buildAiproxyCurlExample({
-        endpoint: this.openaiEndpointUrl,
-        model: this.displayModel,
-        virtualKey: this.virtualKey,
-      })
+      return buildAiproxyCurlExample({ endpoint, model, virtualKey })
     },
     claudeCodeEnvExample () {
       const env = this.showClaudeModelMapping
@@ -328,6 +345,11 @@ export default {
   watch: {
     protocol () {
       this.activeDetailTab = 'access'
+    },
+    isChatProtocolApplicable (ok) {
+      if (!ok && this.activeDetailTab === 'agent-cli') {
+        this.activeDetailTab = 'access'
+      }
     },
     clientModelOptions: {
       handler () {

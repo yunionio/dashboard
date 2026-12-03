@@ -31,6 +31,19 @@ describe('targetMatchesKind', () => {
     expect(targetMatchesKind('text_to_speech', 'chat')).toBe(false)
     expect(targetMatchesKind('llm', 'tts')).toBe(false)
   })
+
+  it('matches speech_to_text for stt playground', () => {
+    expect(targetMatchesKind('speech_to_text', 'stt')).toBe(true)
+    expect(targetMatchesKind('speech_to_text', 'chat')).toBe(false)
+    expect(targetMatchesKind('speech_to_text', 'tts')).toBe(false)
+    expect(targetMatchesKind('llm', 'stt')).toBe(false)
+  })
+
+  it('matches image for image playground', () => {
+    expect(targetMatchesKind('image', 'image')).toBe(true)
+    expect(targetMatchesKind('image', 'chat')).toBe(false)
+    expect(targetMatchesKind('llm', 'image')).toBe(false)
+  })
 })
 
 describe('categoryToPlaygroundKind', () => {
@@ -38,6 +51,8 @@ describe('categoryToPlaygroundKind', () => {
     expect(categoryToPlaygroundKind('embedding')).toBe('embedding')
     expect(categoryToPlaygroundKind('reranker')).toBe('rerank')
     expect(categoryToPlaygroundKind('text_to_speech')).toBe('tts')
+    expect(categoryToPlaygroundKind('speech_to_text')).toBe('stt')
+    expect(categoryToPlaygroundKind('image')).toBe('image')
     expect(categoryToPlaygroundKind('llm')).toBe('chat')
     expect(categoryToPlaygroundKind('')).toBe('chat')
   })
@@ -67,6 +82,8 @@ describe('filterTargetsByKind', () => {
     { id: 'embed-1', categories: ['embedding'] },
     { id: 'rerank-1', categories: ['reranker'] },
     { id: 'tts-1', categories: ['text_to_speech'] },
+    { id: 'stt-1', categories: ['speech_to_text'] },
+    { id: 'image-1', categories: ['image'] },
     { id: 'chat-1', categories: ['llm'] },
     { id: 'legacy-1', categories: [] },
   ]
@@ -81,6 +98,14 @@ describe('filterTargetsByKind', () => {
 
   it('lists only tts targets for the tts playground', () => {
     expect(filterTargetsByKind(targets, 'tts').map(t => t.id)).toEqual(['tts-1'])
+  })
+
+  it('lists only stt targets for the stt playground', () => {
+    expect(filterTargetsByKind(targets, 'stt').map(t => t.id)).toEqual(['stt-1'])
+  })
+
+  it('lists only image targets for the image playground', () => {
+    expect(filterTargetsByKind(targets, 'image').map(t => t.id)).toEqual(['image-1'])
   })
 
   it('lists chat and legacy targets for the chat playground', () => {

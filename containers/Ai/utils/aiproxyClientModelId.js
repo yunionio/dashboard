@@ -8,7 +8,9 @@ import { fetchRoutingModelsForRouting } from '@Ai/utils/aiProviderKind'
 import {
   isChatCategory,
   isEmbeddingCategory,
+  isImageCategory,
   isRerankCategory,
+  isSttCategory,
   isTtsCategory,
   normalizeAiModelCategory,
 } from '../constants/aiModelCategory'
@@ -220,7 +222,7 @@ export function buildDeploymentClientModelOptions (instances = [], categoryByMod
 
 /**
  * Filter client model options for one playground kind.
- * kind: 'chat' | 'embedding' | 'rerank' | 'tts'
+ * kind: 'chat' | 'embedding' | 'rerank' | 'tts' | 'stt' | 'image'
  * Unknown (legacy, empty) categories only stay selectable for chat.
  */
 export function filterClientModelOptionsByCategory (options = [], kind = 'chat') {
@@ -233,6 +235,12 @@ export function filterClientModelOptionsByCategory (options = [], kind = 'chat')
   }
   if (kind === 'tts') {
     return list.filter(o => isTtsCategory(o.category))
+  }
+  if (kind === 'stt') {
+    return list.filter(o => isSttCategory(o.category))
+  }
+  if (kind === 'image') {
+    return list.filter(o => isImageCategory(o.category))
   }
   return list.filter(o => isChatCategory(o.category))
 }

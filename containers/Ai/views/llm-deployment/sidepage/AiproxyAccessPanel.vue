@@ -55,6 +55,10 @@
           <span>{{ text || '-' }}</span>
           <copy v-if="text" class="ml-1" :message="text" />
         </template>
+        <template v-slot:category="text">
+          <a-tag v-if="text" :color="categoryTagColor(text)">{{ categoryLabel(text) }}</a-tag>
+          <span v-else>-</span>
+        </template>
         <template v-slot:provider="text, row">
           <a v-if="text" @click="handleOpenAiProviderSidepage(text)">{{ row.ai_provider_name || text }}</a>
           <span v-else>-</span>
@@ -68,7 +72,7 @@
         </template>
       </a-table>
       <p class="text-color-help mb-3">{{ $t('aice.llm_deployment.aiproxy_client_model_alias_hint') }}</p>
-      <div class="mb-3">
+      <div v-if="chatProtocolAvailable" class="mb-3">
         <div class="mb-1">{{ $t('aice.aiproxy.access_protocol') }}</div>
         <p class="text-color-help mb-2">{{ $t('aice.aiproxy.access_protocol_hint') }}</p>
         <a-radio-group
@@ -97,17 +101,9 @@
             class="virtual-key-select flex-fill"
             @change="onVirtualKeyChange" />
           <a-button
-            v-if="hasConfiguredApiKey"
             type="link"
             size="small"
             class="ml-2 flex-shrink-0"
-            @click="handleQuickChatTest">
-            {{ $t('aice.llm_deployment.chat_test_quick') }}
-          </a-button>
-          <a-button
-            type="link"
-            size="small"
-            class="flex-shrink-0"
             @click="openPlayground">
             {{ $t('aice.aiproxy.playground.open') }}
           </a-button>
@@ -152,7 +148,11 @@
 
 <script>
 import WindowsMixin from '@/mixins/windows'
-import { resolveModelCategoryFromList } from '@Ai/constants/aiModelCategory'
+import {
+  aiModelCategoryI18nKey,
+  aiModelCategoryTagColor,
+  resolveModelCategoryFromList,
+} from '@Ai/constants/aiModelCategory'
 import AiproxyLlmLinkListMixin from '@Ai/mixins/aiproxyLlmLinkListMixin'
 import AiproxyVirtualKeySelectMixin from '@Ai/mixins/aiproxyVirtualKeySelectMixin'
 import AiproxyClientAccessDetail from '@Ai/sections/AiproxyClientAccessDetail'
@@ -164,9 +164,9 @@ import {
   mergeClientModelOptions,
 } from '@Ai/utils/aiproxyClientModelId'
 import {
+  buildOpenAIEndpointUrl,
   resolveAiproxyAnthropicBaseUrl,
   resolveAiproxyAnthropicMessagesUrl,
-  resolveAiproxyChatCompletionsUrl,
   resolveAiproxyOpenAIBaseUrl,
 } from '@Ai/utils/aiproxyEndpoint'
 import { getLlmInstanceDisplayName } from '@Ai/utils/llmInstanceNames'
@@ -203,7 +203,6 @@ export default {
   data () {
     return {
       activeProtocol: 'openai',
-      endpointUrl: '',
       openaiBaseUrl: '',
       anthropicBaseUrl: '',
       anthropicMessagesUrl: '',
@@ -239,6 +238,10 @@ export default {
     syncFailed () {
       return resolveAiproxySyncStatus(this.data) === 'failed'
     },
+    /** Category-specific OpenAI inference URL for the selected client model. */
+    endpointUrl () {
+      return buildOpenAIEndpointUrl(this.openaiBaseUrl, this.selectedModelCategory)
+    },
     waitingSync () {
       if (this.endpointLoading) return true
       const aiproxyStatus = resolveAiproxySyncStatus(this.data)
@@ -251,11 +254,18 @@ export default {
       }
       return false
     },
+    fallbackModelCategory () {
+      return resolveModelCategoryFromList(this.data?.categories)
+    },
     accessRows () {
-      return this.aiproxyInstances.map(item => ({
-        ...item,
-        endpoint: this.endpointUrl || '',
-      }))
+      return this.aiproxyInstances.map(item => {
+        const category = this.resolveBindingCategory(item)
+        return {
+          ...item,
+          category,
+          endpoint: buildOpenAIEndpointUrl(this.openaiBaseUrl, category) || '',
+        }
+      })
     },
     accessColumns () {
       return [
@@ -268,6 +278,11 @@ export default {
           title: this.$t('aice.aiproxy.model_key'),
           dataIndex: 'client_model_alias',
           scopedSlots: { customRender: 'model' },
+        },
+        {
+          title: this.$t('aice.llm_sku.categories'),
+          dataIndex: 'category',
+          scopedSlots: { customRender: 'category' },
         },
         {
           title: this.$t('aice.aiproxy.provider'),
@@ -302,8 +317,18 @@ export default {
       const selected = this.clientModelOptions.find(opt => opt.id === this.agentAccessModel)
       return selected?.category || ''
     },
+    /** Non-chat categories only speak their own OpenAI endpoint (no Anthropic). */
+    chatProtocolAvailable () {
+      const cat = String(this.selectedModelCategory || '').trim().toLowerCase()
+      return !['embedding', 'reranker', 'text_to_speech', 'speech_to_text', 'image'].includes(cat)
+    },
   },
   watch: {
+    selectedModelCategory () {
+      if (!this.chatProtocolAvailable) {
+        this.activeProtocol = 'openai'
+      }
+    },
     'data.status' () {
       this.syncPollingState()
     },
@@ -373,7 +398,6 @@ export default {
       })
     },
     resetAccessState () {
-      this.endpointUrl = ''
       this.openaiBaseUrl = ''
       this.anthropicBaseUrl = ''
       this.anthropicMessagesUrl = ''
@@ -383,6 +407,18 @@ export default {
       this.selectedClientModelId = ''
       this.routingDetail = {}
       this.stopPolling()
+    },
+    resolveBindingCategory (item) {
+      const alias = String(item?.client_model_alias || '').trim()
+      const hit = this.clientModelOptions.find(opt => opt.id === alias)
+      if (hit?.category) return hit.category
+      return this.fallbackModelCategory || ''
+    },
+    categoryLabel (cat) {
+      return this.$t(aiModelCategoryI18nKey(cat))
+    },
+    categoryTagColor (cat) {
+      return aiModelCategoryTagColor(cat)
     },
     formatSyncStatus (status) {
       if (!status) return '-'
@@ -439,14 +475,12 @@ export default {
     },
     async loadEndpoint () {
       if (!this.autoRegister || this.syncFailed) {
-        this.endpointUrl = ''
         this.openaiBaseUrl = ''
         this.anthropicBaseUrl = ''
         this.anthropicMessagesUrl = ''
         return
       }
       if (!this.readyInstances.length) {
-        this.endpointUrl = ''
         this.openaiBaseUrl = ''
         this.anthropicBaseUrl = ''
         this.anthropicMessagesUrl = ''
@@ -455,18 +489,15 @@ export default {
       this.endpointLoading = true
       try {
         const routingId = this.data?.aiproxy_routing_id
-        const [chatUrl, openaiBase, anthropicBase, anthropicMessages] = await Promise.all([
-          resolveAiproxyChatCompletionsUrl(this, { routingId }),
+        const [openaiBase, anthropicBase, anthropicMessages] = await Promise.all([
           resolveAiproxyOpenAIBaseUrl(this, { routingId }),
           resolveAiproxyAnthropicBaseUrl(this, { routingId }),
           resolveAiproxyAnthropicMessagesUrl(this, { routingId }),
         ])
-        this.endpointUrl = chatUrl
         this.openaiBaseUrl = openaiBase
         this.anthropicBaseUrl = anthropicBase
         this.anthropicMessagesUrl = anthropicMessages
       } catch (e) {
-        this.endpointUrl = ''
         this.openaiBaseUrl = ''
         this.anthropicBaseUrl = ''
         this.anthropicMessagesUrl = ''
@@ -520,15 +551,6 @@ export default {
         virtualKey: this.selectedVirtualKey,
         clientModel: this.agentAccessModel,
         kind: categoryToPlaygroundKind(this.selectedModelCategory),
-      })
-    },
-    handleQuickChatTest () {
-      this.$bus.$emit('llmDeploymentOpenChatTest', {
-        deploymentId: this.data.id,
-        virtualKeyId: this.selectedVirtualKeyId,
-        virtualKey: this.selectedVirtualKey,
-        clientModel: this.agentAccessModel,
-        kind: 'chat',
       })
     },
   },
