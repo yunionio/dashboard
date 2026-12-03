@@ -5,6 +5,7 @@ export default {
     this.singleActions = [
       {
         label: this.$t('common.edit'),
+        permission: 'llm_images_update',
         action: obj => {
           this.createDialog('DesktopImageCreateDialog', {
             vm: this,
@@ -38,6 +39,7 @@ export default {
       }),
       {
         label: this.$t('table.action.delete'),
+        permission: 'llm_images_delete',
         action: obj => {
           this.createDialog('DeleteResDialog', {
             vm: this,

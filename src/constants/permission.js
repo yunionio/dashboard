@@ -1575,6 +1575,9 @@ export const PERMISSION = {
   llms_update: ['llm', 'llms', 'update'],
   llms_delete: ['llm', 'llms', 'delete'],
   llms_perform_syncstatus: ['llm', 'llms', 'perform', 'syncstatus'],
+  llms_perform_start: ['llm', 'llms', 'perform', 'start'],
+  llms_perform_stop: ['llm', 'llms', 'perform', 'stop'],
+  llms_perform_restart: ['llm', 'llms', 'perform', 'restart'],
   llms_perform_change_owner: ['llm', 'llms', 'perform', 'change-owner'],
   llms_perform_public: ['llm', 'llms', 'perform', 'public'],
   llms_perform_probed_models: ['llm', 'llms', 'perform', 'probed-models'],
@@ -1700,6 +1703,16 @@ export const PERMISSION = {
   ai_proxy_nodes_delete: ['aiproxy', 'ai_proxy_nodes', 'delete'],
   ai_proxy_nodes_perform_enable: ['aiproxy', 'ai_proxy_nodes', 'perform', 'enable'],
   ai_proxy_nodes_perform_disable: ['aiproxy', 'ai_proxy_nodes', 'perform', 'disable'],
+
+  ai_proxy_usage_list: ['aiproxy', 'ai_proxy_usage', 'list'],
+  ai_proxy_usage_get: ['aiproxy', 'ai_proxy_usage', 'get'],
+
+  ai_gateways_list: ['compute', 'ai_gateways', 'list'],
+  ai_gateways_get: ['compute', 'ai_gateways', 'get'],
+  ai_gateways_create: ['compute', 'ai_gateways', 'create'],
+  ai_gateways_update: ['compute', 'ai_gateways', 'update'],
+  ai_gateways_delete: ['compute', 'ai_gateways', 'delete'],
+  ai_gateway_create: ['compute', 'ai_gateways', 'create'],
 
   ...extraPermissions,
 }

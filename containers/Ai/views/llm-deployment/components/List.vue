@@ -85,6 +85,7 @@ export default {
         // },
         {
           label: this.$t('common.create'),
+          permission: 'llm_deployments_create',
           action: () => {
             this.$router.push({ name: 'LlmDeploymentCreate' })
           },
