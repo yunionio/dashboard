@@ -33,6 +33,8 @@ const AiProxyNodeCreate = () => import(/* webpackChunkName: "k8s" */ '@Ai/views/
 const AiProxyUsage = () => import(/* webpackChunkName: "k8s" */ '@Ai/views/aiproxy-usage')
 const LlmBenchmark = () => import(/* webpackChunkName: "k8s" */ '@Ai/views/llm-benchmark')
 const LlmBenchmarkCreate = () => import(/* webpackChunkName: "k8s" */ '@Ai/views/llm-benchmark/create')
+const LlmEval = () => import(/* webpackChunkName: "k8s" */ '@Ai/views/llm-eval')
+const LlmEvalCreate = () => import(/* webpackChunkName: "k8s" */ '@Ai/views/llm-eval/create')
 export default {
   index: 61,
   meta: {
@@ -308,6 +310,31 @@ export default {
               name: 'LlmBenchmarkCreate',
               path: 'create',
               component: LlmBenchmarkCreate,
+            },
+          ],
+        },
+        {
+          path: '/llm-eval',
+          meta: {
+            label: i18n.t('aice.llm_eval'),
+            hidden: (userInfo, menu) => {
+              if (isScopedPolicyMenuHidden('sub_hidden_menus.llm_eval')) {
+                return true
+              }
+              return featureMenuHiddenCheck(menu)
+            },
+          },
+          component: Layout,
+          children: [
+            {
+              name: 'LlmEvalList',
+              path: '',
+              component: LlmEval,
+            },
+            {
+              name: 'LlmEvalCreate',
+              path: 'create',
+              component: LlmEvalCreate,
             },
           ],
         },
