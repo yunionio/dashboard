@@ -44,6 +44,10 @@ export function isTtsCategory (value) {
   return normalizeAiModelCategory(value) === 'text_to_speech'
 }
 
+export function isSttCategory (value) {
+  return normalizeAiModelCategory(value) === 'speech_to_text'
+}
+
 export function isImageCategory (value) {
   return normalizeAiModelCategory(value) === 'image'
 }
@@ -70,6 +74,9 @@ export function aiModelCategoryI18nKey (value) {
 
 /**
  * Ant Design Tag color for a category, aligned with GPUStack model-tag.tsx.
+ * GPUStack uses antd5 `processing` for speech_to_text; ant-design-vue 1.x Tag has
+ * no such preset (invalid name → white text). Use `purple` instead of `blue` so
+ * STT stays clearly distinct from llm `green` in the list.
  * Unknown values return undefined so the tag uses the default gray style.
  */
 const CATEGORY_TAG_COLOR = {
@@ -77,7 +84,7 @@ const CATEGORY_TAG_COLOR = {
   embedding: 'magenta',
   reranker: 'cyan',
   image: 'orange',
-  speech_to_text: 'processing',
+  speech_to_text: 'purple',
   text_to_speech: 'geekblue',
 }
 
@@ -125,4 +132,76 @@ export function normalizeAiModelCategoryList (list) {
     out.push(v)
   }
   return out.length ? out : ['llm']
+}
+
+/**
+ * Coerce API / form category payloads into a clean list.
+ * Accepts arrays, JSON array strings (`["llm"]`), or comma-separated text.
+ * Empty input falls back to ['llm'] (same as backend NormalizeLLMModelCategories).
+ */
+export function parseAiModelCategories (raw) {
+  if (Array.isArray(raw)) {
+    return normalizeAiModelCategoryList(raw)
+  }
+  if (raw == null) {
+    return normalizeAiModelCategoryList([])
+  }
+  if (typeof raw === 'string') {
+    const text = raw.trim()
+    if (!text) return normalizeAiModelCategoryList([])
+    if (text.startsWith('[')) {
+      try {
+        const parsed = JSON.parse(text)
+        if (Array.isArray(parsed)) {
+          return normalizeAiModelCategoryList(parsed)
+        }
+      } catch (e) {
+        // fall through to comma split
+      }
+    }
+    return normalizeAiModelCategoryList(text.split(/[,|]/).map(s => s.trim()).filter(Boolean))
+  }
+  return normalizeAiModelCategoryList([])
+}
+
+/**
+ * Map HuggingFace / ModelScope pipeline_tag (and similar labels) to serving categories.
+ * Used by catalog / HF / MS import so STT/TTS/image/reranker are not collapsed to llm.
+ */
+export function inferCategoriesFromPipelineTag (tag) {
+  const t = String(tag || '').trim().toLowerCase().replace(/_/g, '-')
+  if (!t) return ['llm']
+  if (t === 'feature-extraction' || t === 'sentence-similarity' || t === 'embedding') {
+    return ['embedding', 'llm']
+  }
+  if (t === 'text-classification' || t === 'reranker' || t === 'sentence-ranking') {
+    return ['reranker']
+  }
+  if (
+    t === 'automatic-speech-recognition' ||
+    t === 'speech-to-text' ||
+    t === 'speech_to_text' ||
+    t === 'asr' ||
+    t === 'stt'
+  ) {
+    return ['speech_to_text']
+  }
+  if (
+    t === 'text-to-speech' ||
+    t === 'text_to_speech' ||
+    t === 'tts' ||
+    t === 'text-to-audio'
+  ) {
+    return ['text_to_speech']
+  }
+  if (
+    t === 'text-to-image' ||
+    t === 'image-to-image' ||
+    t === 'image-text-to-image' ||
+    t === 'image' ||
+    t === 'any-to-any'
+  ) {
+    return ['image']
+  }
+  return ['llm']
 }

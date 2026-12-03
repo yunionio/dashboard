@@ -16,8 +16,15 @@ export default {
     }
   },
   computed: {
+    /**
+     * Resource used to scope virtual-key listing (usually deployment/routing).
+     * Access panels expose `data`; playground can override with `virtualKeyOwner`.
+     */
+    virtualKeyOwnerSource () {
+      return this.virtualKeyOwner || this.data || null
+    },
     virtualKeySelectParams () {
-      return getAiproxyVirtualKeySelectParams(this, { enabled: true, limit: 100 }, this.data)
+      return getAiproxyVirtualKeySelectParams(this, { enabled: true, limit: 100 }, this.virtualKeyOwnerSource)
     },
     hasConfiguredApiKey () {
       return !!this.selectedVirtualKey && !isPlaceholderApiKey(`Bearer ${this.selectedVirtualKey}`)
@@ -30,6 +37,13 @@ export default {
     },
   },
   methods: {
+    clearVirtualKeySelection () {
+      this.selectedVirtualKeyId = ''
+      this.selectedVirtualKey = ''
+      this.virtualKeyExtraOpts = []
+      this.virtualKeyFetchPromise = null
+      this.virtualKeyLoading = false
+    },
     async onVirtualKeyChange (id) {
       if (!id) {
         this.selectedVirtualKey = ''
@@ -53,7 +67,7 @@ export default {
           const manager = new Manager('ai_virtual_keys')
           const { data } = await manager.get({
             id,
-            params: getAiproxyVirtualKeySelectParams(this, {}, this.data),
+            params: getAiproxyVirtualKeySelectParams(this, {}, this.virtualKeyOwnerSource),
           })
           // A slower response for an older selection must not overwrite the
           // secret of the key the user picked last.

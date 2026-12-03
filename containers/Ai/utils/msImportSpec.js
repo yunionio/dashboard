@@ -2,6 +2,7 @@
  * ModelScope 导入：构造与模型目录 catalog 兼容的 set / spec，供 LlmSkuCreateForm 复用。
  */
 
+import { inferCategoriesFromPipelineTag } from '@Ai/constants/aiModelCategory'
 import { buildHfCatalogSetMeta } from '@Ai/utils/catalogDrawerMeta'
 
 export function buildMsCatalogSet (repoItem, modelId) {
@@ -13,11 +14,7 @@ export function buildMsCatalogSet (repoItem, modelId) {
 }
 
 function inferMsCategories (repoItem) {
-  const tag = repoItem?.pipeline_tag || ''
-  if (tag === 'feature-extraction' || tag === 'sentence-similarity') {
-    return ['embedding', 'llm']
-  }
-  return ['llm']
+  return inferCategoriesFromPipelineTag(repoItem?.pipeline_tag)
 }
 
 /** @param {string} modelId @param {string} backend vLLM | SGLang */

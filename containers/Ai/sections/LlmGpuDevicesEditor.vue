@@ -98,6 +98,8 @@ import {
   DEFAULT_SHARING_MODE,
   resolveSharingMode,
   listVendorsForSharingMode,
+  listSharingModesFromPciModelTypes,
+  pickDefaultSharingMode,
   buildModelSelectEntries,
   resolveVendorForModel,
   getPodPciModelTypes,
@@ -150,18 +152,20 @@ export default {
     podPciModels () {
       return getPodPciModelTypes(this.$store.getters.capability)
     },
-    resolvedSharingModeValues () {
+    sharingModeWhitelist () {
       if (Array.isArray(this.sharingModeValues) && this.sharingModeValues.length) {
         return this.sharingModeValues
       }
       return LLM_SHARING_MODE_VALUES
     },
+    resolvedSharingModeValues () {
+      return listSharingModesFromPciModelTypes(this.podPciModels, {
+        allowedModes: this.sharingModeWhitelist,
+      })
+    },
     resolvedDefaultSharingMode () {
-      const preferred = String(this.defaultSharingMode || '').trim()
-      if (preferred && this.resolvedSharingModeValues.includes(preferred)) {
-        return preferred
-      }
-      return this.resolvedSharingModeValues[0] || DEFAULT_SHARING_MODE
+      const preferred = String(this.defaultSharingMode || '').trim() || DEFAULT_SHARING_MODE
+      return pickDefaultSharingMode(this.resolvedSharingModeValues, preferred)
     },
     sharingModeOptions () {
       return this.resolvedSharingModeValues.map(value => ({
@@ -234,6 +238,7 @@ export default {
       },
     },
     podPciModels () {
+      this.maybeCoerceSharingModes(this.innerRows)
       this.maybeAutoFillVendors(this.innerRows)
       this.maybeClearOffBucketMemory(this.innerRows)
       this.maybeClampMthreadsCount(this.innerRows)
@@ -266,13 +271,21 @@ export default {
       let changed = false
       const next = rows.map((row) => {
         const sharingMode = this.coerceSharingMode(row.sharing_mode)
-        if (sharingMode === row.sharing_mode && (sharingMode === 'HAMI' || !row.memory_mb)) {
-          return row
+        if (sharingMode === row.sharing_mode) {
+          if (sharingMode === 'HAMI' || !row.memory_mb) return row
+          changed = true
+          const coerced = { ...row }
+          delete coerced.memory_mb
+          return coerced
         }
         changed = true
-        const coerced = { ...row, sharing_mode: sharingMode }
-        if (sharingMode !== 'HAMI') {
-          delete coerced.memory_mb
+        // Capability dropped this mode: reset mode and clear model selection.
+        const coerced = { ...row, sharing_mode: sharingMode, model: undefined }
+        delete coerced.memory_mb
+        delete coerced.vendor
+        const scopedVendors = listVendorsForSharingMode(this.podPciModels, sharingMode)
+        if (scopedVendors.length === 1) {
+          coerced.vendor = scopedVendors[0]
         }
         return coerced
       })

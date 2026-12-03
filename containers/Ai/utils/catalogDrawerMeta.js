@@ -2,6 +2,8 @@
  * Drawer 顶部模型介绍 + 元信息表格的通用数据构造
  */
 
+import { inferCategoriesFromPipelineTag } from '@Ai/constants/aiModelCategory'
+
 function formatDate (val) {
   if (!val) return ''
   const d = new Date(val)
@@ -73,9 +75,7 @@ function buildHfCapabilities (repoItem) {
 }
 
 function inferHfCategories (repoItem) {
-  const tag = repoItem?.pipeline_tag || ''
-  if (tag === 'feature-extraction') return ['embedding', 'llm']
-  return ['llm']
+  return inferCategoriesFromPipelineTag(repoItem?.pipeline_tag)
 }
 
 function buildHfDescription (repoItem, repoId) {

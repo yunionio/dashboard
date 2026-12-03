@@ -3,9 +3,7 @@
     <a-card size="small" class="mb-3">
       <div class="d-flex align-items-center justify-content-between mb-2">
         <div class="playground-section-title">{{ $t('aice.aiproxy.playground.rerank.query') }}</div>
-        <a-button size="small" :disabled="!rawResponse" @click="toggleCode">
-          {{ $t('aice.aiproxy.playground.view_code') }}
-        </a-button>
+        <playground-view-code :snippets="code" />
       </div>
       <div class="playground-query-row playground-limited">
         <a-input
@@ -37,21 +35,6 @@
         </a-col>
       </a-row>
 
-      <a-collapse v-if="codeVisible" v-model="codePanel" class="mt-3">
-        <a-collapse-panel key="code" :header="$t('aice.aiproxy.playground.view_code')">
-          <a-tabs v-model="codeTab" size="small">
-            <a-tab-pane key="curl" tab="curl">
-              <pre class="playground-code">{{ code.curl }}</pre>
-            </a-tab-pane>
-            <a-tab-pane key="python" tab="Python">
-              <pre class="playground-code">{{ code.python }}</pre>
-            </a-tab-pane>
-            <a-tab-pane key="node" tab="Node.js">
-              <pre class="playground-code">{{ code.node }}</pre>
-            </a-tab-pane>
-          </a-tabs>
-        </a-collapse-panel>
-      </a-collapse>
     </a-card>
 
     <a-card size="small" class="mb-3">
@@ -131,9 +114,11 @@
 import { buildCodeSnippets, buildRerankPayload } from '@Ai/utils/playgroundCode'
 import { buildRerankUrl, rewriteAiproxyUrlForBrowser } from '@Ai/utils/aiproxyEndpoint'
 import { uuid } from '@/utils/utils'
+import PlaygroundViewCode from './PlaygroundViewCode.vue'
 
 export default {
   name: 'ResourcePlaygroundRerankPanel',
+  components: { PlaygroundViewCode },
   props: {
     selection: {
       type: Object,
@@ -153,9 +138,6 @@ export default {
       rawResponse: null,
       // key -> { rank, score }; filled after a successful rerank
       scoreMeta: {},
-      codeVisible: false,
-      codePanel: [],
-      codeTab: 'curl',
     }
   },
   computed: {
@@ -229,8 +211,6 @@ export default {
     clearScores () {
       this.rawResponse = null
       this.scoreMeta = {}
-      this.codeVisible = false
-      this.codePanel = []
     },
     onBatchModeChange (checked) {
       this.clearScores()
@@ -351,10 +331,6 @@ export default {
       } finally {
         this.loading = false
       }
-    },
-    toggleCode () {
-      this.codeVisible = !this.codeVisible
-      this.codePanel = this.codeVisible ? ['code'] : []
     },
     extractError (text, status) {
       const raw = String(text || '').trim()

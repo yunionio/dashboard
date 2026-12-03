@@ -16,6 +16,7 @@ import { getAiRoutingDetailField } from '@Ai/utils/aiproxyRoutingLinkColumns'
 import {
   getReplicasTableColumn,
   getBackendTableColumn,
+  getDeploymentCategoriesTableColumn,
   getLLMSkuTableColumn,
   getPlacementStrategyTableColumn,
   getTopologyBadgeTableColumn,
@@ -42,6 +43,7 @@ export default {
       return [
         getLLMSkuTableColumn({ vm: this }),
         getBackendTableColumn(),
+        getDeploymentCategoriesTableColumn(),
         getReplicasTableColumn(),
         getPlacementStrategyTableColumn(),
         getTopologyBadgeTableColumn({ vm: this }),
