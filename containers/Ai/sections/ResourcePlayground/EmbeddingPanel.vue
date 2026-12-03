@@ -14,9 +14,10 @@
             @click="addInput">
             {{ $t('aice.aiproxy.playground.embedding.add_input') }}
           </a-button>
-          <a-button size="small" icon="delete" :disabled="loading" @click="reset">
+          <a-button size="small" icon="delete" class="mr-2" :disabled="loading" @click="reset">
             {{ $t('aice.aiproxy.playground.clear') }}
           </a-button>
+          <playground-view-code :snippets="code" />
         </div>
       </div>
 
@@ -74,33 +75,12 @@
 
     <template v-if="result">
       <a-card size="small" class="mb-3">
-        <div class="d-flex align-items-center justify-content-between">
-          <div>
-            <span class="mr-4">{{ $t('aice.aiproxy.playground.embedding.vectors') }}: {{ result.vectors }}</span>
-            <span class="mr-4">{{ $t('aice.aiproxy.playground.embedding.dimension') }}: {{ result.dimension || '-' }}</span>
-            <span>{{ $t('aice.aiproxy.playground.token_usage') }}: {{ result.promptTokens }}</span>
-          </div>
-          <a-button size="small" @click="toggleCode">
-            {{ $t('aice.aiproxy.playground.view_code') }}
-          </a-button>
+        <div>
+          <span class="mr-4">{{ $t('aice.aiproxy.playground.embedding.vectors') }}: {{ result.vectors }}</span>
+          <span class="mr-4">{{ $t('aice.aiproxy.playground.embedding.dimension') }}: {{ result.dimension || '-' }}</span>
+          <span>{{ $t('aice.aiproxy.playground.token_usage') }}: {{ result.promptTokens }}</span>
         </div>
       </a-card>
-
-      <a-collapse v-model="codePanel" class="mb-3">
-        <a-collapse-panel v-if="codeVisible" key="code" :header="$t('aice.aiproxy.playground.view_code')">
-          <a-tabs v-model="codeTab" size="small">
-            <a-tab-pane key="curl" tab="curl">
-              <pre class="playground-code">{{ code.curl }}</pre>
-            </a-tab-pane>
-            <a-tab-pane key="python" tab="Python">
-              <pre class="playground-code">{{ code.python }}</pre>
-            </a-tab-pane>
-            <a-tab-pane key="node" tab="Node.js">
-              <pre class="playground-code">{{ code.node }}</pre>
-            </a-tab-pane>
-          </a-tabs>
-        </a-collapse-panel>
-      </a-collapse>
 
       <a-card size="small">
         <a-tabs v-model="resultTab" size="small">
@@ -139,10 +119,11 @@ import { computePca2D } from '@Ai/utils/pca'
 import { buildCodeSnippets, buildEmbeddingPayload } from '@Ai/utils/playgroundCode'
 import { buildEmbeddingsUrl, rewriteAiproxyUrlForBrowser } from '@Ai/utils/aiproxyEndpoint'
 import { uuid } from '@/utils/utils'
+import PlaygroundViewCode from './PlaygroundViewCode.vue'
 
 export default {
   name: 'ResourcePlaygroundEmbeddingPanel',
-  components: { EChart },
+  components: { EChart, PlaygroundViewCode },
   props: {
     selection: {
       type: Object,
@@ -166,9 +147,6 @@ export default {
       loading: false,
       errorMessage: '',
       rawResponse: null,
-      codeVisible: false,
-      codePanel: [],
-      codeTab: 'curl',
       resultTab: 'chart',
     }
   },
@@ -318,10 +296,6 @@ export default {
       } finally {
         this.loading = false
       }
-    },
-    toggleCode () {
-      this.codeVisible = !this.codeVisible
-      this.codePanel = this.codeVisible ? ['code'] : []
     },
     extractError (text, status) {
       const raw = String(text || '').trim()
