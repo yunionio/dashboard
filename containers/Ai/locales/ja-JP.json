@@ -702,7 +702,7 @@
   "aice.llm_benchmark.create.tokenizer_manual_help": "ModelScope のリポジトリ名またはページ URL を直接入力します。例: Qwen/Qwen3-8B。保存されるのはそのリポジトリの ModelScope アドレスです。",
   "aice.llm_benchmark.create.tokenizer_no_match": "一致するリポジトリがありません",
   "aice.llm_benchmark.create.tokenizer_search_failed": "トークナイザーの検索に失敗しました",
-  "aice.llm_benchmark.create.network_help": "Runner が使うネットワークです。上のアドレスへ到達できる必要があります。",
+  "aice.llm_benchmark.create.network_help": "Runner はターゲットに到達できる必要があります。既定はクラシックネットワークの自動スケジュール。サブネット指定も可。推論デプロイ選択時はそのネットワークを再利用するため選択不要。",
   "aice.llm_benchmark.keep_runner": "コンテナを残す",
   "aice.llm_benchmark.runner_server": "Runner コンテナホスト",
   "aice.llm_benchmark.create.keep_runner_help": "完了または失敗後もコンテナを残し、/workdir/guidellm.log を確認できます。停止、再テスト、レコード削除では削除されます。",
@@ -822,7 +822,7 @@
   "aice.llm_eval.message": "Message",
   "aice.llm_eval.create.datasets_help": "Pick rule-graded suites by capability. Coding / LLM-judge suites are not enabled yet.",
   "aice.llm_eval.create.local_dataset_path_help": "Only when general_mcq is the sole selection; path inside the runner. Standard suites need ModelScope cache or an offline package.",
-  "aice.llm_eval.create.network_help": "Required for external targets; pick a host-attached network",
+  "aice.llm_eval.create.network_help": "Runner はターゲットに到達できる必要があります。既定はクラシックネットワークの自動スケジュール。サブネット指定も可。推論デプロイ選択時はそのネットワークを再利用するため選択不要。",
   "aice.llm_eval.create.target_url_help": "OpenAI-compatible root, e.g. http://host:8000/v1",
   "aice.llm_eval.create.generation_config_help": "e.g. {\"temperature\":0,\"max_tokens\":2048}",
   "aice.llm_eval.create.limit_help": "Use a small value for smoke; 0 means full set",
@@ -1174,5 +1174,9 @@
   "aice.llm_eval.max_duration_seconds.auto": "Auto",
   "aice.llm_eval.create.max_duration_seconds_help": "How long the platform waits for EvalScope to finish; switch among seconds/minutes/hours. 0 = auto estimate from scale. Change later via More → Edit timeout; takes effect on the next retry",
   "aice.llm_eval.create.max_duration_seconds_invalid": "Timeout must be an integer within 0–72 hours",
-  "aice.llm_eval.edit_timeout": "Edit timeout"
+  "aice.llm_eval.edit_timeout": "Edit timeout",
+  "aice.llm_eval.create.network_mode.auto": "自動スケジュール",
+  "aice.llm_eval.create.network_mode.manual": "ネットワークを指定",
+  "aice.llm_benchmark.create.network_mode.auto": "自動スケジュール",
+  "aice.llm_benchmark.create.network_mode.manual": "ネットワークを指定"
 }
