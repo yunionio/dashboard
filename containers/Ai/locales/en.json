@@ -703,7 +703,7 @@
   "aice.llm_benchmark.create.tokenizer_manual_help": "Enter a ModelScope repository name or page URL, for example Qwen/Qwen3-8B. The saved value is that repository's ModelScope address.",
   "aice.llm_benchmark.create.tokenizer_no_match": "No matching repositories",
   "aice.llm_benchmark.create.tokenizer_search_failed": "Failed to search tokenizers",
-  "aice.llm_benchmark.create.network_help": "Network used by the runner. It must be able to reach the address above.",
+  "aice.llm_benchmark.create.network_help": "The runner must reach the target. Auto-schedule picks a classic underlay network by default; optionally pin a subnet. Internal deployments reuse the deployment network, so no picker is shown.",
   "aice.llm_benchmark.keep_runner": "Keep container",
   "aice.llm_benchmark.runner_server": "Runner container host",
   "aice.llm_benchmark.create.keep_runner_help": "Keep the container after the run completes or fails so you can inspect /workdir/guidellm.log. Stop, retest, and deleting the record still remove it.",
@@ -823,7 +823,7 @@
   "aice.llm_eval.message": "Message",
   "aice.llm_eval.create.datasets_help": "Pick rule-graded suites by capability. Coding / LLM-judge suites are not enabled yet.",
   "aice.llm_eval.create.local_dataset_path_help": "Only when general_mcq is the sole selection; path inside the runner. Standard suites need ModelScope cache or an offline package.",
-  "aice.llm_eval.create.network_help": "Required for external targets; pick a host-attached network",
+  "aice.llm_eval.create.network_help": "The runner must reach the target. Auto-schedule picks a classic underlay network by default; optionally pin a subnet. Internal deployments reuse the deployment network, so no picker is shown.",
   "aice.llm_eval.create.target_url_help": "OpenAI-compatible root, e.g. http://host:8000/v1",
   "aice.llm_eval.create.generation_config_help": "e.g. {\"temperature\":0,\"max_tokens\":2048}",
   "aice.llm_eval.create.limit_help": "Use a small value for smoke; 0 means full set",
@@ -1175,5 +1175,9 @@
   "aice.llm_eval.create.target_help": "Pick a ready inference deployment, or switch to an external OpenAI-compatible endpoint.",
   "aice.llm_eval.create.load_models": "Fetch models",
   "aice.llm_eval.create.model_help": "Enter the endpoint and API key, then fetch models. You can also type the served model name manually.",
-  "aice.llm_eval.create.model_placeholder": "e.g. gpt-4o / Qwen2.5-7B-Instruct"
+  "aice.llm_eval.create.model_placeholder": "e.g. gpt-4o / Qwen2.5-7B-Instruct",
+  "aice.llm_eval.create.network_mode.auto": "Auto schedule",
+  "aice.llm_eval.create.network_mode.manual": "Specify network",
+  "aice.llm_benchmark.create.network_mode.auto": "Auto schedule",
+  "aice.llm_benchmark.create.network_mode.manual": "Specify network"
 }

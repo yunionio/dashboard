@@ -88,14 +88,21 @@
             <template v-slot:extra>{{ tokenizerHelp }}</template>
           </a-form-model-item>
           <a-form-model-item :label="$t('aice.llm_benchmark.network')" prop="network_id">
+            <a-radio-group v-model="form.network_mode" @change="onNetworkModeChange">
+              <a-radio value="auto">{{ $t('aice.llm_benchmark.create.network_mode.auto') }}</a-radio>
+              <a-radio value="manual">{{ $t('aice.llm_benchmark.create.network_mode.manual') }}</a-radio>
+            </a-radio-group>
             <base-select
+              v-if="form.network_mode === 'manual'"
               v-model="form.network_id"
+              class="mt-2"
               resource="networks"
               filterable
               :params="networkParams"
               :mapper="networkMapper"
               :label-format="networkLabelFormat"
-              :select-props="{ placeholder: $t('common.tips.select', [$t('aice.llm_benchmark.network')]) }" />
+              :select-props="{ placeholder: $t('common.tips.select', [$t('aice.llm_benchmark.network')]) }"
+              @change="onNetworkChange" />
             <template v-slot:extra>{{ $t('aice.llm_benchmark.create.network_help') }}</template>
           </a-form-model-item>
         </template>
@@ -190,6 +197,7 @@ export default {
         api_key: '',
         tokenizer_mode: 'search',
         tokenizer: '',
+        network_mode: 'auto',
         network_id: undefined,
         keep_runner: false,
         ...BENCHMARK_DEFAULTS,
@@ -393,8 +401,28 @@ export default {
         if ((this.tokenizerQuery || '').trim() === q) this.tokenizerSearching = false
       }
     },
+    clearNetworkValidate () {
+      this.$nextTick(() => {
+        this.$refs.form && this.$refs.form.clearValidate('network_id')
+      })
+    },
+    onNetworkModeChange () {
+      if (this.form.network_mode !== 'manual') {
+        this.form.network_id = undefined
+      }
+      // Don't validate immediately when switching to manual — that flashes a
+      // red error before the user has a chance to pick a subnet. Re-check only
+      // after a selection (or on submit).
+      this.clearNetworkValidate()
+    },
+    onNetworkChange () {
+      this.$nextTick(() => {
+        this.$refs.form && this.$refs.form.validateField('network_id')
+      })
+    },
     validateNetwork (rule, value, callback) {
-      if (this.form.target_type !== 'external' || value) return callback()
+      if (this.form.target_type !== 'external' || this.form.network_mode !== 'manual') return callback()
+      if (value || this.form.network_id) return callback()
       callback(new Error(this.$t('common.tips.select', [this.$t('aice.llm_benchmark.network')])))
     },
     handleDeploymentChange (val) {
@@ -445,7 +473,9 @@ export default {
       if (this.form.target_type === 'external') {
         payload.target_url = this.form.target_url.trim()
         payload.model = this.form.model.trim()
-        payload.network_id = this.form.network_id
+        if (this.form.network_mode === 'manual' && this.form.network_id) {
+          payload.network_id = this.form.network_id
+        }
         if (this.form.api_key) payload.api_key = this.form.api_key
         if ((this.form.tokenizer || '').trim()) payload.tokenizer = this.form.tokenizer.trim()
         return payload

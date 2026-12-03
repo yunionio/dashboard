@@ -666,7 +666,7 @@
   "aice.llm_benchmark.create.tokenizer_manual_help": "Introduce el nombre de un repositorio de ModelScope o la URL de su página, por ejemplo Qwen/Qwen3-8B. El valor guardado es la dirección de ModelScope de ese repositorio.",
   "aice.llm_benchmark.create.tokenizer_no_match": "No hay repositorios coincidentes",
   "aice.llm_benchmark.create.tokenizer_search_failed": "Error al buscar tokenizadores",
-  "aice.llm_benchmark.create.network_help": "Red que usa el runner. Debe poder llegar a la dirección indicada arriba.",
+  "aice.llm_benchmark.create.network_help": "El runner debe alcanzar el destino. Por defecto se programa automáticamente una red clásica; también puede fijar una subred. Con un despliegue interno se reutiliza su red.",
   "aice.llm_benchmark.keep_runner": "Conservar el contenedor",
   "aice.llm_benchmark.runner_server": "Host del contenedor runner",
   "aice.llm_benchmark.create.keep_runner_help": "Conserva el contenedor cuando la ejecución termine o falle para que puedas revisar /workdir/guidellm.log. Detener, repetir la prueba o eliminar el registro lo siguen eliminando.",
@@ -786,7 +786,7 @@
   "aice.llm_eval.message": "Message",
   "aice.llm_eval.create.datasets_help": "Pick rule-graded suites by capability. Coding / LLM-judge suites are not enabled yet.",
   "aice.llm_eval.create.local_dataset_path_help": "Only when general_mcq is the sole selection; path inside the runner. Standard suites need ModelScope cache or an offline package.",
-  "aice.llm_eval.create.network_help": "Required for external targets; pick a host-attached network",
+  "aice.llm_eval.create.network_help": "El runner debe alcanzar el destino. Por defecto se programa automáticamente una red clásica; también puede fijar una subred. Con un despliegue interno se reutiliza su red.",
   "aice.llm_eval.create.target_url_help": "OpenAI-compatible root, e.g. http://host:8000/v1",
   "aice.llm_eval.create.generation_config_help": "e.g. {\"temperature\":0,\"max_tokens\":2048}",
   "aice.llm_eval.create.limit_help": "Use a small value for smoke; 0 means full set",
@@ -1138,5 +1138,9 @@
   "aice.llm_eval.max_duration_seconds.auto": "Auto",
   "aice.llm_eval.create.max_duration_seconds_help": "How long the platform waits for EvalScope to finish; switch among seconds/minutes/hours. 0 = auto estimate from scale. Change later via More → Edit timeout; takes effect on the next retry",
   "aice.llm_eval.create.max_duration_seconds_invalid": "Timeout must be an integer within 0–72 hours",
-  "aice.llm_eval.edit_timeout": "Edit timeout"
+  "aice.llm_eval.edit_timeout": "Edit timeout",
+  "aice.llm_eval.create.network_mode.auto": "Programación automática",
+  "aice.llm_eval.create.network_mode.manual": "Especificar red",
+  "aice.llm_benchmark.create.network_mode.auto": "Programación automática",
+  "aice.llm_benchmark.create.network_mode.manual": "Especificar red"
 }
