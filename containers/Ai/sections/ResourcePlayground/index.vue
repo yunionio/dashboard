@@ -41,6 +41,12 @@
       <tts-panel
         v-else-if="activeKind === 'tts'"
         :selection="selection" />
+      <stt-panel
+        v-else-if="activeKind === 'stt'"
+        :selection="selection" />
+      <image-panel
+        v-else-if="activeKind === 'image'"
+        :selection="selection" />
     </template>
   </div>
 </template>
@@ -52,8 +58,10 @@ import PlaygroundToolbar from './PlaygroundToolbar'
 import EmbeddingPanel from './EmbeddingPanel'
 import RerankPanel from './RerankPanel'
 import TtsPanel from './TtsPanel'
+import SttPanel from './SttPanel'
+import ImagePanel from './ImagePanel'
 
-const ALL_KINDS = ['chat', 'embedding', 'rerank', 'tts']
+const ALL_KINDS = ['chat', 'embedding', 'rerank', 'tts', 'stt', 'image']
 
 export default {
   name: 'ResourcePlayground',
@@ -63,6 +71,8 @@ export default {
     EmbeddingPanel,
     RerankPanel,
     TtsPanel,
+    SttPanel,
+    ImagePanel,
   },
   props: {
     data: {

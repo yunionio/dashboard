@@ -82,6 +82,37 @@ function resolvePciModelSharingMode (item) {
   return LEGACY_DEV_TYPE_TO_SHARING[item?.dev_type] || undefined
 }
 
+/**
+ * Sharing modes present on pod pci_model_types, optionally intersected with a whitelist.
+ * Empty capability falls back to allowedModes (or LLM_SHARING_MODE_VALUES) so blank
+ * environments can still draft a SKU.
+ */
+export function listSharingModesFromPciModelTypes (pciModelTypes = [], { allowedModes } = {}) {
+  const whitelist = Array.isArray(allowedModes) && allowedModes.length
+    ? allowedModes.map(m => String(m || '').trim()).filter(Boolean)
+    : [...LLM_SHARING_MODE_VALUES]
+  const fromCap = new Set()
+  ;(Array.isArray(pciModelTypes) ? pciModelTypes : []).forEach((item) => {
+    if (!isPodPciModelItem(item)) return
+    const mode = resolvePciModelSharingMode(item)
+    if (mode) fromCap.add(mode)
+  })
+  if (!fromCap.size) {
+    return whitelist
+  }
+  return whitelist.filter(mode => fromCap.has(mode))
+}
+
+/** Prefer preferred when available; otherwise the first available mode. */
+export function pickDefaultSharingMode (availableModes = [], preferred) {
+  const list = (Array.isArray(availableModes) ? availableModes : [])
+    .map(m => String(m || '').trim())
+    .filter(Boolean)
+  const want = String(preferred || '').trim()
+  if (want && list.includes(want)) return want
+  return list[0] || DEFAULT_SHARING_MODE
+}
+
 function matchesSharingMode (item, mode) {
   const itemMode = resolvePciModelSharingMode(item)
   if (!itemMode) return false
