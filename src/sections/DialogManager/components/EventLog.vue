@@ -8,23 +8,32 @@
           <div class="value">{{ item.formatter ? item.formatter({ row: currentData }) : currentData[item.field] }}</div>
         </div>
       </div>
-      <code-mirror
-        v-model="showData"
-        class="codemirror-h-100 event-log-codemirror"
-        :options="cmOptions"
-        ref="codeMirrorRef" />
-      <div
-        class="float-right"
-        v-clipboard:copy="showData"
-        v-clipboard:success="copySuccess"
-        v-clipboard:error="copyError">
-        <a-icon class="primary-color" type="copy" />
-        <a-button type="link" size="small">{{$t('common.text00094')}}</a-button>
+      <div class="event-log-codemirror-wrap">
+        <code-mirror
+          v-model="showData"
+          class="event-log-codemirror"
+          :options="cmOptions"
+          ref="codeMirrorRef" />
+        <div class="event-log-codemirror-actions event-log-codemirror-actions--top">
+          <a-tooltip v-if="sessionId" :title="$t('common.view_scheduler_log')">
+            <span class="event-log-icon-btn" @click.stop="showLog">
+              <a-icon type="file-text" />
+            </span>
+          </a-tooltip>
+          <a-tooltip :title="$t('common.text00094')">
+            <span
+              class="event-log-icon-btn"
+              v-clipboard:copy="showData"
+              v-clipboard:success="copySuccess"
+              v-clipboard:error="copyError">
+              <a-icon type="copy" />
+            </span>
+          </a-tooltip>
+        </div>
       </div>
-      <div v-if="screenShotId" class="float-right mr-3">
+      <div v-if="screenShotId" class="float-right mt-2">
         <a-button type="link" size="small" @click="viewScreenshot">{{ $t('common.view_screenshot') }}</a-button>
       </div>
-      <a-button v-if="sessionId" class="float-right mr-3" type="link" size="small" @click="showLog">{{ $t('common.view_scheduler_log') }}</a-button>
       <div v-if="screenshotUrl" class="screenshot-wrapper mt-5">
         <img style="width: 100%" :src="screenshotUrl" />
         <div class="btn-wrapper">
@@ -60,13 +69,14 @@ export default {
     const { text, mode } = formatEventLogNotes(notes)
     return {
       cmOptions: {
-        tabSize: 2,
-        indentUnit: 2,
+        tabSize: 4,
+        indentUnit: 4,
         smartIndent: true,
         lineNumbers: true,
         readOnly: true,
         theme: '3024-day',
-        lineWrapping: true,
+        // 关闭自动换行：长 JSON 值换行时续行会从最左列开始，看起来像 value 未缩进
+        lineWrapping: mode === 'text/plain',
         mode,
       },
       showData: text,
@@ -252,11 +262,15 @@ export default {
       this.setCodeMirrorMode(mode)
     },
     setCodeMirrorMode (mode) {
-      if (this.cmOptions.mode === mode) return
+      if (this._isDestroyed) return
+      const wrap = mode === 'text/plain'
+      if (this.cmOptions.mode === mode && this.cmOptions.lineWrapping === wrap) return
       this.cmOptions.mode = mode
+      this.cmOptions.lineWrapping = wrap
       const cm = this.$refs.codeMirrorRef?.cminstance
       if (cm) {
         cm.setOption('mode', mode)
+        cm.setOption('lineWrapping', wrap)
       }
     },
     showLog () {
@@ -306,10 +320,58 @@ export default {
 }
 </script>
 <style lang="less">
+@event-log-cm-line-height: 22px;
+@event-log-cm-min-lines: 5;
+
+.event-log-codemirror-wrap {
+  position: relative;
+  border: 1px solid #e8e8e8;
+  border-radius: 4px;
+  overflow: hidden;
+  &:hover .event-log-codemirror-actions--top {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+.event-log-codemirror-actions--top {
+  position: absolute;
+  z-index: 5;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+.event-log-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  background: #fff;
+  border: 1px solid #e8e8e8;
+  border-radius: 4px;
+  cursor: pointer;
+  color: rgba(0, 0, 0, 0.65);
+  line-height: 1;
+  &:hover {
+    color: var(--antd-wave-shadow-color, #1890ff);
+    border-color: var(--antd-wave-shadow-color, #1890ff);
+  }
+}
 .event-log-codemirror {
   .CodeMirror {
     background: #f7f7f7;
     color: #3a3432;
+    min-height: @event-log-cm-line-height * @event-log-cm-min-lines + 12px;
+    height: auto;
+  }
+  .CodeMirror-scroll {
+    min-height: @event-log-cm-line-height * @event-log-cm-min-lines + 12px;
+    overflow-x: auto !important;
   }
   .cm-s-3024-day.CodeMirror,
   .cm-s-3024-day .CodeMirror-gutters {

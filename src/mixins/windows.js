@@ -15,6 +15,7 @@ export default {
   data () {
     return {
       windowId: '',
+      windowSetupPending: false,
     }
   },
   computed: {
@@ -23,6 +24,7 @@ export default {
     },
   },
   beforeDestroy () {
+    this.windowSetupPending = false
     this.destroyDialogs()
     this.destroySidePages()
   },
@@ -30,7 +32,9 @@ export default {
     this.destroyWindow(this.windowId)
   },
   created () {
+    this.windowSetupPending = true
     this.createWindow().then(() => {
+      if (!this.windowSetupPending) return
       this.updateWindow({
         dialogIds: [],
         sidePageIds: [],
