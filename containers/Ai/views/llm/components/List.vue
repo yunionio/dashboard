@@ -153,6 +153,7 @@ export default {
       return [
         {
           label: this.$t('common.create'),
+          permission: 'llms_create',
           action: () => {
             this.$router.push(this.llmRouteCtx.instanceCreatePath)
           },

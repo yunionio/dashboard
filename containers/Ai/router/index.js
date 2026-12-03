@@ -50,6 +50,7 @@ export default {
           path: '/app-llm',
           meta: {
             label: i18n.t('aice.app_llm'),
+            permission: 'llms_list',
             hidden: (userInfo, menu) => {
               if (isScopedPolicyMenuHidden('sub_hidden_menus.app_llm')) {
                 return true
@@ -75,6 +76,7 @@ export default {
           path: '/app-llm-sku',
           meta: {
             label: i18n.t('aice.app_llm_sku'),
+            permission: 'llm_skus_list',
             hidden: (userInfo, menu) => {
               if (isScopedPolicyMenuHidden('sub_hidden_menus.app_llm_sku')) {
                 return true
@@ -105,6 +107,7 @@ export default {
           path: '/agent-llm-image',
           meta: {
             label: i18n.t('aice.agent_llm_image'),
+            permission: 'llm_images_list',
             hidden: (userInfo, menu) => {
               if (isScopedPolicyMenuHidden('sub_hidden_menus.agent_llm_image') ||
                 isScopedPolicyMenuHidden('sub_hidden_menus.app_llm_image')) {
@@ -134,6 +137,7 @@ export default {
           path: '/llm-deployment',
           meta: {
             label: i18n.t('aice.llm_deployment'),
+            permission: 'llm_deployments_list',
             hidden: (userInfo, menu) => {
               if (isScopedPolicyMenuHidden('sub_hidden_menus.llm_deployment')) {
                 return true
@@ -187,6 +191,7 @@ export default {
           path: '/llm-sku',
           meta: {
             label: i18n.t('aice.llm_sku'),
+            permission: 'llm_skus_list',
             hidden: (userInfo, menu) => {
               if (isScopedPolicyMenuHidden('sub_hidden_menus.llm_sku')) {
                 return true
@@ -232,6 +237,7 @@ export default {
           path: '/llm-instantmodel',
           meta: {
             label: i18n.t('aice.llm_instantmodel.menu'),
+            permission: 'llm_instant_models_list',
             hidden: (userInfo, menu) => {
               if (isScopedPolicyMenuHidden('sub_hidden_menus.llm_instantmodel')) {
                 return true
@@ -262,6 +268,7 @@ export default {
           path: '/llm-image',
           meta: {
             label: i18n.t('aice.inference_llm_image'),
+            permission: 'llm_images_list',
             hidden: (userInfo, menu) => {
               if (isScopedPolicyMenuHidden('sub_hidden_menus.llm_image')) {
                 return true
@@ -282,6 +289,7 @@ export default {
           path: '/llm-benchmark',
           meta: {
             label: i18n.t('aice.llm_benchmark'),
+            permission: 'llm_benchmarks_list',
             hidden: (userInfo, menu) => {
               if (isScopedPolicyMenuHidden('sub_hidden_menus.llm_benchmark')) {
                 return true
@@ -315,6 +323,7 @@ export default {
           path: '/ai-routing',
           meta: {
             label: i18n.t('aice.aiproxy.routing'),
+            permission: 'ai_routings_list',
             hidden: (userInfo, menu) => {
               if (isScopedPolicyMenuHidden('sub_hidden_menus.ai_routing')) {
                 return true
@@ -332,6 +341,7 @@ export default {
           path: '/ai-virtual-key',
           meta: {
             label: i18n.t('aice.aiproxy.virtual_key'),
+            permission: 'ai_virtual_keys_list',
             hidden: (userInfo, menu) => {
               if (isScopedPolicyMenuHidden('sub_hidden_menus.ai_virtual_key')) {
                 return true
@@ -349,6 +359,7 @@ export default {
           path: '/ai-provider',
           meta: {
             label: i18n.t('aice.aiproxy.provider'),
+            permission: 'ai_providers_list',
             hidden: (userInfo, menu) => {
               if (isScopedPolicyMenuHidden('sub_hidden_menus.ai_provider')) {
                 return true
@@ -366,6 +377,7 @@ export default {
           path: '/ai-proxy-usage',
           meta: {
             label: i18n.t('aice.aiproxy.usage.aiproxy_usage'),
+            permission: 'ai_proxy_usage_list',
             hidden: (userInfo, menu) => {
               if (isScopedPolicyMenuHidden('sub_hidden_menus.ai_proxy_usage')) {
                 return true
@@ -382,6 +394,7 @@ export default {
           path: '/ai-proxy-node',
           meta: {
             label: i18n.t('aice.aiproxy.proxy_node'),
+            permission: 'ai_proxy_nodes_list',
             hidden: (userInfo, menu) => {
               if (isScopedPolicyMenuHidden('sub_hidden_menus.ai_proxy_node')) {
                 return true
