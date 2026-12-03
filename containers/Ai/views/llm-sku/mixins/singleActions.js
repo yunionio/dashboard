@@ -78,6 +78,7 @@ export default {
             }),
             {
               label: this.$t('table.action.delete'),
+              permission: 'llm_skus_delete',
               action: () => {
                 this.createDialog('DeleteResDialog', {
                   vm: this,

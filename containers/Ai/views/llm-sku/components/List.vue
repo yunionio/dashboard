@@ -28,7 +28,7 @@
 
 <script>
 import * as R from 'ramda'
-import { mapGetters, mapState } from 'vuex'
+import { mapGetters } from 'vuex'
 import { parseLlmRoute, getLlmSkuTypeFilter } from '@Ai/utils/llmRouteContext'
 import WindowsMixin from '@/mixins/windows'
 import ListMixin from '@/mixins/list'
@@ -70,6 +70,7 @@ export default {
       groupActions: [
         {
           label: this.$t('common.create'),
+          permission: 'llm_skus_create',
           action: () => {
             this.$router.push(this.llmRouteCtx.skuCreatePath)
           },
@@ -85,27 +86,32 @@ export default {
         },
         {
           label: this.$t('aice.import_model'),
+          permission: 'llm_skus_create',
           actions: () => [
             {
               label: this.$t('aice.llm_deployment.deploy.from_catalog'),
+              permission: 'llm_skus_create',
               action: () => {
                 this.$router.push({ path: this.llmRouteCtx.skuImportFromModelSetsPath })
               },
             },
             {
               label: this.$t('aice.llm_deployment.deploy.from_huggingface'),
+              permission: 'llm_skus_create',
               action: () => {
                 this.$router.push({ path: this.llmRouteCtx.skuImportFromHuggingfacePath })
               },
             },
             {
               label: this.$t('aice.llm_deployment.deploy.from_modelscope'),
+              permission: 'llm_skus_create',
               action: () => {
                 this.$router.push({ path: this.llmRouteCtx.skuImportFromModelscopePath })
               },
             },
             {
               label: this.$t('aice.llm_deployment.deploy.from_local'),
+              permission: 'llm_skus_create',
               action: () => {
                 this.$router.push({ path: this.llmRouteCtx.skuImportFromLocalPathPath })
               },
@@ -119,6 +125,7 @@ export default {
         },
         {
           label: this.$t('aice.import'),
+          permission: 'llm_skus_create',
           action: () => {
             this.$router.push({ path: this.llmRouteCtx.skuImportFromCommunityPath })
           },
@@ -130,6 +137,7 @@ export default {
         },
         {
           label: this.$t('table.action.delete'),
+          permission: 'llm_skus_delete',
           action: () => {
             this.createDialog('DeleteResDialog', {
               vm: this,
@@ -153,10 +161,7 @@ export default {
     }
   },
   computed: {
-    ...mapGetters(['isSidepageOpen']),
-    ...mapState('common', {
-      cloudShellHeight: state => (state.openCloudShell ? state.cloudShellHeight : 0),
-    }),
+    ...mapGetters(['isSidepageOpen', 'dockBottomOffset']),
     listContainerStyle () {
       return {
         height: `${this.listContainerHeight}px`,
@@ -199,7 +204,7 @@ export default {
     listItems () {
       this.scheduleInitHeight()
     },
-    cloudShellHeight () {
+    dockBottomOffset () {
       this.initHeight()
     },
   },
@@ -212,7 +217,7 @@ export default {
     this.scheduleInitHeight()
     window.addEventListener('resize', this.initHeight)
   },
-  beforeDestroy () {
+  beforeUnmount () {
     this.$bus.$off('GlobalTopAlertUpdate', this.onGlobalTopAlertUpdate)
     window.removeEventListener('resize', this.initHeight)
     this.heightTimers.forEach(clearTimeout)
@@ -237,7 +242,7 @@ export default {
       }
       const rootTop = root.getBoundingClientRect().y
       const wH = document.body.offsetHeight
-      const calculatedHeight = wH - rootTop - BOTTOM_MARGIN - this.cloudShellHeight
+      const calculatedHeight = wH - rootTop - BOTTOM_MARGIN - this.dockBottomOffset
       this.listContainerHeight = calculatedHeight > MIN_LIST_HEIGHT ? calculatedHeight : MIN_LIST_HEIGHT
     },
     getParam () {
@@ -289,14 +294,14 @@ export default {
   overflow-x: hidden;
 }
 
-.llm-sku-list--card ::v-deep .llm-sku-grid {
+.llm-sku-list--card :deep(.llm-sku-grid){
   flex: 1 1 auto;
   min-height: 200px;
   overflow: hidden;
 }
 
-.llm-sku-list--card ::v-deep .table-container,
-.llm-sku-list--card ::v-deep #vxe-table {
+.llm-sku-list--card :deep(.table-container),
+.llm-sku-list--card :deep(#vxe-table){
   flex-shrink: 0;
   overflow: visible;
   position: relative;
@@ -304,22 +309,22 @@ export default {
 }
 
 /* 隐藏表格区域，保留 page-list 分页、筛选 pin、列设置等能力 */
-.llm-sku-list--card ::v-deep #vxe-table .page-list-grid .vxe-table,
-.llm-sku-list--card ::v-deep #vxe-table .page-list-grid-virtual-scroll .vxe-table {
+.llm-sku-list--card :deep(#vxe-table .page-list-grid .vxe-table),
+.llm-sku-list--card :deep(#vxe-table .page-list-grid-virtual-scroll .vxe-table){
   display: none;
 }
 
 /* 隐藏表格后不再占用虚拟滚动计算出的空白高度，仅保留底部分页 */
-.llm-sku-list--card ::v-deep #vxe-table .page-list-grid,
-.llm-sku-list--card ::v-deep #vxe-table .page-list-grid-virtual-scroll,
-.llm-sku-list--card ::v-deep #vxe-table .vxe-grid {
+.llm-sku-list--card :deep(#vxe-table .page-list-grid),
+.llm-sku-list--card :deep(#vxe-table .page-list-grid-virtual-scroll),
+.llm-sku-list--card :deep(#vxe-table .vxe-grid){
   max-height: none !important;
   min-height: 0 !important;
   height: auto !important;
 }
 
-.llm-sku-list--card ::v-deep #vxe-table .vxe-table--main-wrapper,
-.llm-sku-list--card ::v-deep #vxe-table .vxe-table--body-wrapper {
+.llm-sku-list--card :deep(#vxe-table .vxe-table--main-wrapper),
+.llm-sku-list--card :deep(#vxe-table .vxe-table--body-wrapper){
   display: none !important;
   height: 0 !important;
   min-height: 0 !important;
@@ -327,34 +332,34 @@ export default {
   overflow: hidden;
 }
 
-.llm-sku-list--card ::v-deep #vxe-table {
+.llm-sku-list--card :deep(#vxe-table){
   width: 100%;
 }
 
-.llm-sku-list--card ::v-deep #vxe-table .vxe-grid--pager-wrapper,
-.llm-sku-list--card ::v-deep #vxe-table .vxe-pager {
+.llm-sku-list--card :deep(#vxe-table .vxe-grid--pager-wrapper),
+.llm-sku-list--card :deep(#vxe-table .vxe-pager){
   display: flex;
   width: 100%;
   overflow: visible !important;
 }
 
 /* 分页每页条数等下拉不被外层裁切 */
-.llm-sku-list--card ::v-deep .vxe-select--panel,
-.llm-sku-list--card ::v-deep .vxe-pager--wrapper {
+.llm-sku-list--card :deep(.vxe-select--panel),
+.llm-sku-list--card :deep(.vxe-pager--wrapper){
   overflow: visible !important;
 }
 
 /* 与表格列表一致：分页控件靠左，统计信息靠右 */
-.llm-sku-list--card ::v-deep #vxe-table .vxe-pager {
+.llm-sku-list--card :deep(#vxe-table .vxe-pager){
   text-align: left !important;
   justify-content: flex-start !important;
 }
 
-.llm-sku-list--card ::v-deep #vxe-table .vxe-pager .vxe-pager--wrapper {
+.llm-sku-list--card :deep(#vxe-table .vxe-pager .vxe-pager--wrapper){
   flex-grow: 0 !important;
 }
 
-.llm-sku-list--card ::v-deep #vxe-table .vxe-pager .vxe-pager--right-wrapper {
+.llm-sku-list--card :deep(#vxe-table .vxe-pager .vxe-pager--right-wrapper){
   margin-left: auto;
 }
 </style>
