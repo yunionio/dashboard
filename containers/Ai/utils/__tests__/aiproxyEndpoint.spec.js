@@ -1,6 +1,7 @@
 import {
   DEFAULT_ANTHROPIC_MAX_TOKENS,
   buildAnthropicChatTestRequestConfig,
+  buildChatTestRequestConfig,
   resolveAnthropicMaxTokens,
 } from '../aiproxyEndpoint'
 
@@ -41,5 +42,49 @@ describe('buildAnthropicChatTestRequestConfig', () => {
     })
     expect(cfg.body.max_tokens).toBe(1024)
     expect(cfg.protocol).toBe('anthropic')
+  })
+
+  it('attaches system and sampling params', () => {
+    const cfg = buildAnthropicChatTestRequestConfig({
+      endpoint: 'https://example/ai/anthropic/v1/messages',
+      model: 'claude',
+      virtualKey: 'sk-test',
+      system: 'be brief',
+      temperature: 0.2,
+      topP: 0.9,
+      maxTokens: 256,
+      contextWindow: 8192,
+    })
+    expect(cfg.body.system).toBe('be brief')
+    expect(cfg.body.temperature).toBe(0.2)
+    expect(cfg.body.top_p).toBe(0.9)
+    expect(cfg.body.max_tokens).toBe(256)
+  })
+})
+
+describe('buildChatTestRequestConfig', () => {
+  it('prepends system and optional sampling fields', () => {
+    const cfg = buildChatTestRequestConfig({
+      endpoint: 'https://example/ai/openai/v1/chat/completions',
+      model: 'gpt-test',
+      virtualKey: 'sk-test',
+      system: 'you are helpful',
+      temperature: 0.5,
+      topP: 0.8,
+      maxTokens: 128,
+    })
+    expect(cfg.body.messages[0]).toEqual({ role: 'system', content: 'you are helpful' })
+    expect(cfg.body.temperature).toBe(0.5)
+    expect(cfg.body.top_p).toBe(0.8)
+    expect(cfg.body.max_tokens).toBe(128)
+  })
+
+  it('omits empty max_tokens for openai', () => {
+    const cfg = buildChatTestRequestConfig({
+      endpoint: 'https://example/ai/openai/v1/chat/completions',
+      model: 'gpt-test',
+      virtualKey: 'sk-test',
+    })
+    expect(cfg.body.max_tokens).toBeUndefined()
   })
 })

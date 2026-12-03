@@ -71,7 +71,10 @@
 
 <script>
 import { Manager } from '@/utils/manager'
-import { getAiproxyResourceScope } from '@Ai/constants/aiproxyResources'
+import {
+  getAiproxyResourceProjectId,
+  getAiproxyResourceScope,
+} from '@Ai/constants/aiproxyResources'
 import AiproxyVirtualKeySelectMixin from '@Ai/mixins/aiproxyVirtualKeySelectMixin'
 import { resolveModelCategoryFromList } from '@Ai/constants/aiModelCategory'
 import {
@@ -92,6 +95,8 @@ const CATEGORY_KIND_LABEL = {
   embedding: 'embedding',
   rerank: 'rerank',
   tts: 'tts',
+  stt: 'stt',
+  image: 'image',
 }
 
 /**
@@ -106,7 +111,7 @@ export default {
     kind: {
       type: String,
       default: 'chat',
-      validator: v => ['chat', 'embedding', 'rerank', 'tts'].includes(v),
+      validator: v => ['chat', 'embedding', 'rerank', 'tts', 'stt', 'image'].includes(v),
     },
     locked: {
       type: Boolean,
@@ -156,6 +161,10 @@ export default {
     }
   },
   computed: {
+    /** Same owner scoping as gateway access panels (project_ids + enabled). */
+    virtualKeyOwner () {
+      return this.targetRecord || this.lockedTarget || null
+    },
     /** Targets that can serve the current kind (embedding playground lists embedding targets only). */
     kindTargetOptions () {
       return filterTargetsByKind(this.targetOptions, this.kind)
@@ -229,6 +238,17 @@ export default {
     // the embedding submit button need the resolved key, so re-emit on it.
     selectedVirtualKey () {
       this.emitChange()
+    },
+    virtualKeyOwner (next, prev) {
+      const nextProject = getAiproxyResourceProjectId(next)
+      const prevProject = getAiproxyResourceProjectId(prev)
+      // Skip first owner bind (null → target) so deep-linked keys stay selected.
+      if (!prevProject || nextProject === prevProject) return
+      // Drop a key that belongs to another project once the target changes.
+      if (this.selectedVirtualKeyId) {
+        this.clearVirtualKeySelection()
+        this.emitChange()
+      }
     },
     lockedTarget: {
       deep: true,

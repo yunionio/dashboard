@@ -57,7 +57,7 @@
 
 <script>
 import { sizestr } from '@/utils/utils'
-import { aiModelCategoryI18nKey, normalizeAiModelCategory } from '@Ai/constants/aiModelCategory'
+import { aiModelCategoryI18nKey, parseAiModelCategories } from '@Ai/constants/aiModelCategory'
 import { formatDevicesDisplay } from '@Ai/utils/deviceFormUtils'
 import { getSkuModelDisplayText } from '@Ai/views/llm-sku/utils/modelDisplay'
 import { getLlmSkuSourceLabel } from '@Ai/views/llm-sku/utils/skuSourceDisplay'
@@ -118,15 +118,9 @@ export default {
     },
     /** Categories decide which API the SKU serves; shown as a single tag. */
     formatLlmSkuCategories (item) {
-      const raw = Array.isArray(item?.categories) ? item.categories : []
-      const labels = []
-      raw.forEach(c => {
-        const v = normalizeAiModelCategory(c)
-        if (!v) return
-        const label = this.$t(aiModelCategoryI18nKey(v))
-        if (!labels.includes(label)) labels.push(label)
-      })
-      return labels.join('/')
+      return parseAiModelCategories(item?.categories)
+        .map(v => this.$t(aiModelCategoryI18nKey(v)))
+        .join('/')
     },
     hasLlmSkuTags (item) {
       return !!(
@@ -175,6 +169,8 @@ export default {
       const parts = []
       const model = this.formatLlmSkuModel(item)
       if (model) parts.push(model)
+      const categories = this.formatLlmSkuCategories(item)
+      if (categories) parts.push(categories)
       if (item.llm_type) parts.push(item.llm_type)
       if (item.source) parts.push(this.formatLlmSkuSource(item.source))
       if (item.app_name) parts.push(item.app_name)

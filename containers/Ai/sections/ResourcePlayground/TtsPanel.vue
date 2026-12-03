@@ -3,9 +3,12 @@
     <a-card size="small" class="mb-3">
       <div class="d-flex align-items-center justify-content-between mb-2">
         <div class="playground-section-title">{{ $t('aice.aiproxy.playground.tts.input') }}</div>
-        <a-button size="small" icon="delete" :disabled="loading" @click="reset">
-          {{ $t('aice.aiproxy.playground.clear') }}
-        </a-button>
+        <div class="playground-doc-actions">
+          <a-button size="small" icon="delete" class="mr-2" :disabled="loading" @click="reset">
+            {{ $t('aice.aiproxy.playground.clear') }}
+          </a-button>
+          <playground-view-code :snippets="code" />
+        </div>
       </div>
 
       <a-alert
@@ -47,16 +50,25 @@
         </a-col>
         <a-col :span="8">
           <div class="playground-field-label">{{ $t('aice.aiproxy.playground.tts.response_format') }}</div>
-          <a-select v-model="responseFormat" style="width: 100%">
+          <a-select
+            v-model="responseFormat"
+            style="width: 100%"
+            :disabled="streamEnabled">
             <a-select-option value="mp3">mp3</a-select-option>
             <a-select-option value="wav">wav</a-select-option>
             <a-select-option value="pcm">pcm</a-select-option>
           </a-select>
         </a-col>
-        <a-col :span="8" class="d-flex align-items-end">
-          <a-button type="primary" :loading="loading" @click="submit">
+        <a-col :span="8" class="d-flex align-items-end flex-wrap">
+          <a-button type="primary" :loading="loading" class="mr-3" @click="submit">
             {{ $t('aice.aiproxy.playground.submit') }}
           </a-button>
+          <a-checkbox v-model="autoplayEnabled" class="mr-3">
+            {{ $t('aice.aiproxy.playground.tts.autoplay') }}
+          </a-checkbox>
+          <a-checkbox v-model="streamEnabled">
+            {{ $t('aice.aiproxy.playground.tts.stream') }}
+          </a-checkbox>
         </a-col>
       </a-row>
 
@@ -116,38 +128,30 @@
 
     <a-alert v-if="errorMessage" type="error" show-icon :message="errorMessage" class="mb-3" />
 
+    <a-card v-if="showStreamStatus" size="small" class="mb-3">
+      <div class="playground-tts__stream-status">
+        <a-spin size="small" class="mr-2" />
+        <span>{{ streamStatusText }}</span>
+      </div>
+    </a-card>
+
     <template v-if="audioUrl">
       <a-card size="small" class="mb-3">
         <div class="d-flex align-items-center justify-content-between flex-wrap">
           <div class="playground-tts__player">
-            <audio :src="audioUrl" controls autoplay class="playground-tts__audio" />
+            <audio
+              :src="audioUrl"
+              controls
+              :autoplay="resultAutoplay"
+              class="playground-tts__audio" />
           </div>
           <div class="playground-doc-actions">
-            <a-button size="small" class="mr-2" icon="download" @click="downloadAudio">
+            <a-button size="small" icon="download" @click="downloadAudio">
               {{ $t('aice.aiproxy.playground.tts.download') }}
-            </a-button>
-            <a-button size="small" @click="toggleCode">
-              {{ $t('aice.aiproxy.playground.view_code') }}
             </a-button>
           </div>
         </div>
       </a-card>
-
-      <a-collapse v-model="codePanel" class="mb-3">
-        <a-collapse-panel v-if="codeVisible" key="code" :header="$t('aice.aiproxy.playground.view_code')">
-          <a-tabs v-model="codeTab" size="small">
-            <a-tab-pane key="curl" tab="curl">
-              <pre class="playground-code">{{ code.curl }}</pre>
-            </a-tab-pane>
-            <a-tab-pane key="python" tab="Python">
-              <pre class="playground-code">{{ code.python }}</pre>
-            </a-tab-pane>
-            <a-tab-pane key="node" tab="Node.js">
-              <pre class="playground-code">{{ code.node }}</pre>
-            </a-tab-pane>
-          </a-tabs>
-        </a-collapse-panel>
-      </a-collapse>
     </template>
   </div>
 </template>
@@ -156,12 +160,16 @@
 import { buildCodeSnippets, buildSpeechPayload, inferTtsTaskType } from '@Ai/utils/playgroundCode'
 import { buildAudioSpeechUrl, rewriteAiproxyUrlForBrowser } from '@Ai/utils/aiproxyEndpoint'
 import { pcmToWavBlob } from '@Ai/utils/pcmToWav'
+import { createPcmStreamPlayer } from '@Ai/utils/pcmStreamPlayer'
+import { createSpeechSseParser, looksLikeSpeechSse } from '@Ai/utils/speechStreamSse'
+import PlaygroundViewCode from './PlaygroundViewCode.vue'
 
 const OPENAI_VOICE_HINTS = ['alloy', 'echo', 'fable', 'onyx', 'nova', 'shimmer']
 const QWEN_CUSTOM_VOICE_HINTS = ['Vivian', 'Serena', 'Uncle_Fu', 'Dylan', 'Eric', 'Ryan', 'Aiden', 'Ono_Anna', 'Sohee']
 
 export default {
   name: 'ResourcePlaygroundTtsPanel',
+  components: { PlaygroundViewCode },
   props: {
     selection: {
       type: Object,
@@ -179,17 +187,35 @@ export default {
       refAudio: '',
       refText: '',
       xVectorOnlyMode: true,
+      autoplayEnabled: true,
+      streamEnabled: false,
+      /** Applied to the final <audio>; false after live stream playback to avoid restart. */
+      resultAutoplay: true,
+      /** '' | 'receiving' | 'playing' — visible feedback while streaming. */
+      streamPhase: '',
       loading: false,
       errorMessage: '',
       audioUrl: '',
       audioBlob: null,
       downloadName: 'speech.mp3',
-      codeVisible: false,
-      codePanel: [],
-      codeTab: 'curl',
+      abortController: null,
+      pcmPlayer: null,
+      streamPhaseClearTimer: null,
     }
   },
   computed: {
+    showStreamStatus () {
+      return this.streamPhase === 'receiving' || this.streamPhase === 'playing'
+    },
+    streamStatusText () {
+      if (this.streamPhase === 'playing') {
+        return this.$t('aice.aiproxy.playground.tts.stream_playing')
+      }
+      if (this.streamPhase === 'receiving') {
+        return this.$t('aice.aiproxy.playground.tts.stream_receiving')
+      }
+      return ''
+    },
     inferredTaskType () {
       return inferTtsTaskType(this.selection?.model)
     },
@@ -235,6 +261,7 @@ export default {
         refAudio: this.showRefAudio ? this.refAudio : '',
         refText: this.showRefAudio && !this.xVectorOnlyMode ? this.refText : '',
         xVectorOnlyMode: this.showRefAudio ? this.xVectorOnlyMode : undefined,
+        stream: this.streamEnabled,
       })
     },
     code () {
@@ -253,9 +280,17 @@ export default {
         this.applyInferredTaskType(model)
       },
     },
+    streamEnabled (on) {
+      if (on) {
+        this.responseFormat = 'pcm'
+      }
+    },
   },
   beforeDestroy () {
+    this.abortInFlight()
+    this.stopPcmPlayer()
     this.revokeAudioUrl()
+    this.clearStreamPhase()
   },
   methods: {
     applyInferredTaskType (model) {
@@ -273,7 +308,7 @@ export default {
         try {
           const secret = await pending
           if (secret) return secret
-        } catch (e) {
+        } catch (err) {
           // mixin resets the key on failure
         }
       }
@@ -286,21 +321,71 @@ export default {
       }
       this.audioBlob = null
     },
+    abortInFlight () {
+      if (this.abortController) {
+        try {
+          this.abortController.abort()
+        } catch (e) {
+          // ignore
+        }
+        this.abortController = null
+      }
+    },
+    stopPcmPlayer () {
+      if (this.pcmPlayer) {
+        try {
+          this.pcmPlayer.stop()
+        } catch (e) {
+          // ignore
+        }
+        this.pcmPlayer = null
+      }
+    },
+    clearStreamPhaseTimer () {
+      if (this.streamPhaseClearTimer) {
+        clearTimeout(this.streamPhaseClearTimer)
+        this.streamPhaseClearTimer = null
+      }
+    },
+    clearStreamPhase () {
+      this.clearStreamPhaseTimer()
+      this.streamPhase = ''
+    },
+    /** First PCM chunk with autoplay → show playing; yield so the status can paint. */
+    async markStreamPlaying () {
+      if (this.streamPhase !== 'receiving') return false
+      if (!this.autoplayEnabled) return false
+      this.streamPhase = 'playing'
+      await this.$nextTick()
+      return true
+    },
+    /**
+     * Keep "正在流式播放…" visible while Web Audio drains scheduled buffers.
+     * 16-bit mono @ 24kHz → 48000 bytes/sec.
+     */
+    scheduleClearStreamPhaseAfterPlayback (pcmByteLength) {
+      this.clearStreamPhaseTimer()
+      const bytes = Number(pcmByteLength) || 0
+      const ms = bytes > 0 ? Math.ceil((bytes / 48000) * 1000) + 300 : 300
+      this.streamPhaseClearTimer = setTimeout(() => {
+        this.streamPhaseClearTimer = null
+        if (this.streamPhase === 'playing') {
+          this.streamPhase = ''
+        }
+      }, ms)
+    },
     reset () {
+      this.abortInFlight()
+      this.stopPcmPlayer()
       this.revokeAudioUrl()
+      this.clearStreamPhase()
       this.errorMessage = ''
-      this.codeVisible = false
-      this.codePanel = []
       this.refAudio = ''
       this.refText = ''
       this.xVectorOnlyMode = true
       this.instructions = ''
       this.language = ''
       this.applyInferredTaskType(this.selection?.model)
-    },
-    toggleCode () {
-      this.codeVisible = !this.codeVisible
-      this.codePanel = this.codeVisible ? ['code'] : []
     },
     downloadAudio () {
       if (!this.audioBlob || !this.audioUrl) return
@@ -340,50 +425,240 @@ export default {
         this.errorMessage = this.$t('aice.aiproxy.playground.tts.instructions_required')
         return
       }
+
+      this.abortInFlight()
+      this.stopPcmPlayer()
       this.loading = true
+      this.clearStreamPhase()
       this.revokeAudioUrl()
+      const controller = new AbortController()
+      this.abortController = controller
+
       try {
         const apiBase = this.$http.defaults.baseURL || process.env.VUE_APP_BASE_API || '/api'
         const feedUrl = rewriteAiproxyUrlForBrowser(this.endpoint, apiBase)
-        const response = await fetch(feedUrl, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${virtualKey}`,
-          },
-          credentials: 'include',
-          body: JSON.stringify(this.payload),
-        })
-        const contentType = String(response.headers.get('Content-Type') || '').toLowerCase()
-        const buffer = await response.arrayBuffer()
-        if (!response.ok) {
-          this.errorMessage = this.extractErrorFromBuffer(buffer, response.status)
-          return
-        }
-        if (contentType.includes('application/json') || contentType.includes('text/')) {
-          this.errorMessage = this.extractErrorFromBuffer(buffer, response.status)
-          return
-        }
-        let blob
-        let name
-        if (this.responseFormat === 'pcm' || contentType.includes('audio/pcm')) {
-          blob = pcmToWavBlob(buffer)
-          name = 'speech.wav'
-        } else if (this.responseFormat === 'wav' || contentType.includes('audio/wav') || contentType.includes('audio/wave')) {
-          blob = new Blob([buffer], { type: 'audio/wav' })
-          name = 'speech.wav'
+        if (this.streamEnabled) {
+          this.streamPhase = 'receiving'
+          await this.submitStream(feedUrl, virtualKey, controller.signal)
         } else {
-          blob = new Blob([buffer], { type: contentType || 'audio/mpeg' })
-          name = 'speech.mp3'
+          await this.submitBuffered(feedUrl, virtualKey, controller.signal)
         }
-        this.audioBlob = blob
-        this.downloadName = name
-        this.audioUrl = URL.createObjectURL(blob)
       } catch (e) {
-        this.errorMessage = String(e?.message || e)
+        if (e && e.name === 'AbortError') {
+          // cancelled
+        } else {
+          this.errorMessage = String(e?.message || e)
+        }
       } finally {
+        if (this.abortController === controller) {
+          this.abortController = null
+        }
         this.loading = false
+        // Keep "playing" until scheduled PCM drain finishes; clear other phases now.
+        if (this.streamPhase !== 'playing') {
+          this.clearStreamPhase()
+        }
       }
+    },
+    async submitBuffered (feedUrl, virtualKey, signal) {
+      const response = await fetch(feedUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${virtualKey}`,
+        },
+        credentials: 'include',
+        body: JSON.stringify(this.payload),
+        signal,
+      })
+      const contentType = String(response.headers.get('Content-Type') || '').toLowerCase()
+      const buffer = await response.arrayBuffer()
+      if (!response.ok) {
+        this.errorMessage = this.extractErrorFromBuffer(buffer, response.status)
+        return
+      }
+      if (contentType.includes('application/json') || contentType.includes('text/')) {
+        this.errorMessage = this.extractErrorFromBuffer(buffer, response.status)
+        return
+      }
+      let blob
+      let name
+      if (this.responseFormat === 'pcm' || contentType.includes('audio/pcm')) {
+        blob = pcmToWavBlob(buffer)
+        name = 'speech.wav'
+      } else if (this.responseFormat === 'wav' || contentType.includes('audio/wav') || contentType.includes('audio/wave')) {
+        blob = new Blob([buffer], { type: 'audio/wav' })
+        name = 'speech.wav'
+      } else {
+        blob = new Blob([buffer], { type: contentType || 'audio/mpeg' })
+        name = 'speech.mp3'
+      }
+      this.audioBlob = blob
+      this.downloadName = name
+      this.resultAutoplay = this.autoplayEnabled
+      this.audioUrl = URL.createObjectURL(blob)
+    },
+    concatUint8 (parts) {
+      const total = parts.reduce((n, c) => n + c.length, 0)
+      const out = new Uint8Array(total)
+      let offset = 0
+      for (const part of parts) {
+        out.set(part, offset)
+        offset += part.length
+      }
+      return out
+    },
+    finishPcmResult (pcmBytes, livePlay) {
+      if (!pcmBytes || !pcmBytes.length) {
+        this.errorMessage = this.$t('aice.aiproxy.playground.tts.stream_empty')
+        this.clearStreamPhase()
+        return
+      }
+      const blob = pcmToWavBlob(pcmBytes.buffer.slice(
+        pcmBytes.byteOffset,
+        pcmBytes.byteOffset + pcmBytes.byteLength,
+      ))
+      this.audioBlob = blob
+      this.downloadName = 'speech.wav'
+      // Live Web Audio already played; avoid restarting via <audio autoplay>.
+      this.resultAutoplay = livePlay ? false : this.autoplayEnabled
+      this.audioUrl = URL.createObjectURL(blob)
+      if (livePlay) {
+        this.streamPhase = 'playing'
+        this.scheduleClearStreamPhaseAfterPlayback(pcmBytes.length)
+      } else {
+        this.clearStreamPhase()
+      }
+    },
+    async submitStream (feedUrl, virtualKey, signal) {
+      const response = await fetch(feedUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${virtualKey}`,
+          Accept: 'text/event-stream, application/octet-stream, */*',
+        },
+        credentials: 'include',
+        body: JSON.stringify(this.payload),
+        signal,
+      })
+      if (!response.ok) {
+        const buffer = await response.arrayBuffer()
+        this.errorMessage = this.extractErrorFromBuffer(buffer, response.status)
+        return
+      }
+      const contentType = String(response.headers.get('Content-Type') || '').toLowerCase()
+      // Plain JSON error body (not SSE).
+      if (contentType.includes('application/json') && !contentType.includes('event-stream')) {
+        const buffer = await response.arrayBuffer()
+        this.errorMessage = this.extractErrorFromBuffer(buffer, response.status)
+        return
+      }
+      if (!response.body || typeof response.body.getReader !== 'function') {
+        const buffer = await response.arrayBuffer()
+        this.finishPcmResult(new Uint8Array(buffer), false)
+        return
+      }
+
+      const livePlay = this.autoplayEnabled
+      let player = null
+      const ensurePlayer = async () => {
+        if (!livePlay || player) return player
+        player = createPcmStreamPlayer()
+        this.pcmPlayer = player
+        await player.initialize()
+        return player
+      }
+
+      const reader = response.body.getReader()
+      const first = await reader.read()
+      if (first.done) {
+        this.errorMessage = this.$t('aice.aiproxy.playground.tts.stream_empty')
+        return
+      }
+      const firstChunk = first.value instanceof Uint8Array
+        ? first.value
+        : new Uint8Array(first.value || [])
+
+      // vLLM / OpenAI speech stream often returns text/event-stream with
+      // speech.audio.delta + base64 PCM; older paths return raw PCM bytes.
+      const useSse = looksLikeSpeechSse(contentType, firstChunk)
+      if (useSse) {
+        await this.consumeSpeechSseStream(reader, firstChunk, ensurePlayer, livePlay)
+        return
+      }
+      if (contentType.includes('text/') && !contentType.includes('event-stream')) {
+        this.errorMessage = this.extractErrorFromBuffer(firstChunk.buffer, response.status)
+        return
+      }
+      await this.consumeRawPcmStream(reader, firstChunk, ensurePlayer, livePlay)
+    },
+    async consumeSpeechSseStream (reader, firstChunk, ensurePlayer, livePlay) {
+      const player = await ensurePlayer()
+      const pcmParts = []
+      let streamError = null
+      let playingMarked = false
+      const decoder = new TextDecoder()
+      const parser = createSpeechSseParser({
+        onAudio: (bytes) => {
+          pcmParts.push(bytes)
+          if (player) player.addChunk(bytes)
+        },
+        onError: (err) => {
+          streamError = err
+        },
+      })
+      parser.push(decoder.decode(firstChunk, { stream: true }))
+      if (livePlay && pcmParts.length && !playingMarked) {
+        playingMarked = true
+        await this.markStreamPlaying()
+      }
+      while (true) {
+        const { done, value } = await reader.read()
+        if (done) break
+        if (!value || !value.length) continue
+        const chunk = value instanceof Uint8Array ? value : new Uint8Array(value)
+        const before = pcmParts.length
+        parser.push(decoder.decode(chunk, { stream: true }))
+        if (livePlay && !playingMarked && pcmParts.length > before) {
+          playingMarked = true
+          await this.markStreamPlaying()
+        }
+        if (streamError) break
+      }
+      parser.push(decoder.decode())
+      parser.flush()
+      if (livePlay && !playingMarked && pcmParts.length) {
+        await this.markStreamPlaying()
+      }
+      if (streamError) {
+        this.errorMessage = String(streamError?.message || streamError)
+        this.clearStreamPhase()
+        return
+      }
+      this.finishPcmResult(this.concatUint8(pcmParts), livePlay)
+    },
+    async consumeRawPcmStream (reader, firstChunk, ensurePlayer, livePlay) {
+      const player = await ensurePlayer()
+      const chunks = []
+      let playingMarked = false
+      const push = async (chunk) => {
+        if (!chunk || !chunk.length) return
+        chunks.push(chunk)
+        if (player) player.addChunk(chunk)
+        if (livePlay && !playingMarked) {
+          playingMarked = true
+          await this.markStreamPlaying()
+        }
+      }
+      await push(firstChunk)
+      while (true) {
+        const { done, value } = await reader.read()
+        if (done) break
+        if (!value || !value.length) continue
+        await push(value instanceof Uint8Array ? value : new Uint8Array(value))
+      }
+      this.finishPcmResult(this.concatUint8(chunks), livePlay)
     },
     extractErrorFromBuffer (buffer, status) {
       let raw = ''
@@ -426,5 +701,11 @@ export default {
   color: rgba(0, 0, 0, 0.45);
   font-size: 12px;
   line-height: 1.5;
+}
+.playground-tts__stream-status {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  color: rgba(0, 0, 0, 0.65);
 }
 </style>

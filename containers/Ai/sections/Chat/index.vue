@@ -1,5 +1,5 @@
 <template>
-  <div class="mcp-chat-container">
+  <div class="mcp-chat-container" :class="{ 'is-chat-test': isChatTest }">
     <div class="chat-header">
       <h3>{{ $t('ai.mcp.chat') }}</h3>
       <a-popover
@@ -75,6 +75,9 @@
             </a-select>
           </div>
         </div>
+        <playground-view-code
+          button-class="chat-view-code-btn"
+          :snippets="chatCodeSnippets" />
       </div>
     </div>
 
@@ -85,78 +88,120 @@
       class="mb-2"
       :message="$t('ai.mcp.update_routing_required_hint')" />
 
-    <div class="chat-messages" ref="messagesContainer">
-      <div
-        v-for="(message, index) in messages"
-        :key="index"
-        :class="['message-item', message.role]">
-        <div class="message-avatar">
-          <a-icon v-if="message.role === 'user'" type="user" />
-          <icon v-else type="ai" class="message-avatar-ai" />
+    <div class="chat-body" :class="{ 'chat-body--with-params': isChatTest }">
+      <div class="chat-main">
+        <div v-if="isChatTest" class="chat-system-prompt">
+          <a-collapse v-model="systemPromptPanel" :bordered="false">
+            <a-collapse-panel key="system" :header="$t('aice.aiproxy.playground.chat.system_prompt')">
+              <a-textarea
+                v-model="systemPrompt"
+                :rows="3"
+                :placeholder="$t('aice.aiproxy.playground.chat.system_prompt_placeholder')"
+                @change="onChatParamsChange" />
+            </a-collapse-panel>
+          </a-collapse>
         </div>
-        <div class="message-content">
-          <template v-if="isChatTest && message.role === 'assistant'">
-            <div
-              v-if="message.reasoning"
-              class="message-reasoning"
-              :class="{ 'is-expanded': isReasoningExpanded(index) }">
-              <a-icon
-                class="reasoning-arrow"
-                :type="isReasoningExpanded(index) ? 'down' : 'right'"
-                @click="toggleReasoning(index)" />
-              <div class="reasoning-content" @click="toggleReasoning(index)">
-                <vue-markdown :source="getMessageContent(message.reasoning)" />
+
+        <div class="chat-messages" ref="messagesContainer">
+          <div
+            v-for="(message, index) in messages"
+            :key="index"
+            :class="['message-item', message.role]">
+            <div class="message-avatar">
+              <a-icon v-if="message.role === 'user'" type="user" />
+              <icon v-else type="ai" class="message-avatar-ai" />
+            </div>
+            <div class="message-content">
+              <template v-if="isChatTest && message.role === 'assistant'">
+                <div
+                  v-if="message.reasoning"
+                  class="message-reasoning"
+                  :class="{ 'is-expanded': isReasoningExpanded(index) }">
+                  <a-icon
+                    class="reasoning-arrow"
+                    :type="isReasoningExpanded(index) ? 'down' : 'right'"
+                    @click="toggleReasoning(index)" />
+                  <div class="reasoning-content" @click="toggleReasoning(index)">
+                    <vue-markdown :source="getMessageContent(message.reasoning)" />
+                  </div>
+                </div>
+                <div v-if="message.content" class="message-text">
+                  <vue-markdown :source="getMessageContent(message.content)" />
+                </div>
+              </template>
+              <div v-else-if="message.content" class="message-text message-text-stream">
+                <!-- 流式阶段用纯文本；白空格保留真实换行，但不强制断词 -->
+                <div
+                  v-if="loading && index === streamingMessageIndex"
+                  class="stream-plain">{{ message.content }}</div>
+                <vue-markdown v-else :source="getMessageContent(message.content)" />
+              </div>
+              <div class="message-footer">
+                <div class="message-time">{{ $moment(message.time).format('YYYY-MM-DD HH:mm:ss') }}</div>
+                <a-button
+                  v-if="message.content && !message.isError"
+                  type="link"
+                  size="small"
+                  class="message-copy-btn"
+                  @click="copyMessage(message)">
+                  {{ $t('aice.aiproxy.playground.chat.copy') }}
+                </a-button>
               </div>
             </div>
-            <div v-if="message.content" class="message-text">
-              <vue-markdown :source="getMessageContent(message.content)" />
+          </div>
+          <div v-if="showThinking" class="message-item assistant">
+            <div class="message-avatar">
+              <icon type="ai" class="message-avatar-ai" />
             </div>
-          </template>
-          <div v-else-if="message.content" class="message-text message-text-stream">
-            <!-- 流式阶段用纯文本；白空格保留真实换行，但不强制断词 -->
-            <div
-              v-if="loading && index === streamingMessageIndex"
-              class="stream-plain">{{ message.content }}</div>
-            <vue-markdown v-else :source="getMessageContent(message.content)" />
-          </div>
-          <div class="message-time">{{ $moment(message.time).format('YYYY-MM-DD HH:mm:ss') }}</div>
-        </div>
-      </div>
-      <div v-if="showThinking" class="message-item assistant">
-        <div class="message-avatar">
-          <icon type="ai" class="message-avatar-ai" />
-        </div>
-        <div class="message-content">
-          <div class="message-text">
-            <a-spin size="small" />
-            <span class="ml-2">{{ $t('ai.mcp.thinking') }}</span>
+            <div class="message-content">
+              <div class="message-text">
+                <a-spin size="small" />
+                <span class="ml-2">{{ $t('ai.mcp.thinking') }}</span>
+              </div>
+            </div>
           </div>
         </div>
-      </div>
-    </div>
 
-    <div class="chat-input-area">
-      <a-textarea
-        v-model="inputMessage"
-        :placeholder="chatTestInputPlaceholder"
-        :auto-size="{ minRows: 2, maxRows: 6 }"
-        @keydown.ctrl.enter="handleSend"
-        @keydown.meta.enter="handleSend"
-        :disabled="loading || mcpNeedsRoutingUpdate" />
-      <div class="input-actions">
-        <a-button
-          type="primary"
-          :loading="loading"
-          :disabled="!inputMessage.trim() || !canSend"
-          @click="handleSend">
-          {{ $t('ai.mcp.send') }}
-        </a-button>
-        <a-button
-          v-if="messages.length > 0"
-          @click="handleClear">
-          {{ $t('ai.mcp.clear') }}
-        </a-button>
+        <div class="chat-input-area">
+          <a-textarea
+            v-model="inputMessage"
+            :placeholder="chatTestInputPlaceholder"
+            :auto-size="{ minRows: 2, maxRows: 6 }"
+            @keydown.ctrl.enter="handleSend"
+            @keydown.meta.enter="handleSend"
+            :disabled="loading || mcpNeedsRoutingUpdate" />
+          <div class="input-actions">
+            <a-button
+              v-if="loading"
+              type="danger"
+              @click="handleStop">
+              {{ $t('aice.aiproxy.playground.chat.stop') }}
+            </a-button>
+            <a-button
+              v-else
+              type="primary"
+              :disabled="!inputMessage.trim() || !canSend"
+              @click="handleSend">
+              {{ $t('ai.mcp.send') }}
+            </a-button>
+            <a-button
+              v-if="messages.length > 0"
+              :disabled="loading"
+              @click="handleClear">
+              {{ $t('ai.mcp.clear') }}
+            </a-button>
+          </div>
+        </div>
       </div>
+
+      <chat-params-sidebar
+        v-if="isChatTest"
+        :temperature.sync="chatTemperature"
+        :top-p.sync="chatTopP"
+        :max-tokens.sync="chatMaxTokens"
+        @update:temperature="onChatParamsChange"
+        @update:topP="onChatParamsChange"
+        @update:maxTokens="onChatParamsChange" />
     </div>
   </div>
 </template>
@@ -188,11 +233,16 @@ import {
   filterClientModelOptionsByCategory,
   mergeClientModelOptions,
 } from '@Ai/utils/aiproxyClientModelId'
+import { buildChatCodeSnippets } from '@Ai/utils/playgroundCode'
+import PlaygroundViewCode from '@Ai/sections/ResourcePlayground/PlaygroundViewCode.vue'
+import ChatParamsSidebar from './ParamsSidebar.vue'
 
 export default {
   name: 'AiChat',
   components: {
     VueMarkdown,
+    ChatParamsSidebar,
+    PlaygroundViewCode,
   },
   mixins: [WindowsMixin],
   props: {
@@ -245,6 +295,11 @@ export default {
       selectedChatModelId: '',
       chatModelOptions: [],
       chatModelsLoading: false,
+      systemPrompt: '',
+      systemPromptPanel: [],
+      chatTemperature: 1,
+      chatTopP: 1,
+      chatMaxTokens: undefined,
     }
   },
   computed: {
@@ -253,6 +308,29 @@ export default {
     },
     isChatTest () {
       return this.mode === 'chatTest'
+    },
+    chatCodeSnippets () {
+      if (!this.isChatTest) {
+        return { curl: '', python: '', node: '' }
+      }
+      const model = this.getChatTestModel()
+      const selectedOpt = (this.chatModelOptions || []).find(opt => opt && opt.id === model)
+      const historyMsgs = (this.messages || [])
+        .filter(m => m && !m.isError && (m.role === 'user' || m.role === 'assistant') && m.content)
+        .map(m => ({ role: m.role, content: m.content }))
+        .slice(-6)
+      return buildChatCodeSnippets({
+        endpoint: this.endpointUrl,
+        virtualKey: this.selectedVirtualKey || '<API Key>',
+        model: model || 'your-model',
+        messages: historyMsgs.length ? historyMsgs : undefined,
+        system: this.systemPrompt,
+        temperature: this.chatTemperature,
+        topP: this.chatTopP,
+        maxTokens: this.chatMaxTokens,
+        protocol: this.chatProtocol,
+        contextWindow: selectedOpt?.contextWindow,
+      })
     },
     // 已有增量内容时不再盖「思考中」，否则用户会感觉整段一次性返回
     showThinking () {
@@ -559,14 +637,25 @@ export default {
     },
     async streamChatTestResponse (message, assistantMessageIndex, history = []) {
       const { url, headers, body: bodyTemplate, protocol = 'openai' } = this.chatTestConfig
-      const messages = [
+      let messages = [
         ...history.map(item => ({ role: item.role, content: item.content })),
         { role: message.role, content: message.content },
       ]
+      const sys = String(this.systemPrompt || '').trim()
+      if (protocol === 'openai' && sys) {
+        messages = [{ role: 'system', content: sys }, ...messages]
+      }
       const requestBody = {
         ...bodyTemplate,
         messages,
         stream: true,
+      }
+      if (protocol === 'anthropic') {
+        if (sys) {
+          requestBody.system = sys
+        } else {
+          delete requestBody.system
+        }
       }
 
       this.anthropicStreamState = {}
@@ -928,8 +1017,42 @@ export default {
         model,
         virtualKey: this.selectedVirtualKey,
         contextWindow: selectedOpt?.contextWindow,
+        temperature: this.chatTemperature,
+        topP: this.chatTopP,
+        maxTokens: this.chatMaxTokens,
+        system: this.systemPrompt,
       })
       this.chatTestConfig = config || null
+    },
+    onChatParamsChange () {
+      if (this.isChatTest) {
+        this.applyChatTestConfig()
+      }
+    },
+    handleStop () {
+      this.abortRequest()
+    },
+    async copyMessage (message) {
+      const text = String((message && message.content) || '')
+      if (!text) return
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text)
+        } else {
+          const ta = document.createElement('textarea')
+          ta.value = text
+          ta.setAttribute('readonly', '')
+          ta.style.position = 'absolute'
+          ta.style.left = '-9999px'
+          document.body.appendChild(ta)
+          ta.select()
+          document.execCommand('copy')
+          document.body.removeChild(ta)
+        }
+        this.$message.success(this.$t('aice.aiproxy.playground.chat.copied'))
+      } catch (e) {
+        this.$message.error(this.$t('aice.aiproxy.playground.chat.copy_failed'))
+      }
     },
     async applyInitialVirtualKey (virtualKeyId, virtualKey = '') {
       const id = this.resolveVirtualKeyId(virtualKeyId)
@@ -995,6 +1118,53 @@ export default {
   flex-direction: column;
   height: 100%;
   background: #f5f5f5;
+}
+
+.chat-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.chat-body--with-params {
+  align-items: stretch;
+}
+
+.chat-main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.chat-system-prompt {
+  background: #fff;
+  border-bottom: 1px solid #e8e8e8;
+  padding: 0 8px;
+
+  /deep/ .ant-collapse-borderless {
+    background: transparent;
+  }
+
+  /deep/ .ant-collapse-item {
+    border-bottom: none;
+  }
+
+  /deep/ .ant-collapse-header {
+    padding: 8px 12px !important;
+    font-size: 13px;
+  }
+
+  /deep/ .ant-collapse-content-box {
+    padding: 0 12px 12px !important;
+  }
+}
+
+.chat-view-code-btn {
+  flex-shrink: 0;
+  margin-left: auto;
+  align-self: flex-end;
 }
 
 .chat-header {
@@ -1315,11 +1485,29 @@ export default {
         }
       }
 
-      .message-time {
+      .message-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
         margin-top: 4px;
+      }
+
+      .message-time {
         font-size: 12px;
         opacity: 0.7;
       }
+
+      .message-copy-btn {
+        padding: 0;
+        height: auto;
+        font-size: 12px;
+        opacity: 0.85;
+      }
+    }
+
+    &.user .message-copy-btn {
+      color: rgba(255, 255, 255, 0.9);
     }
   }
 }
