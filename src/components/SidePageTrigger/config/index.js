@@ -220,6 +220,12 @@ export default {
       state: ['completed', 'stopped', 'error'],
     },
   },
+  LlmEvalSidePage: {
+    resource: 'llm_eval_tasks',
+    steadyStatus: {
+      state: ['completed', 'stopped', 'error'],
+    },
+  },
   McpSidePage: {
     resource: 'mcp_agents',
   },
