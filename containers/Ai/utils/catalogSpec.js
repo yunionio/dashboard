@@ -2,6 +2,7 @@
  * 模型目录 set / spec 与 llm_type、部署/导入请求参数的映射
  */
 
+import { inferCategoriesFromPipelineTag, parseAiModelCategories } from '@Ai/constants/aiModelCategory'
 import { getDefaultPortMappingsForType, getDefaultSkuSpecForType } from '@Ai/views/llm-sku/constants/llmTypeConfig'
 import { normalizeCatalogBackendParameters } from '@Ai/utils/backendParameters'
 import { createEmptyDeviceRow, expandRowsToDevices } from '@Ai/utils/deviceFormUtils'
@@ -189,17 +190,13 @@ export function resolveHuggingfaceRepoId (spec) {
 export function resolveImportCategories (spec, catalogSet) {
   const fromSet = catalogSet?.categories
   if (Array.isArray(fromSet) && fromSet.length > 0) {
-    return [...fromSet]
+    return parseAiModelCategories(fromSet)
   }
   const fromSpec = spec?.categories
   if (Array.isArray(fromSpec) && fromSpec.length > 0) {
-    return [...fromSpec]
+    return parseAiModelCategories(fromSpec)
   }
-  const tag = spec?.pipeline_tag || spec?.category || ''
-  if (tag === 'feature-extraction' || tag === 'embedding') {
-    return ['embedding', 'llm']
-  }
-  return ['llm']
+  return inferCategoriesFromPipelineTag(spec?.pipeline_tag || spec?.category || '')
 }
 
 function resolveOllamaModelName (spec) {

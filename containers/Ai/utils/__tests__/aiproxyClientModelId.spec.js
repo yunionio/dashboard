@@ -62,6 +62,7 @@ describe('filterClientModelOptionsByCategory', () => {
     { id: 'llm-model', category: 'llm' },
     { id: 'emb-model', category: 'embedding' },
     { id: 'rerank-model', category: 'reranker' },
+    { id: 'image-model', category: 'image' },
   ]
 
   it('keeps legacy and llm models for chat', () => {
@@ -77,6 +78,11 @@ describe('filterClientModelOptionsByCategory', () => {
   it('keeps only reranker models', () => {
     expect(filterClientModelOptionsByCategory(options, 'rerank').map(o => o.id))
       .toEqual(['rerank-model'])
+  })
+
+  it('keeps only image models', () => {
+    expect(filterClientModelOptionsByCategory(options, 'image').map(o => o.id))
+      .toEqual(['image-model'])
   })
 })
 
