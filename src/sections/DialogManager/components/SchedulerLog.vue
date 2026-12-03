@@ -1,15 +1,25 @@
 <template>
   <base-dialog @cancel="cancelDialog" width="1000px">
     <div slot="header">{{$t('common.scheduler_log')}}</div>
-    <div class="clearfix codemirror-h-100" slot="body">
-      <code-mirror v-model="showData" :options="cmOptions" ref="codeMirrorRef" :is-scroll="true" />
-      <div
-        class="float-right"
-        v-clipboard:copy="params.data"
-        v-clipboard:success="copySuccess"
-        v-clipboard:error="copyError">
-        <a-icon class="primary-color" type="copy" />
-        <a-button type="link" size="small">{{$t('common.text00094')}}</a-button>
+    <div class="clearfix pr-2" slot="body">
+      <div class="event-log-codemirror-wrap">
+        <code-mirror
+          v-model="showData"
+          class="event-log-codemirror"
+          :options="cmOptions"
+          ref="codeMirrorRef"
+          :is-scroll="true" />
+        <div class="event-log-codemirror-actions event-log-codemirror-actions--top">
+          <a-tooltip :title="$t('common.text00094')">
+            <span
+              class="event-log-icon-btn"
+              v-clipboard:copy="showData"
+              v-clipboard:success="copySuccess"
+              v-clipboard:error="copyError">
+              <a-icon type="copy" />
+            </span>
+          </a-tooltip>
+        </div>
       </div>
     </div>
     <div slot="footer">
@@ -21,6 +31,7 @@
 <script>
 import * as R from 'ramda'
 import yaml from 'js-yaml'
+import 'codemirror/theme/3024-day.css'
 import DialogMixin from '@/mixins/dialog'
 import WindowsMixin from '@/mixins/windows'
 
@@ -31,14 +42,14 @@ export default {
     return {
       loading: false,
       cmOptions: {
-        tabSize: 2,
-        indentUnit: 2,
+        tabSize: 4,
+        indentUnit: 4,
         smartIndent: true,
         lineNumbers: true,
         readOnly: true,
         fixedGutter: false,
         theme: '3024-day',
-        lineWrapping: true,
+        lineWrapping: false,
         mode: 'application/json',
         gutters: ['CodeMirror-lint-markers'],
         lint: true,
@@ -95,8 +106,79 @@ export default {
 }
 </script>
 
-<style lang="less" scoped>
-.CodeMirror {
-  height: 100% !important;
+<style lang="less">
+@event-log-cm-line-height: 22px;
+@event-log-cm-min-lines: 5;
+
+.event-log-codemirror-wrap {
+  position: relative;
+  border: 1px solid #e8e8e8;
+  border-radius: 4px;
+  overflow: hidden;
+  &:hover .event-log-codemirror-actions--top {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+.event-log-codemirror-actions--top {
+  position: absolute;
+  z-index: 5;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+.event-log-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  background: #fff;
+  border: 1px solid #e8e8e8;
+  border-radius: 4px;
+  cursor: pointer;
+  color: rgba(0, 0, 0, 0.65);
+  line-height: 1;
+  &:hover {
+    color: var(--antd-wave-shadow-color, #1890ff);
+    border-color: var(--antd-wave-shadow-color, #1890ff);
+  }
+}
+.event-log-codemirror {
+  .CodeMirror {
+    background: #f7f7f7;
+    color: #3a3432;
+    min-height: @event-log-cm-line-height * @event-log-cm-min-lines + 12px;
+    height: auto;
+  }
+  .CodeMirror-scroll {
+    min-height: @event-log-cm-line-height * @event-log-cm-min-lines + 12px;
+    overflow-x: auto !important;
+  }
+  .cm-s-3024-day.CodeMirror,
+  .cm-s-3024-day .CodeMirror-gutters {
+    background: #f7f7f7;
+    border-right: 0;
+  }
+  .cm-s-3024-day span {
+    color: #3a3432 !important;
+    background: transparent !important;
+  }
+  .cm-s-3024-day span.cm-error,
+  .cm-s-3024-day span.cm-string {
+    color: #3a3432 !important;
+  }
+  .cm-s-3024-day span.cm-comment {
+    color: #6b6563 !important;
+  }
+  .cm-s-3024-day .CodeMirror-lint-line-error,
+  .cm-s-3024-day .CodeMirror-lint-line-warning {
+    background-color: transparent !important;
+  }
 }
 </style>
