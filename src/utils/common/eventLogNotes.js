@@ -1,12 +1,27 @@
 const JSON_MODE = 'application/json'
 const PLAIN_MODE = 'text/plain'
 
+/** 去掉尾随逗号等常见非标准 JSON 写法后再 parse */
 function tryParseJson (raw) {
-  try {
-    return JSON.parse(raw)
-  } catch (e) {
-    return null
+  if (raw == null || raw === '') return null
+  const candidates = [
+    raw,
+    String(raw).replace(/,\s*([}\]])/g, '$1'),
+  ]
+  for (const candidate of candidates) {
+    try {
+      return JSON.parse(candidate)
+    } catch (e) {
+      // continue
+    }
   }
+  return null
+}
+
+const JSON_INDENT = 2
+
+function prettyJson (value) {
+  return JSON.stringify(value, null, JSON_INDENT)
 }
 
 /** 从 notes 中取首个 { 或 [ 起，向后截断尝试 JSON.parse */
@@ -60,6 +75,9 @@ export function formatEventLogNotes (notes) {
   if (notes == null || notes === '') {
     return { text: '{\n}', mode: JSON_MODE }
   }
+  if (typeof notes === 'object') {
+    return { text: prettyJson(notes), mode: JSON_MODE }
+  }
   const raw = String(notes).trim()
   if (!raw) {
     return { text: '{\n}', mode: JSON_MODE }
@@ -73,7 +91,7 @@ export function formatEventLogNotes (notes) {
         parsed = inner
       }
     }
-    return { text: JSON.stringify(parsed, null, 2), mode: JSON_MODE }
+    return { text: prettyJson(parsed), mode: JSON_MODE }
   }
 
   const embedded = parseEmbeddedJson(raw)
@@ -90,12 +108,20 @@ export function formatEventLogNotes (notes) {
     } else {
       display = embedded.value
     }
-    return { text: JSON.stringify(display, null, 2), mode: JSON_MODE }
+    return { text: prettyJson(display), mode: JSON_MODE }
   }
 
   const arrowObj = parseArrowDetail(raw)
   if (arrowObj) {
-    return { text: JSON.stringify(arrowObj, null, 2), mode: JSON_MODE }
+    return { text: prettyJson(arrowObj), mode: JSON_MODE }
+  }
+
+  // 形似 JSON 但未能解析时，再尝试整段宽松解析后重排版
+  if (/^[[{]/.test(raw)) {
+    const relaxed = tryParseJson(raw.replace(/\n/g, ' ').replace(/\s+/g, ' '))
+    if (relaxed != null) {
+      return { text: prettyJson(relaxed), mode: JSON_MODE }
+    }
   }
 
   return { text: raw, mode: PLAIN_MODE }
