@@ -199,6 +199,20 @@ function parseBundleImage (img) {
   }
 }
 
+/** Normalize catalog/local capability lists (lowercase, trim, de-dup). */
+export function normalizeCatalogCapabilities (raw) {
+  if (!Array.isArray(raw)) return []
+  const out = []
+  const seen = new Set()
+  raw.forEach(item => {
+    const v = String(item || '').trim().toLowerCase()
+    if (!v || seen.has(v)) return
+    seen.add(v)
+    out.push(v)
+  })
+  return out
+}
+
 /**
  * 解析 llm_images_catalog API 单条记录为前端卡片项（单镜像或 bundle）。
  * @returns {object|null}
@@ -209,6 +223,7 @@ export function parseCommunityCatalogItem (item, index) {
 
   const image = resolveCatalogItemImage(item)
   const app_name = item.app_name || item.appName || ''
+  const capabilities = normalizeCatalogCapabilities(item.capabilities || item.Capabilities)
   const base = {
     id: item.id || item.name || String(index + 1),
     llm_type,
@@ -216,6 +231,7 @@ export function parseCommunityCatalogItem (item, index) {
     icon: getTypeIcon(llm_type, app_name),
     import_kind: item.import_kind || item.importKind || 'single',
     sku: item.sku || null,
+    capabilities,
   }
 
   const importKind = base.import_kind
@@ -507,13 +523,57 @@ async function findOrCreateBundleImage (imgSpec, llmType, imagesManager, existin
   return imageId
 }
 
+function resolveLocalImageForCatalogItem (catalogItem, localImageMapByRegistry) {
+  if (!catalogItem || !localImageMapByRegistry) return null
+  for (const ref of collectImageRegistryRefVariants(catalogItem)) {
+    const local = localImageMapByRegistry[ref]
+    if (local?.id) return local
+  }
+  return null
+}
+
+/** True when catalog declares capabilities that the local llm_image is missing. */
+function localImageMissingCatalogCapabilities (localImage, catalogCapabilities) {
+  const want = normalizeCatalogCapabilities(catalogCapabilities)
+  if (!want.length) return false
+  const have = new Set(normalizeCatalogCapabilities(localImage?.capabilities))
+  return want.some(cap => !have.has(cap))
+}
+
+async function ensureLocalImageCapabilities (imagesManager, localImage, catalogCapabilities) {
+  const want = normalizeCatalogCapabilities(catalogCapabilities)
+  if (!imagesManager || !localImage?.id || !want.length) return localImage.id
+  if (!localImageMissingCatalogCapabilities(localImage, want)) return localImage.id
+  const merged = normalizeCatalogCapabilities([
+    ...(Array.isArray(localImage.capabilities) ? localImage.capabilities : []),
+    ...want,
+  ])
+  try {
+    await imagesManager.update({
+      id: localImage.id,
+      data: { capabilities: merged },
+    })
+  } catch (e) {
+    // Keep using the existing image even if capability backfill fails.
+  }
+  return localImage.id
+}
+
 async function findOrCreateCommunityImage (record, imagesManager, existingIdMap, localImages = []) {
   const localImageMap = buildLocalImageMapByRegistryRef(localImages)
-  const existingByRegistry = resolveLocalImageIdForCatalogItem(record, localImageMap)
-  if (existingByRegistry) return existingByRegistry
+  const existingLocal = resolveLocalImageForCatalogItem(record, localImageMap)
+  if (existingLocal?.id) {
+    return ensureLocalImageCapabilities(imagesManager, existingLocal, record.capabilities)
+  }
 
   const key = buildImageLookupKey(record.llm_type, record.image_name, record.image_label)
-  if (existingIdMap[key]) return existingIdMap[key]
+  if (existingIdMap[key]) {
+    const byKey = (localImages || []).find(img => img?.id === existingIdMap[key])
+    if (byKey) {
+      return ensureLocalImageCapabilities(imagesManager, byKey, record.capabilities)
+    }
+    return existingIdMap[key]
+  }
 
   const createData = {
     generate_name: buildImportGenerateName(record),
@@ -526,6 +586,10 @@ async function findOrCreateCommunityImage (record, imagesManager, existingIdMap,
   }
   if (record.app_name) {
     createData.app_name = record.app_name
+  }
+  const capabilities = normalizeCatalogCapabilities(record.capabilities)
+  if (capabilities.length) {
+    createData.capabilities = capabilities
   }
   const imgRes = await imagesManager.create({ data: createData })
   const imageId = imgRes?.data?.id || ''

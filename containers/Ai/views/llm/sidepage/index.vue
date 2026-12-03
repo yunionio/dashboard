@@ -33,13 +33,13 @@ import SidePageMixin from '@/mixins/sidePage'
 import WindowsMixin from '@/mixins/windows'
 import Actions from '@/components/PageList/Actions'
 // import InstantAppIndex from '@K8S/views/llm-instantmodel/components/List.vue'
-import Monitor from '@Compute/views/vminstance-container/sidepage/Monitor'
 import Log from '@Compute/views/pod-container/sidepage/Log'
 import { parseLlmRoute } from '@Ai/utils/llmRouteContext'
 import SingleActionsMixin from '../mixins/singleActions'
 import ColumnsMixin from '../mixins/columns'
 import Detail from './Detail'
 import Model from './Model'
+import Monitor from './Monitor'
 
 export default {
   name: 'LlmSidePage',
