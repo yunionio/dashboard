@@ -91,7 +91,10 @@
             <base-select
               v-model="form.network_id"
               resource="networks"
+              filterable
               :params="networkParams"
+              :mapper="networkMapper"
+              :label-format="networkLabelFormat"
               :select-props="{ placeholder: $t('common.tips.select', [$t('aice.llm_benchmark.network')]) }" />
             <template v-slot:extra>{{ $t('aice.llm_benchmark.create.network_help') }}</template>
           </a-form-model-item>
@@ -224,12 +227,14 @@ export default {
       }
     },
     networkParams () {
+      // host_type=container is wire-reachability only; OVN-capable hosts also
+      // pull every non-default VPC. Runner pods need classic underlay nets.
       return {
         scope: this.$store.getters.scope,
         limit: 20,
-        usable: true,
         host_type: 'container',
-        filter: 'server_type.in(guest,hostlocal)',
+        server_type: ['guest', 'hostlocal'],
+        is_classic: true,
       }
     },
   },
@@ -265,6 +270,19 @@ export default {
         item.llm_sku,
       ].filter(Boolean)
       return parts.join(' / ')
+    },
+    networkMapper (list = []) {
+      return (list || []).filter((item) => {
+        const typeOk = item.server_type === 'guest' || item.server_type === 'hostlocal'
+        const classicOk = item.is_classic === true || item.is_classic === 'true' || item.vpc_id === 'default'
+        return typeOk && classicOk
+      })
+    },
+    networkLabelFormat (item = {}) {
+      const cidr = item.guest_ip_start && item.guest_ip_mask
+        ? `${item.guest_ip_start}/${item.guest_ip_mask}`
+        : ''
+      return [item.name || item.id, item.server_type, cidr].filter(Boolean).join(' / ')
     },
     validateDeployment (rule, value, callback) {
       if (this.form.target_type === 'external' || value) return callback()

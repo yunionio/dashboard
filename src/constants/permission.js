@@ -1642,6 +1642,13 @@ export const PERMISSION = {
   llm_benchmarks_update: ['llm', 'llm_benchmarks', 'update'],
   llm_benchmarks_delete: ['llm', 'llm_benchmarks', 'delete'],
   llm_benchmarks_perform_stop: ['llm', 'llm_benchmarks', 'perform', 'stop'],
+  llm_eval_tasks_list: ['llm', 'llm_eval_tasks', 'list'],
+  llm_eval_tasks_get: ['llm', 'llm_eval_tasks', 'get'],
+  llm_eval_tasks_create: ['llm', 'llm_eval_tasks', 'create'],
+  llm_eval_tasks_update: ['llm', 'llm_eval_tasks', 'update'],
+  llm_eval_tasks_delete: ['llm', 'llm_eval_tasks', 'delete'],
+  llm_eval_tasks_perform_stop: ['llm', 'llm_eval_tasks', 'perform', 'stop'],
+  llm_eval_tasks_perform_retry: ['llm', 'llm_eval_tasks', 'perform', 'retry'],
 
   billing_resource_checks_list: ['compute', 'billing_resource_checks', 'list'],
 
