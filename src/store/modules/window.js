@@ -9,10 +9,12 @@ export default {
       Vue.set(state.windows, payload.id, payload)
     },
     UPDATE (state, payload) {
+      const win = state.windows[payload.id]
+      if (!win) return
       const keys = Object.keys(payload)
       for (let i = 0, len = keys.length; i < len; i++) {
         if (keys[i] !== 'id') {
-          Vue.set(state.windows[payload.id], keys[i], payload[keys[i]])
+          Vue.set(win, keys[i], payload[keys[i]])
         }
       }
     },
