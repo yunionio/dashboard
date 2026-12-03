@@ -706,7 +706,7 @@
   "aice.llm_benchmark.create.tokenizer_manual_help": "直接填写 ModelScope 仓库名或仓库页地址，例如 Qwen/Qwen3-8B。保存的是该仓库的 ModelScope 地址。",
   "aice.llm_benchmark.create.tokenizer_no_match": "没有匹配的仓库",
   "aice.llm_benchmark.create.tokenizer_search_failed": "搜索分词器失败",
-  "aice.llm_benchmark.create.network_help": "Runner 使用的网络，需要能访问上面的地址。",
+  "aice.llm_benchmark.create.network_help": "Runner 需要能访问目标地址。默认自动调度经典网络；也可指定子网。选推理部署时会复用部署所在网络，无需再选。",
   "aice.llm_benchmark.keep_runner": "保留容器",
   "aice.llm_benchmark.runner_server": "Runner 容器主机",
   "aice.llm_benchmark.create.keep_runner_help": "完成后或失败后保留容器，便于查看 /workdir/guidellm.log。停止、重测和删除记录时仍会删除。",
@@ -1109,7 +1109,7 @@
   "aice.llm_eval.message": "消息",
   "aice.llm_eval.create.datasets_help": "按能力勾选题库。仅规则判分；代码/裁判题暂不开放。",
   "aice.llm_eval.create.local_dataset_path_help": "仅单选 general_mcq 时可用；指向容器内 jsonl。标准题库请走 ModelScope 缓存或离线包。",
-  "aice.llm_eval.create.network_help": "外部目标必填；须选 Runner 宿主直连网络",
+  "aice.llm_eval.create.network_help": "Runner 需要能访问目标地址。默认自动调度经典网络；也可指定子网。选推理部署时会复用部署所在网络，无需再选。",
   "aice.llm_eval.create.target_url_help": "OpenAI 兼容服务根，如 http://host:8000/v1",
   "aice.llm_eval.create.generation_config_help": "例如 {\"temperature\":0,\"max_tokens\":2048}",
   "aice.llm_eval.create.limit_help": "冒烟可填较小值；0 表示全量",
@@ -1178,5 +1178,9 @@
   "aice.llm_eval.create.target_help": "选择已就绪的推理部署；外部 OpenAI 兼容服务请切换「外部服务」。",
   "aice.llm_eval.create.load_models": "获取模型",
   "aice.llm_eval.create.model_help": "先填写目标地址和 API Key，点击「获取模型」后选择；也可直接手填 served model 名。",
-  "aice.llm_eval.create.model_placeholder": "如 gpt-4o / Qwen2.5-7B-Instruct"
+  "aice.llm_eval.create.model_placeholder": "如 gpt-4o / Qwen2.5-7B-Instruct",
+  "aice.llm_eval.create.network_mode.auto": "自动调度",
+  "aice.llm_eval.create.network_mode.manual": "指定网络",
+  "aice.llm_benchmark.create.network_mode.auto": "自动调度",
+  "aice.llm_benchmark.create.network_mode.manual": "指定网络"
 }

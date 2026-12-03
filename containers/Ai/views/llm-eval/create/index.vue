@@ -69,14 +69,21 @@
             <template v-slot:extra>{{ $t('aice.llm_eval.create.model_help') }}</template>
           </a-form-model-item>
           <a-form-model-item :label="$t('aice.llm_eval.network')" prop="network_id">
+            <a-radio-group v-model="form.network_mode" @change="onNetworkModeChange">
+              <a-radio value="auto">{{ $t('aice.llm_eval.create.network_mode.auto') }}</a-radio>
+              <a-radio value="manual">{{ $t('aice.llm_eval.create.network_mode.manual') }}</a-radio>
+            </a-radio-group>
             <base-select
+              v-if="form.network_mode === 'manual'"
               v-model="form.network_id"
+              class="mt-2"
               resource="networks"
               filterable
               :params="networkParams"
               :mapper="networkMapper"
               :label-format="networkLabelFormat"
-              :select-props="{ placeholder: $t('common.tips.select', [$t('aice.llm_eval.network')]) }" />
+              :select-props="{ placeholder: $t('common.tips.select', [$t('aice.llm_eval.network')]) }"
+              @change="onNetworkChange" />
             <template v-slot:extra>{{ $t('aice.llm_eval.create.network_help') }}</template>
           </a-form-model-item>
         </template>
@@ -190,6 +197,7 @@ export default {
         target_url: '',
         model: '',
         api_key: '',
+        network_mode: 'auto',
         network_id: undefined,
         datasets: ['general_mcq'],
         eval_mode: 'smoke',
@@ -327,8 +335,28 @@ export default {
         this.modelsLoading = false
       }
     },
+    clearNetworkValidate () {
+      this.$nextTick(() => {
+        this.$refs.form && this.$refs.form.clearValidate('network_id')
+      })
+    },
+    onNetworkModeChange () {
+      if (this.form.network_mode !== 'manual') {
+        this.form.network_id = undefined
+      }
+      // Don't validate immediately when switching to manual — that flashes a
+      // red error before the user has a chance to pick a subnet. Re-check only
+      // after a selection (or on submit).
+      this.clearNetworkValidate()
+    },
+    onNetworkChange () {
+      this.$nextTick(() => {
+        this.$refs.form && this.$refs.form.validateField('network_id')
+      })
+    },
     validateNetwork (rule, value, callback) {
-      if (this.form.target_type !== 'external' || value) return callback()
+      if (this.form.target_type !== 'external' || this.form.network_mode !== 'manual') return callback()
+      if (value || this.form.network_id) return callback()
       callback(new Error(this.$t('common.tips.select', [this.$t('aice.llm_eval.network')])))
     },
     validateDatasets (rule, value, callback) {
@@ -412,7 +440,9 @@ export default {
       if (this.form.target_type === 'external') {
         payload.target_url = this.form.target_url.trim()
         payload.model = this.form.model.trim()
-        payload.network_id = this.form.network_id
+        if (this.form.network_mode === 'manual' && this.form.network_id) {
+          payload.network_id = this.form.network_id
+        }
         if (this.form.api_key) payload.api_key = this.form.api_key
         return payload
       }
