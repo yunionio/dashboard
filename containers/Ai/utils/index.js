@@ -14,6 +14,9 @@ function resolveAssetUrl (asset) {
 
 // 须放在 assets/images 等目录：Icon 目录下 SVG 走 svg-sprite-loader，不能用于 <img src>
 const MODEL_ICON_RULES = [
+  { test: /^flux/i, icon: resolveAssetUrl(require('@/assets/images/llm-images/blackforestlabs.png')) },
+  { test: /z-image/i, icon: resolveAssetUrl(require('@/assets/images/llm-images/qianwen.svg')) },
+  { test: /ernie/i, icon: resolveAssetUrl(require('@/assets/images/llm-images/ernie.png')) },
   { test: /qwen|qianwen/i, icon: resolveAssetUrl(require('@/assets/images/llm-images/qianwen.svg')) },
   { test: /deepseek/i, icon: resolveAssetUrl(require('@/assets/images/llm-images/deepseek.svg')) },
   { test: /glm|chatglm/i, icon: resolveAssetUrl(require('@/assets/images/llm-images/glm.svg')) },

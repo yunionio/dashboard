@@ -38,6 +38,7 @@ import Detail from './Detail'
 import InstancesList from './InstancesList'
 import AiproxyAccessPanel from './AiproxyAccessPanel'
 import ChatTest from './ChatTest'
+import Monitor from './Monitor'
 import SingleActionsMixin from '../mixins/singleActions'
 import ColumnsMixin from '../mixins/columns'
 
@@ -49,6 +50,7 @@ export default {
     'instances-list': InstancesList,
     AiproxyAccessPanel,
     ChatTest,
+    Monitor,
     Actions,
   },
   mixins: [SidePageMixin, WindowsMixin, ColumnsMixin, SingleActionsMixin],
@@ -63,6 +65,7 @@ export default {
         { label: this.$t('aice.llm_deployment.aiproxy_access'), key: 'aiproxy-access-panel' },
         { label: this.$t('aice.llm_deployment.chat_test'), key: 'chat-test' },
         { label: this.$t('aice.llm_deployment.instances'), key: 'instances-list' },
+        { label: this.$t('compute.text_608'), key: 'monitor' },
         { label: this.$t('aice.event'), key: 'event-drawer' },
       ],
     }

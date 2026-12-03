@@ -1,6 +1,6 @@
 <template>
   <div class="ai-routing-access-panel p-3">
-    <div class="mb-3">
+    <div v-if="chatProtocolAvailable" class="mb-3">
       <div class="mb-1">{{ $t('aice.aiproxy.access_protocol') }}</div>
       <p class="text-color-help mb-2">{{ $t('aice.aiproxy.access_protocol_hint') }}</p>
       <a-radio-group
@@ -10,7 +10,7 @@
         <a-radio-button value="openai">
           {{ $t('aice.aiproxy.protocol.openai') }}
         </a-radio-button>
-        <a-radio-button v-if="chatProtocolAvailable" value="anthropic">
+        <a-radio-button value="anthropic">
           {{ $t('aice.aiproxy.protocol.anthropic') }}
         </a-radio-button>
       </a-radio-group>
@@ -30,17 +30,9 @@
           class="virtual-key-select flex-fill"
           @change="onVirtualKeyChange" />
         <a-button
-          v-if="hasConfiguredApiKey"
           type="link"
           size="small"
           class="ml-2 flex-shrink-0"
-          @click="handleQuickChatTest">
-          {{ $t('aice.llm_deployment.chat_test_quick') }}
-        </a-button>
-        <a-button
-          type="link"
-          size="small"
-          class="flex-shrink-0"
           @click="openPlayground">
           {{ $t('aice.aiproxy.playground.open') }}
         </a-button>
@@ -91,9 +83,9 @@ import {
   fetchRoutingClientModelOptions,
 } from '@Ai/utils/aiproxyClientModelId'
 import {
+  buildOpenAIEndpointUrl,
   resolveAiproxyAnthropicBaseUrl,
   resolveAiproxyAnthropicMessagesUrl,
-  resolveAiproxyChatCompletionsUrl,
   resolveAiproxyOpenAIBaseUrl,
 } from '@Ai/utils/aiproxyEndpoint'
 import { categoryToPlaygroundKind } from '@Ai/utils/playgroundTargets'
@@ -111,7 +103,6 @@ export default {
   data () {
     return {
       activeProtocol: 'openai',
-      endpointUrl: '',
       openaiBaseUrl: '',
       anthropicBaseUrl: '',
       anthropicMessagesUrl: '',
@@ -138,13 +129,17 @@ export default {
     },
     /** Category of the currently selected client model, when known. */
     selectedModelCategory () {
-      const selected = this.clientModelOptions.find(opt => opt.id === this.selectedClientModelId)
+      const selected = this.clientModelOptions.find(opt => opt.id === this.displayModel)
       return selected?.category || ''
     },
-    /** Embedding/reranker models only speak their own endpoint. */
+    /** Category-specific OpenAI inference URL for the selected client model. */
+    endpointUrl () {
+      return buildOpenAIEndpointUrl(this.openaiBaseUrl, this.selectedModelCategory)
+    },
+    /** Non-chat categories only speak their own OpenAI endpoint (no Anthropic). */
     chatProtocolAvailable () {
       const cat = String(this.selectedModelCategory || '').trim().toLowerCase()
-      return cat !== 'embedding' && cat !== 'reranker'
+      return !['embedding', 'reranker', 'text_to_speech', 'speech_to_text', 'image'].includes(cat)
     },
   },
   watch: {
@@ -168,7 +163,6 @@ export default {
   methods: {
     async loadEndpoint () {
       if (!this.routingId) {
-        this.endpointUrl = ''
         this.openaiBaseUrl = ''
         this.anthropicBaseUrl = ''
         this.anthropicMessagesUrl = ''
@@ -177,18 +171,15 @@ export default {
       this.endpointLoading = true
       try {
         const routingId = this.routingId
-        const [chatUrl, openaiBase, anthropicBase, anthropicMessages] = await Promise.all([
-          resolveAiproxyChatCompletionsUrl(this, { routingId }),
+        const [openaiBase, anthropicBase, anthropicMessages] = await Promise.all([
           resolveAiproxyOpenAIBaseUrl(this, { routingId }),
           resolveAiproxyAnthropicBaseUrl(this, { routingId }),
           resolveAiproxyAnthropicMessagesUrl(this, { routingId }),
         ])
-        this.endpointUrl = chatUrl
         this.openaiBaseUrl = openaiBase
         this.anthropicBaseUrl = anthropicBase
         this.anthropicMessagesUrl = anthropicMessages
       } catch (e) {
-        this.endpointUrl = ''
         this.openaiBaseUrl = ''
         this.anthropicBaseUrl = ''
         this.anthropicMessagesUrl = ''
@@ -234,15 +225,6 @@ export default {
         this.selectedClientModelId = this.data?.model_key || ''
         this.providerKey = ''
       }
-    },
-    handleQuickChatTest () {
-      this.$bus.$emit('aiRoutingOpenChatTest', {
-        routingId: this.routingId,
-        virtualKeyId: this.selectedVirtualKeyId,
-        virtualKey: this.selectedVirtualKey,
-        clientModel: this.displayModel,
-        kind: 'chat',
-      })
     },
     openPlayground () {
       this.$bus.$emit('aiRoutingOpenChatTest', {

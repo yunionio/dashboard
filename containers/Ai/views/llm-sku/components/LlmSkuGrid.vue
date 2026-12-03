@@ -152,7 +152,7 @@
 
 <script>
 import { getModelIcon, getModelIconLabel } from '@Ai/utils/index'
-import { aiModelCategoryI18nKey, aiModelCategoryTagColor, normalizeAiModelCategory } from '@Ai/constants/aiModelCategory'
+import { aiModelCategoryI18nKey, aiModelCategoryTagColor, parseAiModelCategories } from '@Ai/constants/aiModelCategory'
 import { getDesktopAppIcon } from '@Ai/utils/communityImages'
 import { formatDevicesDisplay } from '@Ai/utils/deviceFormUtils'
 import { sizestr } from '@/utils/utils'
@@ -287,13 +287,7 @@ export default {
     },
     /** Normalized categories of a SKU; same shape the list/detail column uses. */
     skuCategories (item) {
-      const raw = Array.isArray(item?.categories) ? item.categories : []
-      const out = []
-      raw.forEach(c => {
-        const v = normalizeAiModelCategory(c)
-        if (v && !out.includes(v)) out.push(v)
-      })
-      return out
+      return parseAiModelCategories(item?.categories)
     },
     categoryLabel (cat) {
       return this.$t(aiModelCategoryI18nKey(cat))
