@@ -88,11 +88,21 @@
             <template v-slot:extra>{{ tokenizerHelp }}</template>
           </a-form-model-item>
           <a-form-model-item :label="$t('aice.llm_benchmark.network')" prop="network_id">
+            <a-radio-group v-model="form.network_mode" @change="onNetworkModeChange">
+              <a-radio value="auto">{{ $t('aice.llm_benchmark.create.network_mode.auto') }}</a-radio>
+              <a-radio value="manual">{{ $t('aice.llm_benchmark.create.network_mode.manual') }}</a-radio>
+            </a-radio-group>
             <base-select
+              v-if="form.network_mode === 'manual'"
               v-model="form.network_id"
+              class="mt-2"
               resource="networks"
+              filterable
               :params="networkParams"
-              :select-props="{ placeholder: $t('common.tips.select', [$t('aice.llm_benchmark.network')]) }" />
+              :mapper="networkMapper"
+              :label-format="networkLabelFormat"
+              :select-props="{ placeholder: $t('common.tips.select', [$t('aice.llm_benchmark.network')]) }"
+              @change="onNetworkChange" />
             <template v-slot:extra>{{ $t('aice.llm_benchmark.create.network_help') }}</template>
           </a-form-model-item>
         </template>
@@ -187,6 +197,7 @@ export default {
         api_key: '',
         tokenizer_mode: 'search',
         tokenizer: '',
+        network_mode: 'auto',
         network_id: undefined,
         keep_runner: false,
         ...BENCHMARK_DEFAULTS,
@@ -224,12 +235,14 @@ export default {
       }
     },
     networkParams () {
+      // host_type=container is wire-reachability only; OVN-capable hosts also
+      // pull every non-default VPC. Runner pods need classic underlay nets.
       return {
         scope: this.$store.getters.scope,
         limit: 20,
-        usable: true,
         host_type: 'container',
-        filter: 'server_type.in(guest,hostlocal)',
+        server_type: ['guest', 'hostlocal'],
+        is_classic: true,
       }
     },
   },
@@ -265,6 +278,19 @@ export default {
         item.llm_sku,
       ].filter(Boolean)
       return parts.join(' / ')
+    },
+    networkMapper (list = []) {
+      return (list || []).filter((item) => {
+        const typeOk = item.server_type === 'guest' || item.server_type === 'hostlocal'
+        const classicOk = item.is_classic === true || item.is_classic === 'true' || item.vpc_id === 'default'
+        return typeOk && classicOk
+      })
+    },
+    networkLabelFormat (item = {}) {
+      const cidr = item.guest_ip_start && item.guest_ip_mask
+        ? `${item.guest_ip_start}/${item.guest_ip_mask}`
+        : ''
+      return [item.name || item.id, item.server_type, cidr].filter(Boolean).join(' / ')
     },
     validateDeployment (rule, value, callback) {
       if (this.form.target_type === 'external' || value) return callback()
@@ -375,8 +401,28 @@ export default {
         if ((this.tokenizerQuery || '').trim() === q) this.tokenizerSearching = false
       }
     },
+    clearNetworkValidate () {
+      this.$nextTick(() => {
+        this.$refs.form && this.$refs.form.clearValidate('network_id')
+      })
+    },
+    onNetworkModeChange () {
+      if (this.form.network_mode !== 'manual') {
+        this.form.network_id = undefined
+      }
+      // Don't validate immediately when switching to manual — that flashes a
+      // red error before the user has a chance to pick a subnet. Re-check only
+      // after a selection (or on submit).
+      this.clearNetworkValidate()
+    },
+    onNetworkChange () {
+      this.$nextTick(() => {
+        this.$refs.form && this.$refs.form.validateField('network_id')
+      })
+    },
     validateNetwork (rule, value, callback) {
-      if (this.form.target_type !== 'external' || value) return callback()
+      if (this.form.target_type !== 'external' || this.form.network_mode !== 'manual') return callback()
+      if (value || this.form.network_id) return callback()
       callback(new Error(this.$t('common.tips.select', [this.$t('aice.llm_benchmark.network')])))
     },
     handleDeploymentChange (val) {
@@ -427,7 +473,9 @@ export default {
       if (this.form.target_type === 'external') {
         payload.target_url = this.form.target_url.trim()
         payload.model = this.form.model.trim()
-        payload.network_id = this.form.network_id
+        if (this.form.network_mode === 'manual' && this.form.network_id) {
+          payload.network_id = this.form.network_id
+        }
         if (this.form.api_key) payload.api_key = this.form.api_key
         if ((this.form.tokenizer || '').trim()) payload.tokenizer = this.form.tokenizer.trim()
         return payload
