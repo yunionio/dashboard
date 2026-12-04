@@ -9,8 +9,7 @@
       </div>
     </div>
     <div slot="footer">
-      <!-- <a-button type="primary" :loading="loading" @click="cancelDialog">{{ $t('dialog.ok') }}</a-button> -->
-      <a-button @click="cancelDialog">{{ $t('dialog.cancel') }}</a-button>
+      <form-actions :show-ok="false" @cancel="cancelDialog" />
     </div>
   </base-dialog>
 </template>
