@@ -23,9 +23,9 @@
     </page-body>
     <page-footer>
       <div slot="right">
-        <a-button class="mr-3" type="primary" @click="handleConfirm" :loading="loading">{{$t('cloudenv.text_169')}}</a-button>
-        <test-button class="mr-3" :post="testPost" :isSuccessAlert="false" />
-        <a-button @click="cancel">{{$t('cloudenv.text_170')}}</a-button>
+        <form-actions :loading="loading" :ok-text="$t('cloudenv.text_169')" :cancel-text="$t('cloudenv.text_170')" @ok="handleConfirm" @cancel="cancel">
+          <test-button slot="between" class="mr-3" :post="testPost" :is-success-alert="false" />
+        </form-actions>
       </div>
     </page-footer>
   </div>
