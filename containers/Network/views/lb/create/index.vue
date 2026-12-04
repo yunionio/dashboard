@@ -6,8 +6,7 @@
     </page-body>
     <page-footer>
       <template v-slot:right>
-        <a-button type="primary" class="mr-2" @click="submit" :loading="loading">{{ $t('common.create') }}</a-button>
-        <a-button @click="cancel">{{$t('network.text_31')}}</a-button>
+        <form-actions :loading="loading" :ok-text="$t('common.create')" :cancel-text="$t('network.text_31')" @ok="submit" @cancel="cancel" />
       </template>
     </page-footer>
   </div>

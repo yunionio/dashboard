@@ -25,8 +25,8 @@
     <page-footer>
       <template v-slot:right>
         <a-checkbox v-if="showNoPrepare" :checked="noPrepare" class="mr-3" @change="handleNoPrepareChange">{{$t('compute.text_780')}}</a-checkbox>
-        <a-button type="primary" :loading="adding" @click="handleAdd" v-if="!isScriptAdd">{{$t('compute.text_162')}}</a-button>
-        <a-button class="ml-2" @click="handleBack">{{$t('compute.text_135')}}</a-button>
+        <form-actions v-if="!isScriptAdd" :loading="adding" :ok-text="$t('compute.text_162')" :cancel-text="$t('compute.text_135')" @ok="handleAdd" @cancel="handleBack" />
+        <a-button v-else class="ml-2" @click="handleBack">{{$t('compute.text_135')}}</a-button>
       </template>
     </page-footer>
   </div>
