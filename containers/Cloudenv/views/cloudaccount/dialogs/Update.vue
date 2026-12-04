@@ -84,9 +84,9 @@
       </a-form>
     </div>
     <div slot="footer">
-      <a-button type="primary" @click="handleConfirm" :loading="loading">{{ $t('dialog.ok') }}</a-button>
-      <test-button :post="testPost" />
-      <a-button @click="cancelDialog">{{ $t('dialog.cancel') }}</a-button>
+      <form-actions :loading="loading" @ok="handleConfirm" @cancel="cancelDialog">
+        <test-button slot="between" :post="testPost" />
+      </form-actions>
     </div>
   </base-dialog>
 </template>

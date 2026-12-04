@@ -51,8 +51,7 @@
       </div>
     </div>
     <div slot="footer">
-      <a-button type="primary" @click="handleConfirm">{{ $t('dialog.ok') }}</a-button>
-      <a-button @click="cancelDialog">{{ $t('dialog.cancel') }}</a-button>
+      <form-actions @ok="handleConfirm" @cancel="cancelDialog" />
     </div>
   </base-dialog>
 </template>

@@ -181,8 +181,12 @@
       </a-form-model>
     </div>
     <div slot="footer">
-      <a-button type="primary" @click="handleConfirm" :loading="loading">{{ $t('dialog.ok') }}</a-button>
-      <a-button @click="cancelDialog" v-if="params.type !== 'info'">{{ $t('network.text_33') }}</a-button>
+      <form-actions
+        :loading="loading"
+        :show-cancel="params.type !== 'info'"
+        :cancel-text="$t('network.text_33')"
+        @ok="handleConfirm"
+        @cancel="cancelDialog" />
     </div>
   </base-dialog>
 </template>

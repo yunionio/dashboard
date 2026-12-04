@@ -7,8 +7,7 @@
       <a-checkbox class="mt-2" v-model="canDelete">{{$t('network.text_358')}}</a-checkbox>
     </div>
     <div slot="footer">
-      <a-button :disabled="!canDelete" type="primary" @click="handleConfirm" :loading="loading">{{ $t("dialog.ok") }}</a-button>
-      <a-button  @click="cancelDialog">{{ $t('dialog.cancel') }}</a-button>
+      <form-actions :loading="loading" :ok-disabled="!canDelete" @ok="handleConfirm" @cancel="cancelDialog" />
     </div>
   </base-dialog>
 </template>
