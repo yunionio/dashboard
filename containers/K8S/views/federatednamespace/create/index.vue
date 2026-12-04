@@ -12,8 +12,7 @@
     </a-form>
     <page-footer>
       <div slot="right">
-        <a-button class="mr-2" type="primary" @click="handleConfirm" :loading="loading">{{$t('common.create')}}</a-button>
-        <a-button @click="cancel">{{ $t('dialog.cancel') }}</a-button>
+        <form-actions :loading="loading" :ok-text="$t('common.create')" :cancel-text="$t('dialog.cancel')" @ok="handleConfirm" @cancel="cancel" />
       </div>
     </page-footer>
   </div>

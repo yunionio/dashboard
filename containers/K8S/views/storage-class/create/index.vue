@@ -88,8 +88,8 @@
       <div slot="header">{{$t('k8s.text_354')}}</div>
       <div slot="body">{{$t('k8s.text_355')}}</div>
       <div slot="footer">
-        <a-button type="primary" @click="createCephCSI">{{$t('common.create')}}</a-button>
-      </div>
+      <form-actions :show-cancel="false" :ok-text="$t('common.create')" @ok="createCephCSI" />
+    </div>
     </base-dialog>
   </div>
 </template>
