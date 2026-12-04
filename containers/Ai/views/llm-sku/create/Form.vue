@@ -1545,12 +1545,25 @@ export default {
         this.catalogImportSource = this.catalogAvailableSources[0]
       }
     },
+    orderCatalogImportSources (sources) {
+      const preferred = ['model_scope', 'huggingface']
+      const ordered = []
+      preferred.forEach(src => {
+        if (sources.includes(src)) ordered.push(src)
+      })
+      sources.forEach(src => {
+        if (!ordered.includes(src)) ordered.push(src)
+      })
+      return ordered
+    },
     async initCatalogImportSources () {
       try {
         const manager = new this.$Manager('llm_model_sets', 'v1')
         const res = await manager.get({ id: 'sources' })
         const sources = res.data?.sources || []
-        this.catalogAvailableSources = Array.isArray(sources) ? sources.filter(Boolean) : []
+        this.catalogAvailableSources = this.orderCatalogImportSources(
+          Array.isArray(sources) ? sources.filter(Boolean) : [],
+        )
         this.syncCatalogImportSourceFromSpec()
       } catch (e) {
         this.catalogAvailableSources = []
