@@ -7,7 +7,7 @@
       </a-alert>
     </div>
     <div slot="footer">
-      <a-button type="primary" :loading="loading" @click="handleConfirm">{{ $t('dialog.ok') }}</a-button>
+      <form-actions :show-cancel="false" :loading="loading" @ok="handleConfirm" />
     </div>
   </base-dialog>
 </template>
