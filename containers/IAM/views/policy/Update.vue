@@ -21,8 +21,7 @@
     </page-body>
     <page-footer>
       <div slot="right">
-        <a-button v-if="!loading" class="mr-3" type="primary" @click="doUpdata" :loading="submiting">{{ $t('common.ok') }}</a-button>
-        <a-button @click="handleCancel">{{ $t('common.cancel') }}</a-button>
+        <form-actions :loading="submiting" :ok-text="$t('common.ok')" :cancel-text="$t('common.cancel')" @ok="doUpdata" @cancel="handleCancel" />
       </div>
     </page-footer>
   </div>

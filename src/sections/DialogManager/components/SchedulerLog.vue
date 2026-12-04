@@ -23,7 +23,7 @@
       </div>
     </div>
     <div slot="footer">
-      <a-button type="primary" :loading="loading" @click="cancelDialog">{{ $t('dialog.ok') }}</a-button>
+      <form-actions :show-cancel="false" :loading="loading" @ok="cancelDialog" />
     </div>
   </base-dialog>
 </template>

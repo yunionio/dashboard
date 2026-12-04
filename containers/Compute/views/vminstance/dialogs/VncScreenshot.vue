@@ -7,8 +7,7 @@
       </div>
     </div>
     <div slot="footer">
-      <a-button type="primary" @click="downloadScreenshot">{{ $t('common.download_screenshot') }}</a-button>
-      <a-button @click="cancelDialog">{{ $t('common_115') }}</a-button>
+      <form-actions :ok-text="$t('common.download_screenshot')" :cancel-text="$t('common_115')" @ok="downloadScreenshot" @cancel="cancelDialog" />
     </div>
   </base-dialog>
 </template>
