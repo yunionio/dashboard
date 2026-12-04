@@ -66,8 +66,7 @@
     </page-body>
     <page-footer>
       <div slot="right">
-        <a-button class="mr-3" type="primary" @click="confirm" :loading="loading">{{$t('helm.text_35')}}</a-button>
-        <a-button @click="cancel">{{$t('helm.text_36')}}</a-button>
+        <form-actions :loading="loading" :ok-text="$t('helm.text_35')" :cancel-text="$t('helm.text_36')" @ok="confirm" @cancel="cancel" />
       </div>
     </page-footer>
   </div>

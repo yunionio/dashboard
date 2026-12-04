@@ -93,8 +93,7 @@
     </page-body>
     <page-footer>
       <template v-slot:right>
-        <a-button type="primary" :loading="submiting" @click="handleSubmit">{{ $t('dialog.ok') }}</a-button>
-        <a-button class="ml-3" @click="handleCancel">{{ $t('dialog.cancel') }}</a-button>
+        <form-actions :loading="submiting" :ok-text="$t('dialog.ok')" :cancel-text="$t('dialog.cancel')" @ok="handleSubmit" @cancel="handleCancel" />
       </template>
     </page-footer>
   </a-spin>

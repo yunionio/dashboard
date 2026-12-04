@@ -61,13 +61,7 @@
     </page-body>
     <page-footer>
       <div slot="right">
-        <a-button class="mr-3" type="primary"
-                  :loading="loading"
-                  :disabled="metricList.length === 0"
-                  @click="handleConfirm">
-          {{ $t('common.save') }}
-        </a-button>
-        <a-button @click="goback">{{ $t('common.cancel') }}</a-button>
+        <form-actions :loading="loading" :ok-disabled="metricList.length === 0" :ok-text="$t('common.save')" :cancel-text="$t('common.cancel')" @ok="handleConfirm" @cancel="goback" />
       </div>
     </page-footer>
   </div>

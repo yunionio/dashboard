@@ -24,10 +24,7 @@
     </page-body>
     <page-footer>
       <template #right>
-        <div>
-          <a-button class="mr-2" type="primary" @click="handleConfirm" :loading="loading">{{ $t('dialog.ok') }}</a-button>
-          <a-button @click="handleCancel">{{ $t('dialog.cancel') }}</a-button>
-        </div>
+        <form-actions :loading="loading" @ok="handleConfirm" @cancel="handleCancel" />
       </template>
     </page-footer>
   </div>
