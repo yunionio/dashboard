@@ -84,10 +84,7 @@
     </page-body>
     <page-footer>
       <div slot="right">
-        <a-button class="mr-3" type="primary" @click="handleConfirm" :loading="loading">
-          {{$t('compute.text_907')}}
-        </a-button>
-        <a-button @click="handleCancel">{{$t('compute.text_908')}}</a-button>
+        <form-actions :loading="loading" :ok-text="$t('compute.text_907')" :cancel-text="$t('compute.text_908')" @ok="handleConfirm" @cancel="handleCancel" />
       </div>
     </page-footer>
   </div>

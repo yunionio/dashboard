@@ -35,8 +35,7 @@
     </page-body>
     <page-footer>
       <div slot="right">
-        <a-button class="ml-3 float-right" @click="() => $router.back()">{{$t('common.cancel')}}</a-button>
-        <a-button class="float-right" type="primary" @click="handleConfirm" :loading="loading">{{ $t('common_258') }}</a-button>
+        <form-actions :loading="loading" :ok-text="$t('common_258')" :cancel-text="$t('common.cancel')" @ok="handleConfirm" @cancel="() => $router.back()" />
       </div>
     </page-footer>
   </div>
