@@ -81,9 +81,9 @@
     </page-body>
     <page-footer>
       <template v-slot:right>
-        <a-button type="primary" :loading="loading" :disabled="createDisabled" @click="handleSubmit">{{ $t('common.create') }}</a-button>
-        <test-button class="ml-2" :post="testPost" :disabled="testConnectivityDisabled" :is-success-alert="false" />
-        <a-button class="ml-2" @click="handleCancel">{{ $t('dialog.cancel') }}</a-button>
+        <form-actions :loading="loading" :ok-disabled="createDisabled" :ok-text="$t('common.create')" @ok="handleSubmit" @cancel="handleCancel">
+          <test-button slot="between" class="ml-2" :post="testPost" :disabled="testConnectivityDisabled" :is-success-alert="false" />
+        </form-actions>
       </template>
     </page-footer>
   </div>

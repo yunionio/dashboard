@@ -6,8 +6,7 @@
     </page-body>
     <page-footer>
       <div slot="right">
-        <a-button class="mr-3" type="primary" @click="confirm" :loading="loading">{{$t('k8s.create')}}</a-button>
-        <a-button @click="cancel">{{$t('k8s.text_213')}}</a-button>
+        <form-actions :loading="loading" :ok-text="$t('k8s.create')" :cancel-text="$t('k8s.text_213')" @ok="confirm" @cancel="cancel" />
       </div>
     </page-footer>
   </div>

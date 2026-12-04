@@ -14,10 +14,7 @@
     </page-body>
     <page-footer>
       <template v-slot:right>
-        <a-button type="primary" :loading="submitLoading" @click="handleImport">
-          {{ $t('aice.import_model') }}
-        </a-button>
-        <a-button class="ml-2" @click="onCancel">{{ $t('common.cancel') }}</a-button>
+        <form-actions :loading="submitLoading" :ok-text="$t('aice.import_model')" :cancel-text="$t('common.cancel')" @ok="handleImport" @cancel="onCancel" />
       </template>
     </page-footer>
   </div>

@@ -11,8 +11,7 @@
     </page-body>
     <page-footer>
       <template v-slot:right>
-        <a-button type="primary" :loading="submitLoading" @click="handleConfirm">{{ $t('common.create') }}</a-button>
-        <a-button class="ml-2" @click="handleCancel">{{ $t('common.cancel') }}</a-button>
+        <form-actions :loading="submitLoading" :ok-text="$t('common.create')" :cancel-text="$t('common.cancel')" @ok="handleConfirm" @cancel="handleCancel" />
       </template>
     </page-footer>
   </div>

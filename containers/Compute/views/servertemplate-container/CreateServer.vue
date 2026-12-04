@@ -25,13 +25,12 @@
         </a-form-item>
         <page-footer>
           <template v-slot:right>
-            <a-button
-              type="primary"
-              class="mr-2"
-              @click="submit"
-              style="width: 120px;"
-              :loading="loading">{{ isOpenWorkflow ? $t('compute.text_288') : $t('dialog.ok') }}</a-button>
-            <a-button style="width: 120px;" @click="goBack">{{$t('compute.text_135')}}</a-button>
+            <form-actions
+              :loading="loading"
+              :ok-text="isOpenWorkflow ? $t('compute.text_288') : $t('dialog.ok')"
+              :cancel-text="$t('compute.text_135')"
+              @ok="submit"
+              @cancel="goBack" />
             <side-errors :error-title="$t('compute.text_290')" :errors.sync="errors" />
           </template>
         </page-footer>

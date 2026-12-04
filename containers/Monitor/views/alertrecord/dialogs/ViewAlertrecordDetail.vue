@@ -15,7 +15,7 @@
       </a-card>
     </div>
     <div slot="footer">
-      <a-button type="primary" @click="cancelDialog">{{ $t('dialog.ok') }}</a-button>
+      <form-actions :show-cancel="false" @ok="cancelDialog" />
     </div>
   </base-dialog>
 </template>
