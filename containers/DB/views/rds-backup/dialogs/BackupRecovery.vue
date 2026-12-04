@@ -39,8 +39,7 @@
       </a-form-item>
     </a-form>
     <div slot="footer">
-      <a-button :disabled="!form.fc.getFieldsValue().dbinstance_id" :loading="loading" @click="handleConfirm" type="primary">{{ $t('dialog.ok') }}</a-button>
-      <a-button @click="cancelDialog">{{ $t('dialog.cancel') }}</a-button>
+      <form-actions :loading="loading" :ok-disabled="!form.fc.getFieldsValue().dbinstance_id" @ok="handleConfirm" @cancel="cancelDialog" />
     </div>
   </base-dialog>
 </template>

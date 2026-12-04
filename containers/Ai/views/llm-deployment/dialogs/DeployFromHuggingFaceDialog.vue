@@ -8,14 +8,12 @@
         @success="onSuccess" />
     </div>
     <div slot="footer">
-      <a-button
-        type="primary"
-        :disabled="!canSubmit"
+      <form-actions
         :loading="submitting"
-        @click="handleDeploy">
-        {{ $t('aice.llm_catalog.deploy') }}
-      </a-button>
-      <a-button @click="cancelDialog">{{ $t('dialog.cancel') }}</a-button>
+        :ok-disabled="!canSubmit"
+        :ok-text="$t('aice.llm_catalog.deploy')"
+        @ok="handleDeploy"
+        @cancel="cancelDialog" />
     </div>
   </base-dialog>
 </template>
