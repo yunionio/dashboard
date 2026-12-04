@@ -10,8 +10,7 @@
           :show-searchbox="false" />
     </div>
     <div slot="footer">
-      <a-button type="primary" @click="cancelDialog" :loading="loading">{{ $t("dialog.ok") }}</a-button>
-      <!-- <a-button @click="cancelDialog">{{ $t('dialog.cancel') }}</a-button> -->
+      <form-actions :loading="loading" :show-cancel="false" @ok="cancelDialog" />
     </div>
   </base-dialog>
 </template>

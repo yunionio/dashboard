@@ -11,8 +11,7 @@
           <a-input v-decorator="decorators.clone_panel_name" :placeholder="$t('monitor.text_7')" />
         </a-form-item>
       </a-form>
-      <a-button type="primary" @click="handleConfirm" :loading="loading">{{ $t('dialog.ok') }}</a-button>
-      <a-button @click="cancelDialog">{{ $t('dialog.cancel') }}</a-button>
+      <form-actions :loading="loading" @ok="handleConfirm" @cancel="cancelDialog" />
     </div>
   </base-dialog>
 </template>

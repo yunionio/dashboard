@@ -11,8 +11,7 @@
         @cancel="cancelDialog" />
     </div>
     <div slot="footer">
-      <a-button type="primary" :loading="submitLoading" @click="handleSubmit">{{ $t('dialog.ok') }}</a-button>
-      <a-button :disabled="submitLoading" @click="cancelDialog">{{ $t('dialog.cancel') }}</a-button>
+      <form-actions :loading="submitLoading" @ok="handleSubmit" @cancel="cancelDialog" />
     </div>
   </base-dialog>
 </template>

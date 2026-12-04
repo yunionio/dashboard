@@ -6,8 +6,7 @@
       <component :is="stepComponent" :domain="params.domain" ref="stepForm" />
     </div>
     <div slot="footer">
-      <a-button type="primary" @click="handleConfirm" :loading="loading">{{ confirmText }}</a-button>
-      <a-button @click="cancel">{{ $t('dialog.cancel') }}</a-button>
+      <form-actions :loading="loading" :ok-text="confirmText" @ok="handleConfirm" @cancel="cancel" />
     </div>
   </base-dialog>
 </template>

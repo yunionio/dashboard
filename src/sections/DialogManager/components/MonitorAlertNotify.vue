@@ -21,9 +21,7 @@
       </ul>
     </div>
     <div slot="footer">
-      <!-- 查看详情 -->
-      <a-button type="primary" @click="handleConfirm" :loading="loading">{{$t('common_224')}}</a-button>
-      <a-button @click="cancelDialog">{{$t('common.later_handle')}}</a-button>
+      <form-actions :ok-text="$t('common_224')" :cancel-text="$t('common.later_handle')" @ok="handleConfirm" @cancel="cancelDialog" />
     </div>
   </base-dialog>
 </template>
