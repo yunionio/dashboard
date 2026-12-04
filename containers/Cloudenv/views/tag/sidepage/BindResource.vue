@@ -6,11 +6,13 @@
         :tab="getTab(item)"
         :key="item.resource" />
     </a-tabs>
-    <page-list
-      :key="currentResource"
-      :list="list"
-      :columns="columns"
-      :single-actions="singleActions" />
+    <div class="mt-2">
+      <page-list
+        :key="currentResource"
+        :list="list"
+        :columns="columns"
+        :single-actions="singleActions" />
+    </div>
   </div>
 </template>
 

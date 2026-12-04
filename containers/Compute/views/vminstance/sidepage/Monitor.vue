@@ -2,29 +2,31 @@
   <div>
     <a-tabs @change="handleTabChange">
       <a-tab-pane v-for="type in types" :key="type" :tab="$t(`compute.monitor.${type}`)">
-        <base-monitor
-          v-if="type === 'basic'"
-          :data="server"
-          :constants="monitorConstants"
-          idKey="vm_id"
-          monitorType="basic"
-          :currentMonitorType="currentMonitorType" />
-        <agent-gpu-monitor
-          v-else-if="type === 'gpu'"
-          :data="server"
-          idKey="vm_id" />
-        <div v-else>
-          <install-agent-form-visible
+        <div class="mt-2">
+          <base-monitor
+            v-if="type === 'basic'"
             :data="server"
-            :serverColumns="serverColumns"
-            :isPageDestroyed="isPageDestroyed" />
-          <agent-monitor
-            :data="server"
-            :constants="agentMonitorConstants"
-            :currentMonitorType="currentMonitorType"
+            :constants="monitorConstants"
             idKey="vm_id"
-            monitorType="agent"
-            key="monitor-agent" />
+            monitorType="basic"
+            :currentMonitorType="currentMonitorType" />
+          <agent-gpu-monitor
+            v-else-if="type === 'gpu'"
+            :data="server"
+            idKey="vm_id" />
+          <div v-else>
+            <install-agent-form-visible
+              :data="server"
+              :serverColumns="serverColumns"
+              :isPageDestroyed="isPageDestroyed" />
+            <agent-monitor
+              :data="server"
+              :constants="agentMonitorConstants"
+              :currentMonitorType="currentMonitorType"
+              idKey="vm_id"
+              monitorType="agent"
+              key="monitor-agent" />
+          </div>
         </div>
       </a-tab-pane>
     </a-tabs>
