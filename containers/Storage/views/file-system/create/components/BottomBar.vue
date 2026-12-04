@@ -3,14 +3,7 @@
     <template v-slot:right>
       <price-fetcher :values="values" :cloudAccountId="cloudAccountId" />
       <div class="btns-wrapper d-flex align-items-center">
-        <a-button
-          class="ml-3"
-          type="primary"
-          native-type="submit"
-          html-type="submit"
-          @click="handleConfirm"
-          :loading="loading">{{ $t('common_258') }}</a-button>
-        <a-button class="ml-3" @click="handleCancel">{{$t('common.cancel')}}</a-button>
+        <form-actions :loading="loading" :ok-text="$t('common_258')" :cancel-text="$t('common.cancel')" @ok="handleConfirm" @cancel="handleCancel" />
       </div>
     </template>
   </page-footer>
