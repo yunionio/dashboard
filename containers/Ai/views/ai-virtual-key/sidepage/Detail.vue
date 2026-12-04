@@ -5,36 +5,40 @@
     <p class="text-color-help mb-2">{{ $t('aice.aiproxy.virtual_key_dual_protocol_hint') }}</p>
     <a-tabs v-model="curlProtocol" size="small">
       <a-tab-pane key="openai" :tab="$t('aice.aiproxy.protocol.openai')">
-        <a-alert type="info" show-icon>
-          <template slot="message">{{ $t('aice.aiproxy.endpoint_example') }}</template>
-          <template slot="description">
-            <div class="access-code-block">
-              <copy class="access-code-copy" :message="openaiCurlExample" />
-              <pre class="mb-0 access-code">{{ openaiCurlExample }}</pre>
-            </div>
-          </template>
-        </a-alert>
+        <div class="mt-2">
+          <a-alert type="info" show-icon>
+            <template slot="message">{{ $t('aice.aiproxy.endpoint_example') }}</template>
+            <template slot="description">
+              <div class="access-code-block">
+                <copy class="access-code-copy" :message="openaiCurlExample" />
+                <pre class="mb-0 access-code">{{ openaiCurlExample }}</pre>
+              </div>
+            </template>
+          </a-alert>
+        </div>
       </a-tab-pane>
       <a-tab-pane key="anthropic" :tab="$t('aice.aiproxy.protocol.anthropic')">
-        <a-alert type="info" show-icon>
-          <template slot="message">{{ $t('aice.aiproxy.endpoint_example') }}</template>
-          <template slot="description">
-            <p class="text-color-help mb-2">{{ $t('aice.aiproxy.anthropic_base_url_hint') }}</p>
-            <div class="access-code-block">
-              <copy class="access-code-copy" :message="anthropicCurlExample" />
-              <pre class="mb-0 access-code">{{ anthropicCurlExample }}</pre>
-            </div>
-          </template>
-        </a-alert>
-        <a-alert type="info" show-icon class="mt-2">
-          <template slot="message">{{ $t('aice.aiproxy.claude_code_config_title') }}</template>
-          <template slot="description">
-            <div class="access-code-block">
-              <copy class="access-code-copy" :message="claudeCodeEnvExample" />
-              <pre class="mb-0 access-code">{{ claudeCodeEnvExample }}</pre>
-            </div>
-          </template>
-        </a-alert>
+        <div class="mt-2">
+          <a-alert type="info" show-icon>
+            <template slot="message">{{ $t('aice.aiproxy.endpoint_example') }}</template>
+            <template slot="description">
+              <p class="text-color-help mb-2">{{ $t('aice.aiproxy.anthropic_base_url_hint') }}</p>
+              <div class="access-code-block">
+                <copy class="access-code-copy" :message="anthropicCurlExample" />
+                <pre class="mb-0 access-code">{{ anthropicCurlExample }}</pre>
+              </div>
+            </template>
+          </a-alert>
+          <a-alert type="info" show-icon class="mt-2">
+            <template slot="message">{{ $t('aice.aiproxy.claude_code_config_title') }}</template>
+            <template slot="description">
+              <div class="access-code-block">
+                <copy class="access-code-copy" :message="claudeCodeEnvExample" />
+                <pre class="mb-0 access-code">{{ claudeCodeEnvExample }}</pre>
+              </div>
+            </template>
+          </a-alert>
+        </div>
       </a-tab-pane>
     </a-tabs>
   </div>
