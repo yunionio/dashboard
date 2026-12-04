@@ -6,9 +6,8 @@
         <p class="mt-3">{{ $t('common.saml_login_accout') }}：{{email}}<copy :message="email" /></p>
       </div>
       <div slot="footer">
-        <a-button type="primary" @click="handleConfirm" :loading="loading">{{ $t('common.copy_and_login') }}</a-button>
-        <a-button @click="cancelDialog">{{ $t('dialog.cancel') }}</a-button>
-      </div>
+      <form-actions :loading="loading" :ok-text="$t('common.copy_and_login')" @ok="handleConfirm" @cancel="cancelDialog" />
+    </div>
     </base-dialog>
 </template>
 

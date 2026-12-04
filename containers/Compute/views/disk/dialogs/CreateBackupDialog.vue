@@ -24,8 +24,7 @@
       </a-form>
     </div>
     <div slot="footer">
-      <a-button type="primary" @click="handleConfirm" :loading="loading" :disabled="confirmDisabled">{{ $t('dialog.ok') }}</a-button>
-      <a-button @click="cancelDialog">{{ $t('dialog.cancel') }}</a-button>
+      <form-actions :loading="loading" :ok-disabled="confirmDisabled" @ok="handleConfirm" @cancel="cancelDialog" />
     </div>
   </base-dialog>
 </template>

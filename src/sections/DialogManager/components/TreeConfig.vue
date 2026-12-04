@@ -32,8 +32,7 @@
       <div v-else class="loading"><a-spin :spinning="transferLoading" /></div>
     </div>
     <div slot="footer">
-      <a-button v-bind="okButtonProps" @click="handleConfirm">{{ $t("dialog.ok") }}</a-button>
-      <a-button @click="cancelDialog">{{ $t('dialog.cancel') }}</a-button>
+      <form-actions :loading="loading" :ok-button-props="okButtonProps" @ok="handleConfirm" @cancel="cancelDialog" />
     </div>
   </base-dialog>
 </template>
