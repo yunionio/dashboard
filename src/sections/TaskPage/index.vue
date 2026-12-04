@@ -12,7 +12,9 @@
           <a-tab-pane :tab="obj.label" :key="obj.key" />
         </template>
       </a-tabs>
-      <list :id="listId" :resource="resource" :archivedResource="archivedResource" :taskStage="taskStage" :objId="objId" :getParams="getParams" :root="root" :ignoreResId="ignoreResId" />
+      <div class="mt-2">
+        <list :id="listId" :resource="resource" :archivedResource="archivedResource" :taskStage="taskStage" :objId="objId" :getParams="getParams" :root="root" :ignoreResId="ignoreResId" />
+      </div>
     </template>
   </div>
 </template>
