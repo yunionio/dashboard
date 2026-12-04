@@ -47,7 +47,10 @@
       </div>
     </div>
     <div class="side-page-inner-content" :style="contentStyle">
-      <div class="side-page-container" id="side-page-container">
+      <div
+        class="side-page-container"
+        id="side-page-container"
+        v-side-page-sub-tabs-ink>
         <template v-if="hasError">
           <data-empty :description="errorInfo.detail" />
         </template>

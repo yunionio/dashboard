@@ -2,10 +2,12 @@
   <div>
     <a-tabs v-if="resType === 'guest'" @change="handleTabChange">
       <a-tab-pane key="basic" :tab="$t('compute.monitor.basic')">
-        <base-monitor :data="data" :constants="monitorConstants" :resId="serverId" monitorType="basic" :currentMonitorType="currentMonitorType" />
+        <div class="mt-2">
+          <base-monitor :data="data" :constants="monitorConstants" :resId="serverId" monitorType="basic" :currentMonitorType="currentMonitorType" />
+        </div>
       </a-tab-pane>
       <a-tab-pane key="agent" :tab="$t('compute.monitor.agent')">
-        <div>
+        <div class="mt-2">
           <install-agent-form-visible
             :data="installData"
             :serverColumns="serverColumns"

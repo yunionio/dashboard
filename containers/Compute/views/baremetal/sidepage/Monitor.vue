@@ -7,22 +7,28 @@
       <div>
         <a-tabs default-active-key="agent-basic" @change="handleTabChange">
           <a-tab-pane key="agent-basic" :tab="$t('compute.monitor.agent')">
-            <agent-monitor
-              :data="serverData"
-              :constants="agentMonitorConstants"
-              idKey="vm_id"
-              v-if="true" />
+            <div class="mt-2">
+              <agent-monitor
+                :data="serverData"
+                :constants="agentMonitorConstants"
+                idKey="vm_id"
+                v-if="true" />
+            </div>
           </a-tab-pane>
           <a-tab-pane key="agent-temperature" :tab="$t('compute.monitor.agent.temperature')">
-            <agent-temperature-monitor
-              :data="serverData"
-              idKey="vm_id"
-              v-if="true" />
+            <div class="mt-2">
+              <agent-temperature-monitor
+                :data="serverData"
+                idKey="vm_id"
+                v-if="true" />
+            </div>
           </a-tab-pane>
           <a-tab-pane key="agent-gpu" :tab="$t('compute.monitor.gpu')">
-            <agent-gpu-monitor
-              :data="serverData"
-              idKey="vm_id" />
+            <div class="mt-2">
+              <agent-gpu-monitor
+                :data="serverData"
+                idKey="vm_id" />
+            </div>
           </a-tab-pane>
         </a-tabs>
       </div>
