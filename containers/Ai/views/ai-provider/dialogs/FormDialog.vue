@@ -91,13 +91,14 @@
       </a-form-model>
     </div>
     <div slot="footer">
-      <a-button type="primary" :loading="loading" :disabled="createDisabled" @click="handleConfirm">{{ $t('dialog.ok') }}</a-button>
-      <test-button
-        v-if="params.type !== 'edit'"
-        :post="testPost"
-        :disabled="testConnectivityDisabled"
-        :is-success-alert="false" />
-      <a-button @click="cancelDialog">{{ $t('dialog.cancel') }}</a-button>
+      <form-actions :loading="loading" :ok-disabled="createDisabled" @ok="handleConfirm" @cancel="cancelDialog">
+        <test-button
+          v-if="params.type !== 'edit'"
+          slot="between"
+          :post="testPost"
+          :disabled="testConnectivityDisabled"
+          :is-success-alert="false" />
+      </form-actions>
     </div>
   </base-dialog>
 </template>

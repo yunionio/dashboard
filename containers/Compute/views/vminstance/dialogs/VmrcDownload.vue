@@ -5,7 +5,7 @@
       {{ $t('compute.vmrc_tips') }}<a href="http://www.vmware.com/go/download-vmrc" target="_blank"> {{ $t('compute.vmrc_link') }} </a>{{ $t('compute.vmrc_download') }}
     </div>
     <div slot="footer">
-      <a-button type="primary" @click="cancelDialog">{{ $t('dialog.ok') }}</a-button>
+      <form-actions :show-cancel="false" @ok="cancelDialog" />
     </div>
   </base-dialog>
 </template>

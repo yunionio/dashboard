@@ -57,8 +57,7 @@
       </a-form-model>
     </div>
     <div slot="footer">
-      <a-button type="primary" @click="handleConfirm" :loading="loading">{{ createText }}</a-button>
-      <a-button @click="cancelDialog">{{ cancelText }}</a-button>
+      <form-actions :loading="loading" :ok-text="createText" :cancel-text="cancelText" @ok="handleConfirm" @cancel="cancelDialog" />
     </div>
   </base-dialog>
 </template>
