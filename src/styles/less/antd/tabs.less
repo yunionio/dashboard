@@ -1,0 +1,90 @@
+@import '../theme.less';
+
+// Tab 激活指示条：3px 高，上窄下宽直边梯形
+@tabs-ink-bar-height: 3px;
+// 梯形的上沿左右内缩（固定 px），保证不同 Tab 宽度下斜边角度一致
+@tabs-ink-top-inset-x: 5px;
+
+.ant-tabs-ink-bar {
+  height: @tabs-ink-bar-height !important;
+  background-color: fade(@primary-color, 80%) !important;
+  border-radius: 0;
+  clip-path: polygon(
+    @tabs-ink-top-inset-x 0,
+    calc(100% - @tabs-ink-top-inset-x) 0,
+    100% 100%,
+    0 100%
+  );
+}
+
+.ant-tabs-bottom > .ant-tabs-bottom-bar .ant-tabs-ink-bar {
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    calc(100% - @tabs-ink-top-inset-x) 100%,
+    @tabs-ink-top-inset-x 100%
+  );
+}
+
+// 关闭底线滑动（含未显式设置 animated 的 Tab）
+.ant-tabs-ink-bar-animated {
+  transition: none !important;
+}
+
+// SidePage：顶栏仅 Tab 头，内容在 container 插槽
+.side-page-header-tabs {
+  .ant-tabs-content {
+    display: none !important;
+  }
+}
+
+// SidePage 内容区二级 Tab（与各业务 sidepage 内 a-tabs 对齐，无需逐页包组件）
+.side-page-container {
+  // 「空 pane + 下方 keep-alive / 列表」：不占位 ant 空 content
+  .ant-tabs-content:not(:has(.ant-tabs-tabpane > *)) {
+    display: none !important;
+    margin: 0;
+    padding: 0;
+  }
+
+  // 压缩 Tab 根节点内高度（空 content 已隐藏）；与正文间距由业务侧 div.mt-2（Tab 外或 pane 内）保证
+  .ant-tabs .ant-tabs-bar {
+    margin-bottom: 0;
+  }
+
+  // v-side-page-sub-tabs-ink：自定义底线，隐藏 Ant 默认 ink
+  .ant-tabs.side-page-sub-tabs-ink-host {
+    position: relative;
+
+    > .ant-tabs-bar .ant-tabs-ink-bar,
+    .ant-tabs-ink-bar {
+      display: none !important;
+    }
+  }
+}
+
+.side-page-sub-tabs-ink {
+  position: absolute;
+  z-index: 1;
+  height: @tabs-ink-bar-height;
+  pointer-events: none;
+  background-color: fade(@primary-color, 80%);
+  clip-path: polygon(
+    @tabs-ink-top-inset-x 0,
+    calc(100% - @tabs-ink-top-inset-x) 0,
+    100% 100%,
+    0 100%
+  );
+  transform: scaleX(0);
+  transform-origin: center bottom;
+
+  &--revealed:not(&--static) {
+    transform: scaleX(1);
+    transition: transform 0.22s cubic-bezier(0.645, 0.045, 0.355, 1);
+  }
+
+  &--static {
+    transform: scaleX(1);
+    transition: none;
+  }
+}

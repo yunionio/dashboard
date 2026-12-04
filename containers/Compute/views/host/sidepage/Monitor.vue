@@ -3,22 +3,26 @@
     <template v-if="isContainerHost">
       <a-tabs default-active-key="basic" @change="handleTabChange">
         <a-tab-pane key="basic" :tab="$t('compute.monitor.basic')">
-          <dashboard-cards ref="dashboardCards" useLocalPanels :extraParams="extraParams" :localPanels="localPanels" />
+          <div class="mt-2">
+            <dashboard-cards ref="dashboardCards" useLocalPanels :extraParams="extraParams" :localPanels="localPanels" />
+          </div>
         </a-tab-pane>
         <a-tab-pane key="gpu" :tab="$t('compute.monitor.gpu')">
-          <a-spin v-if="gpuLoading" />
-          <a-empty
-            v-else-if="!gpuHasDevices"
-            :description="$t('compute.monitor.gpu.no_isolated_device')" />
-          <a-empty
-            v-else-if="!gpuLocalPanels.length"
-            :description="$t('compute.monitor.gpu.no_matched_vendor')" />
-          <dashboard-cards
-            v-else
-            ref="gpuDashboardCards"
-            useLocalPanels
-            :extraParams="extraParams"
-            :localPanels="gpuLocalPanels" />
+          <div class="mt-2">
+            <a-spin v-if="gpuLoading" />
+            <a-empty
+              v-else-if="!gpuHasDevices"
+              :description="$t('compute.monitor.gpu.no_isolated_device')" />
+            <a-empty
+              v-else-if="!gpuLocalPanels.length"
+              :description="$t('compute.monitor.gpu.no_matched_vendor')" />
+            <dashboard-cards
+              v-else
+              ref="gpuDashboardCards"
+              useLocalPanels
+              :extraParams="extraParams"
+              :localPanels="gpuLocalPanels" />
+          </div>
         </a-tab-pane>
       </a-tabs>
     </template>
