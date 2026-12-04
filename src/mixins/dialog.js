@@ -2,13 +2,30 @@ import * as R from 'ramda'
 
 export default {
   props: ['params'],
+  provide () {
+    return {
+      getDialogSubmitting: () => this.isDialogSubmitting(),
+    }
+  },
   computed: {
     dialogData () {
       return this.$store.getters.dialogs[this.windowId]
     },
   },
   methods: {
+    isDialogSubmitting () {
+      if (typeof this.loading === 'boolean') {
+        return this.loading
+      }
+      if (typeof this.submitting === 'boolean') {
+        return this.submitting
+      }
+      return false
+    },
     cancelDialog () {
+      if (this.isDialogSubmitting()) {
+        return
+      }
       if (this.params && R.is(Function, this.params.cancel)) {
         this.params.cancel()
       }
@@ -20,6 +37,20 @@ export default {
       }
       // 兜底：交由外层 dialog 容器处理关闭
       this.$emit && this.$emit('cancel')
+    },
+    async runSubmit (fn) {
+      if (this.isDialogSubmitting()) {
+        return
+      }
+      if (typeof this.loading !== 'boolean') {
+        return fn()
+      }
+      this.loading = true
+      try {
+        return await fn()
+      } finally {
+        this.loading = false
+      }
     },
   },
 }
