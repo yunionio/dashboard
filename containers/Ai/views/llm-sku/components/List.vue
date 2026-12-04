@@ -28,7 +28,7 @@
 
 <script>
 import * as R from 'ramda'
-import { mapGetters } from 'vuex'
+import { mapGetters, mapState } from 'vuex'
 import { parseLlmRoute, getLlmSkuTypeFilter } from '@Ai/utils/llmRouteContext'
 import WindowsMixin from '@/mixins/windows'
 import ListMixin from '@/mixins/list'
@@ -96,17 +96,17 @@ export default {
               },
             },
             {
-              label: this.$t('aice.llm_deployment.deploy.from_huggingface'),
-              permission: 'llm_skus_create',
-              action: () => {
-                this.$router.push({ path: this.llmRouteCtx.skuImportFromHuggingfacePath })
-              },
-            },
-            {
               label: this.$t('aice.llm_deployment.deploy.from_modelscope'),
               permission: 'llm_skus_create',
               action: () => {
                 this.$router.push({ path: this.llmRouteCtx.skuImportFromModelscopePath })
+              },
+            },
+            {
+              label: this.$t('aice.llm_deployment.deploy.from_huggingface'),
+              permission: 'llm_skus_create',
+              action: () => {
+                this.$router.push({ path: this.llmRouteCtx.skuImportFromHuggingfacePath })
               },
             },
             {
@@ -161,7 +161,10 @@ export default {
     }
   },
   computed: {
-    ...mapGetters(['isSidepageOpen', 'dockBottomOffset']),
+    ...mapGetters(['isSidepageOpen']),
+    ...mapState('common', {
+      cloudShellHeight: state => (state.openCloudShell ? state.cloudShellHeight : 0),
+    }),
     listContainerStyle () {
       return {
         height: `${this.listContainerHeight}px`,
@@ -204,7 +207,7 @@ export default {
     listItems () {
       this.scheduleInitHeight()
     },
-    dockBottomOffset () {
+    cloudShellHeight () {
       this.initHeight()
     },
   },
@@ -242,7 +245,7 @@ export default {
       }
       const rootTop = root.getBoundingClientRect().y
       const wH = document.body.offsetHeight
-      const calculatedHeight = wH - rootTop - BOTTOM_MARGIN - this.dockBottomOffset
+      const calculatedHeight = wH - rootTop - BOTTOM_MARGIN - this.cloudShellHeight
       this.listContainerHeight = calculatedHeight > MIN_LIST_HEIGHT ? calculatedHeight : MIN_LIST_HEIGHT
     },
     getParam () {
