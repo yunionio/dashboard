@@ -24,9 +24,10 @@
     </div>
     <div slot="footer">
       <a-tooltip :title="checkQgaOK ? undefined : $t('compute.reset_password.qga_tooltip')">
-        <a-button :class="{ 'mr-1': !checkQgaOK }" type="primary" @click="handleConfirm" :loading="loading" :disabled="!checkQgaOK">{{ $t('dialog.ok') }}</a-button>
+        <span class="d-inline-block">
+          <form-actions :loading="loading" :ok-disabled="!checkQgaOK" @ok="handleConfirm" @cancel="cancelDialog" />
+        </span>
       </a-tooltip>
-      <a-button @click="cancelDialog">{{ $t('dialog.cancel') }}</a-button>
     </div>
   </base-dialog>
 </template>

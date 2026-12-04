@@ -47,9 +47,9 @@
       </a-form-model>
     </div>
     <div slot="footer">
-      <a-button type="primary" :loading="loading" :disabled="confirmDisabled" @click="handleConfirm">{{ $t('dialog.ok') }}</a-button>
-      <test-button class="ml-2" :post="testPost" :is-success-alert="false" />
-      <a-button @click="cancelDialog">{{ $t('dialog.cancel') }}</a-button>
+      <form-actions :loading="loading" :ok-disabled="confirmDisabled" @ok="handleConfirm" @cancel="cancelDialog">
+        <test-button slot="between" class="ml-2" :post="testPost" :is-success-alert="false" />
+      </form-actions>
     </div>
   </base-dialog>
 </template>
