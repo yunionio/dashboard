@@ -85,8 +85,7 @@
     </page-body>
     <page-footer>
       <div slot="right">
-        <a-button class="mr-3" type="primary" :loading="loading" @click="handleConfirm">{{ $t('dialog.ok') }}</a-button>
-        <a-button @click="cancel">{{ this.$t('dialog.cancel') }}</a-button>
+        <form-actions :loading="loading" :ok-text="$t('dialog.ok')" :cancel-text="this.$t('dialog.cancel')" @ok="handleConfirm" @cancel="cancel" />
       </div>
     </page-footer>
   </div>

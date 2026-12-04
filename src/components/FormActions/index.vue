@@ -63,3 +63,14 @@ export default {
   },
 }
 </script>
+
+<style lang="less" scoped>
+/* ant-modal-footer 的 button+button 间距只作用于 footer 直接子节点；
+   FormActions 包一层后需自行补齐（dialog / page-footer 共用） */
+.form-actions {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+</style>

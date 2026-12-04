@@ -7,8 +7,7 @@
     </page-body>
     <page-footer>
       <template v-slot:right>
-        <a-button type="primary" :loading="loading" @click="handleSubmit">{{ createTxt }}</a-button>
-        <a-button class="ml-3" @click="handleCancel">{{ stepComponent === 'create-project' ? $t('dialog.cancel') : $t('common.skip') }}</a-button>
+        <form-actions :loading="loading" :ok-text="createTxt" :cancel-text="stepComponent === 'create-project' ? $t('dialog.cancel') : $t('common.skip')" @ok="handleSubmit" @cancel="handleCancel" />
       </template>
     </page-footer>
   </div>
