@@ -5,8 +5,7 @@
       <a-alert :message="$t('cloudenv.aksk.download_tip')" />
     </div>
     <div slot="footer">
-      <a-button type="primary" @click="handleConfirm" :loading="loading">{{ $t('cloudenv.aksk.download') }}</a-button>
-      <a-button @click="cancelDialog">{{ $t('dialog.cancel') }}</a-button>
+      <form-actions :ok-text="$t('cloudenv.aksk.download')" @ok="handleConfirm" @cancel="cancelDialog" />
     </div>
   </base-dialog>
 </template>
@@ -19,10 +18,6 @@ import WindowsMixin from '@/mixins/windows'
 export default {
   name: 'AkskDownloadDialog',
   mixins: [DialogMixin, WindowsMixin],
-  data () {
-    return {
-    }
-  },
   methods: {
     async handleConfirm () {
       const filename = `${this.$t('cloudenv.aksk')}.xlsx`

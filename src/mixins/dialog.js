@@ -23,9 +23,7 @@ export default {
       return false
     },
     cancelDialog () {
-      if (this.isDialogSubmitting()) {
-        return
-      }
+      // 提交中仅禁用 footer「取消」按钮（FormActions :loading）；右上角关闭始终可走本方法。
       if (this.params && R.is(Function, this.params.cancel)) {
         this.params.cancel()
       }

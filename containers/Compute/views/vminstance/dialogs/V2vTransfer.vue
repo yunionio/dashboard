@@ -113,9 +113,10 @@
     </div>
     <div slot="footer">
       <a-tooltip :title="handleConfirmDisabledTooltip">
-        <a-button type="primary" @click="handleConfirm" :loading="loading" :disabled="handleConfirmDisabled">{{ $t('dialog.ok') }}</a-button>
+        <span class="d-inline-block">
+          <form-actions :loading="loading" :ok-disabled="handleConfirmDisabled" @ok="handleConfirm" @cancel="cancelDialog" />
+        </span>
       </a-tooltip>
-      <a-button class="ml-2" @click="cancelDialog">{{ $t('dialog.cancel') }}</a-button>
     </div>
   </base-dialog>
 </template>
