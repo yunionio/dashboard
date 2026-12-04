@@ -5,8 +5,7 @@
       <code-mirror v-model="configText" :options="cmOptions" />
     </div>
     <div slot="footer">
-      <a-button v-if="!readonly" type="primary" @click="handleConfirm" :loading="loading">{{ $t('dialog.ok') }}</a-button>
-      <a-button @click="cancelDialog">{{ $t('dialog.cancel') }}</a-button>
+      <form-actions :loading="loading" @ok="handleConfirm" @cancel="cancelDialog" />
     </div>
   </base-dialog>
 </template>
