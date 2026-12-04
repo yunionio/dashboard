@@ -77,8 +77,12 @@ const confirm = {
           </div>
         </div>
         <div slot="footer">
-          <a-button type="primary" onClick={this.handleConfirm} loading={this.loading}>{okText}</a-button>
-          <a-button onClick={this.cancelDialog}>{cancelText}</a-button>
+          <form-actions
+            loading={this.loading}
+            ok-text={okText}
+            cancel-text={cancelText}
+            onOk={this.handleConfirm}
+            onCancel={this.cancelDialog} />
         </div>
       </base-dialog>
     )
