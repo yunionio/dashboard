@@ -7,8 +7,7 @@
       <dialog-table v-if="params.columns && params.columns.length" :data="params.data" :columns="params.columns.slice(0, 3)" />
     </div>
     <div slot="footer">
-      <a-button type="primary" @click="handleConfirm" :loading="loading">{{ submitButtonText }}</a-button>
-      <a-button @click="cancelDialog">{{ $t('dialog.cancel') }}</a-button>
+      <form-actions :loading="loading" :ok-text="submitButtonText" @ok="handleConfirm" @cancel="cancelDialog" />
     </div>
   </base-dialog>
 </template>
