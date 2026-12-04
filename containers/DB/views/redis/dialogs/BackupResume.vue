@@ -6,9 +6,8 @@
           <dialog-table :data="params.data" :columns="params.columns.slice(0, 3)" />
         </div>
          <div slot="footer">
-            <a-button type="primary" @click="handleConfirm" :loading="loading">{{ $t('dialog.ok') }}</a-button>
-            <a-button @click="cancelDialog">{{ $t('dialog.cancel') }}</a-button>
-         </div>
+            <form-actions :loading="loading" @ok="handleConfirm" @cancel="cancelDialog" />
+            </div>
     </base-dialog>
 </template>
 

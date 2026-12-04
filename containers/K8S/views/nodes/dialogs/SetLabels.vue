@@ -11,8 +11,7 @@
       <a-button type="dashed" @click="rows.push({ key: '', value: '' })">{{ $t('k8s.text_81', [$t('k8s.text_82')]) }}</a-button>
     </div>
     <div slot="footer">
-      <a-button type="primary" @click="handleConfirm" :loading="loading">{{ $t('dialog.ok') }}</a-button>
-      <a-button @click="cancelDialog">{{ $t('dialog.cancel') }}</a-button>
+      <form-actions :loading="loading" @ok="handleConfirm" @cancel="cancelDialog" />
     </div>
   </base-dialog>
 </template>
