@@ -5,8 +5,7 @@
       <detect-ssh-table :params="params" @radio-change="handleRadioChange" :remote="true" />
     </div>
     <div slot="footer">
-      <a-button type="primary" @click="cancelDialog" :loading="loading">{{ $t('dialog.ok') }}</a-button>
-      <a-button @click="cancelDialog">{{ $t('dialog.cancel') }}</a-button>
+      <form-actions :loading="loading" @ok="cancelDialog" @cancel="cancelDialog" />
     </div>
   </base-dialog>
 </template>

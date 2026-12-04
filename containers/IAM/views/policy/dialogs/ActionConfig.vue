@@ -25,8 +25,11 @@
       </a-row>
     </div>
     <div slot="footer">
-      <a-button type="primary" @click="handleConfirm" :loading="loading">{{ $t('dialog.ok') }}</a-button>
-      <a-button v-if="!params.isViewer" @click="cancelDialog">{{ $t('dialog.cancel') }}</a-button>
+      <form-actions
+        :loading="loading"
+        :show-cancel="!params.isViewer"
+        @ok="handleConfirm"
+        @cancel="cancelDialog" />
     </div>
   </base-dialog>
 </template>

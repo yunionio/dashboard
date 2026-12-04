@@ -5,8 +5,7 @@
       <a-textarea :rows="10" v-model="expression" />
     </div>
     <div slot="footer">
-      <a-button type="primary" @click="handleConfirm" :loading="loading">{{ $t('dialog.ok') }}</a-button>
-      <a-button @click="cancelDialog">{{ $t('network.text_33') }}</a-button>
+      <form-actions :loading="loading" :cancel-text="$t('network.text_33')" @ok="handleConfirm" @cancel="cancelDialog" />
     </div>
   </base-dialog>
 </template>
