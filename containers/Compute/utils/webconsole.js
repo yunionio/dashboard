@@ -36,48 +36,40 @@ export function solWebConsole (manager, host, onData, createDialog) {
 }
 
 // 获取 server 的 ssh 端口（接口返回 { port: 0 } 表示未配置），RDP 复用该端口
-export async function getServerSshPort (manager, id, fallback = 22) {
+export async function getServerSshPort (manager, id, fallback = { username: '', port: 22 }) {
   if (!manager || !id) return fallback
   try {
     const { data } = await manager.getSpecific({ id, spec: 'sshport' })
-    const port = Number(data?.port)
-    if (port > 0 && port <= 65535) {
-      return port
-    }
+    return data || fallback
   } catch (e) {
     // 接口不可用时忽略，使用默认端口
   }
   return fallback
 }
 
-export function jnlpConsole (manager, host, createDialog) {
+function withMfa (createDialog, success) {
+  if (store.getters.userInfo.enable_mfa && store.state.auth.auth.system_totp_on && createDialog) {
+    createDialog('SecretVertifyDialog', {
+      success,
+    })
+  } else {
+    success()
+  }
+}
+
+export function jnlpConsole (manager, host, createDialog, options = {}) {
   return {
-    label: i18n.t('compute.text_351'),
+    label: i18n.t('compute.bmc_console'),
     action: () => {
-      const success = () => {
-        manager.getSpecific({
-          id: host.id,
-          spec: 'jnlp',
-        }).then(res => {
-          const blob = new Blob([res.data.jnlp], { type: 'application/x-java-jnlp-file' })
-          const url = window.URL.createObjectURL(blob)
-          const fileName = `${host.name}.jnlp`
-          const linkDom = document.createElement('a')
-          linkDom.href = url
-          linkDom.setAttribute('download', fileName)
-          document.body.appendChild(linkDom)
-          linkDom.click()
-          document.body.removeChild(linkDom)
-          window.URL.revokeObjectURL(url)
+      withMfa(createDialog, () => {
+        // 立即弹出对话框，由对话框内请求 detect-bmc-consoles 并展示 loading
+        createDialog('BmcConsoleDialog', {
+          host,
+          manager,
+          webconsoleManager: options.webconsoleManager,
+          openWebConsole: options.openWebConsole,
         })
-      }
-      if (store.getters.userInfo.enable_mfa && store.state.auth.auth.system_totp_on && createDialog) {
-        createDialog('SecretVertifyDialog', {
-          success,
-        })
-      } else {
-        success()
-      }
+      })
     },
   }
 }

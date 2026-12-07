@@ -278,9 +278,6 @@ export default {
                   })
                 },
                 meta: () => {
-                  // 选中项中有 托管物理机分配且不含 ipmi 信息 的裸金属时禁用
-                  const noIpmi = baremetalsNoIpmiTip(this.list.selectedItems)
-                  if (noIpmi) return noIpmi
                   return { validate: true }
                 },
                 hidden: () => this.$isScopedPolicyMenuHidden('baremetal_hidden_menus.server_perform_syncstatus'),

@@ -5,7 +5,7 @@ import expectStatus from '@/constants/expectStatus'
 import { getDomainChangeOwnerAction, getSetPublicAction, getEnabledSwitchActions } from '@/utils/common/tableActions'
 import i18n from '@/locales'
 import { canIpmiProbe } from '../utils/status'
-import { solWebConsole, jnlpConsole, getServerSshPort } from '../../../utils/webconsole'
+import { jnlpConsole, getServerSshPort } from '../../../utils/webconsole'
 import { hostNoIpmiTip } from '../../../utils/ipmi'
 // import { Base64 } from 'js-base64'
 export default {
@@ -31,14 +31,6 @@ export default {
         permission: 'hosts_perform_login_info',
         actions: obj => {
           const ret = []
-          if (obj.host_type === 'baremetal') {
-            const solAction = solWebConsole(this.webconsoleManager, obj, this.openWebConsole, this.createDialog)
-            // ipmi_ip 时禁用
-            ret.push({
-              ...solAction,
-              meta: () => hostNoIpmiTip(obj) || solAction.meta(),
-            })
-          }
           let ips = (obj.server_ips || '').split(',').filter(item => !!item)
           if (obj.access_ip) {
             ips = [obj.access_ip, ...ips]
@@ -56,7 +48,12 @@ export default {
           const openWebConsole = async (params) => {
             const reqParams = { ...params, data: { ...params.data } }
             if (reqParams.data.port == null) {
-              reqParams.data.port = (await getServerSshPort(new this.$Manager('hosts'), params.action, 22)) || 22
+              const sshParams = (await getServerSshPort(new this.$Manager('hosts'), params.action))
+              reqParams.data.port = sshParams.port || 22
+              reqParams.data.username = sshParams.username || ''
+              if (reqParams.data.username) {
+                reqParams.data.keep_username = true
+              }
             }
             this.webconsoleManager.performAction(reqParams).then(({ data }) => {
               const connectParams = qs.parse(data.connect_params)
@@ -151,11 +148,16 @@ export default {
               },
             })
           })
-          // 无 ipmi_ip 时禁用
-          const jnlpAction = { ...jnlpConsole(new this.$Manager('hosts', 'v2'), obj, this.createDialog), permission: 'server_get_jnlp' }
+          const jnlpAction = {
+            ...jnlpConsole(new this.$Manager('hosts', 'v2'), obj, this.createDialog, {
+              webconsoleManager: this.webconsoleManager,
+              openWebConsole: this.openWebConsole,
+            }),
+            permission: 'server_get_jnlp',
+          }
           ret.push({
             ...jnlpAction,
-            meta: () => hostNoIpmiTip(obj) || { validate: true },
+            meta: () => { return { validate: true } },
           })
           return ret
         },
@@ -194,13 +196,6 @@ export default {
                 })
               },
               meta: () => {
-                if (noIpmi) return noIpmi
-                if (obj.status === 'ready') {
-                  return {
-                    validate: false,
-                    tooltip: i18n.t('compute.text_850'),
-                  }
-                }
                 return {
                   validate: true,
                 }
@@ -351,6 +346,18 @@ export default {
               },
             },
             {
+              label: i18n.t('compute.host_oob_set'),
+              permission: 'hosts_update',
+              action: () => {
+                this.createDialog('HostSetOobDialog', {
+                  data: [obj],
+                  columns: this.columns,
+                  refresh: this.refresh,
+                })
+              },
+              meta: () => ({ validate: true }),
+            },
+            {
               label: i18n.t('compute.host_ipmi_probe'),
               permission: 'hosts_perform_ipmi_probe',
               action: () => {
@@ -362,7 +369,7 @@ export default {
                   },
                 })
               },
-              meta: () => noIpmi || { validate: canIpmiProbe(obj) },
+              meta: () => { return { validate: canIpmiProbe(obj) } },
             },
             {
               label: i18n.t('compute.host_prepare'),
@@ -540,7 +547,6 @@ export default {
                 })
               },
               meta: () => {
-                if (noIpmi) return noIpmi
                 return {
                   validate: this.$getDeleteResult(obj).validate,
                   tooltip: this.$getDeleteResult(obj).validate ? '' : i18n.t('compute.text_854'),
