@@ -156,6 +156,7 @@ export default {
                 zte: { height: '18px' },
                 qemu: { height: '22px' },
                 sugon: { height: '20px' },
+                apple: { height: '18px', filter: 'brightness(0.6)' },
               }
               const arr = Object.keys(icons)
               if (!arr.includes(oem_name)) {
