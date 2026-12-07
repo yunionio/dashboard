@@ -26,6 +26,7 @@ const rocky = require('./assets/rocky.png')
 const anolis = require('./assets/anolis.png')
 const opencloudos = require('./assets/opencloudos.png')
 const almalinux = require('./assets/almalinux.png')
+const macos = require('./assets/apple.svg')
 
 export default {
   name: 'ImageIcon',
@@ -157,10 +158,18 @@ export default {
           case 'tencentos':
             curImg = tencent
             break
+          case 'macos':
+            curImg = macos
+            break
           default:
             break
         }
         style.backgroundImage = `url("${curImg}")`
+        // 字标画在正方形画布中部，方格里会缩成一条细线，加宽后按字标居中显示
+        if (url === 'macos') {
+          style.filter = 'brightness(0.6)'
+          style.backgroundSize = '12px auto'
+        }
       }
       return style
     },

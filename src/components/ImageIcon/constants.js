@@ -140,4 +140,8 @@ export const CUSTOME_IMG = {
     label: 'TenecnetOS Server',
     url: 'tencentos',
   },
+  macos: {
+    label: 'macOS',
+    url: 'macos',
+  },
 }
