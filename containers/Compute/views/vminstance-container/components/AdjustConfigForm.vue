@@ -57,8 +57,10 @@
               </div>
             </div>
           </div>
-          <a-button class="mr-3" type="primary" @click="handleConfirm" :loading="loading">{{confirmText}}</a-button>
-          <a-button @click="cancel">{{$t('compute.text_908')}}</a-button>
+          <div class="footer-btns d-flex align-items-center">
+            <a-button type="primary" @click="handleConfirm" :loading="loading">{{confirmText}}</a-button>
+            <a-button :disabled="loading" @click="cancel">{{$t('compute.text_908')}}</a-button>
+          </div>
         </div>
       </div>
     </page-footer>
@@ -461,5 +463,8 @@ export default {
     color: #999;
     font-size: 12px;
   }
+}
+.footer-btns {
+  gap: 8px;
 }
 </style>
