@@ -22,9 +22,11 @@
       </a-form>
     </div>
     <div slot="footer">
-      <a-button v-if="!selectWire" type="primary" @click="handleConfirm(true)" :loading="loading">{{ $t('dialog.ok') }}</a-button>
-      <a-button v-if="!!selectWire" type="primary" @click="handleConfirm(false)">{{ $t('compute.text_354') }}</a-button>
-      <a-button @click="cancelDialog">{{ $t('dialog.cancel') }}</a-button>
+      <form-actions
+        :loading="loading"
+        :ok-text="selectWire ? $t('compute.text_354') : $t('dialog.ok')"
+        @ok="handleConfirm(!selectWire)"
+        @cancel="cancelDialog" />
     </div>
   </base-dialog>
 </template>
