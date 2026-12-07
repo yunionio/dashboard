@@ -7,7 +7,7 @@
       <dialog-table v-if="params.columns && params.columns.length" :data="params.data" :columns="params.columns.slice(0, 3)" />
       <dialog-content :content="params.content" />
     </div>
-    <div slot="footer">
+    <div slot="footer" class="d-inline-flex align-items-center" style="gap: 8px">
       <a-popconfirm
         :title="$t('compute.server_recovery_delete_confirm')"
         :visible="visible"
@@ -16,9 +16,9 @@
         @visibleChange="handleVisibleChange"
         @confirm="handleConfirm"
         @cancel="cancelDialog">
-        <a-button v-bind="okButtonProps">{{ $t("dialog.ok") }}</a-button>
+        <a-button v-bind="okButtonProps" :disabled="loading">{{ $t('dialog.ok') }}</a-button>
       </a-popconfirm>
-      <a-button @click="cancelDialog">{{ $t('dialog.cancel') }}</a-button>
+      <a-button :disabled="loading" @click="cancelDialog">{{ $t('dialog.cancel') }}</a-button>
     </div>
   </base-dialog>
 </template>

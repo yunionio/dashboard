@@ -7,14 +7,14 @@
     </page-body>
     <page-footer>
       <template v-slot:right>
-        <a-tooltip v-if="disabledJoinProject">
-          <template slot="title">
-            {{ $t('iam.disabled_join_project.tips') }}
-          </template>
-          <a-button type="primary" :loading="loading" :disabled="disabledJoinProject" @click="handleSubmit">{{ createTxt }}</a-button>
-        </a-tooltip>
-        <a-button v-else type="primary" :loading="loading" @click="handleSubmit">{{ createTxt }}</a-button>
-        <a-button class="ml-3" @click="handleCancel">{{ cancelTxt }}</a-button>
+        <form-actions
+          :loading="loading"
+          :ok-text="createTxt"
+          :cancel-text="cancelTxt"
+          :ok-disabled="disabledJoinProject"
+          :ok-tooltip="joinProjectDisabledTooltip"
+          @ok="handleSubmit"
+          @cancel="handleCancel" />
       </template>
     </page-footer>
   </div>

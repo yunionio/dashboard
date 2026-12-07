@@ -22,20 +22,25 @@
         </a-form-item>
       </a-form>
     </div>
-    <div slot="footer">
+    <div slot="footer" class="d-inline-flex align-items-center" style="gap: 8px">
       <template v-if="hasMounted">
-        <a-button @click="handleUnmount" :loading="loading">{{ $t('compute.iso.unmount') }}</a-button>
+        <a-button
+          :disabled="loading"
+          :loading="loadingAction === 'unmount'"
+          @click="handleUnmount">
+          {{ $t('compute.iso.unmount') }}
+        </a-button>
         <a-button
           type="primary"
-          class="ml-2"
-          :disabled="!selectedImageId"
-          :loading="loading"
-          @click="handleRemount">{{ $t('compute.iso.unmount_and_mount') }}</a-button>
-        <a-button class="ml-2" @click="cancelDialog">{{ $t('dialog.cancel') }}</a-button>
+          :disabled="!selectedImageId || loading"
+          :loading="loadingAction === 'remount'"
+          @click="handleRemount">
+          {{ $t('compute.iso.unmount_and_mount') }}
+        </a-button>
+        <a-button :disabled="loading" @click="cancelDialog">{{ $t('dialog.cancel') }}</a-button>
       </template>
       <template v-else>
-        <a-button type="primary" @click="handleMount" :loading="loading">{{ $t('dialog.ok') }}</a-button>
-        <a-button @click="cancelDialog">{{ $t('dialog.cancel') }}</a-button>
+        <form-actions :loading="loading" @ok="handleMount" @cancel="cancelDialog" />
       </template>
     </div>
   </base-dialog>
@@ -52,7 +57,6 @@ export default {
   data () {
     const hasMounted = !!(this.params.data[0] && this.params.data[0].cdrom)
     return {
-      loading: false,
       selectedImageId: undefined,
       form: {
         fc: this.$form.createForm(this),

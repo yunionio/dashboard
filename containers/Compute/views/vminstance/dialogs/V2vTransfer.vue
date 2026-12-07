@@ -112,11 +112,12 @@
       </a-form>
     </div>
     <div slot="footer">
-      <a-tooltip :title="handleConfirmDisabledTooltip">
-        <span class="d-inline-block">
-          <form-actions :loading="loading" :ok-disabled="handleConfirmDisabled" @ok="handleConfirm" @cancel="cancelDialog" />
-        </span>
-      </a-tooltip>
+      <form-actions
+        :loading="loading"
+        :ok-disabled="handleConfirmDisabled"
+        :ok-tooltip="handleConfirmDisabledTooltip"
+        @ok="handleConfirm"
+        @cancel="cancelDialog" />
     </div>
   </base-dialog>
 </template>
