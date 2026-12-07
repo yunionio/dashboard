@@ -17,9 +17,9 @@
         </template>
       </a-tag>
     </div>
-    <div slot="footer">
-      <a-button v-if="canSetPortMapping" class="mr-2" @click="openSetPortMappingDialog">{{ $t('common.setting') }}</a-button>
-      <a-button type="primary" @click="cancelDialog">{{ $t('dialog.ok') }}</a-button>
+    <div slot="footer" class="d-inline-flex align-items-center" style="gap: 8px">
+      <a-button v-if="canSetPortMapping" @click="openSetPortMappingDialog">{{ $t('common.setting') }}</a-button>
+      <form-actions :show-cancel="false" @ok="cancelDialog" />
     </div>
   </base-dialog>
 </template>

@@ -109,6 +109,7 @@ export default {
       _initFormPromise: null,
       _initFormDone: false,
       submiting: false,
+      addingToCart: false,
       errors: {},
       formItemLayout: {
         wrapperCol: CreateServerForm.wrapperCol,
@@ -1253,31 +1254,29 @@ export default {
       }
     },
     addShopCart () {
+      if (this.addingToCart) return
+      this.addingToCart = true
       this.validateForm()
         .then(async formData => {
           this.ensurePortMappingOnFormData(formData)
-          this.submiting = true
-          try {
-            const genCreateData = new GenCreateData(formData, this.form.fi)
-            const data = genCreateData.all()
-            if (!data.extraData) data.extraData = {}
-            data.extraData.reason = this.form.fd?.reason
-            data.extraData.formType = this.type
-            data.extraData.__resource_type__ = 'server_container'
-            await this.checkCreateData(data)
-            await this.doForecast(genCreateData, data)
-            const shopCart = this.buildShopCartParameter(data)
-            this.$message.success(this.$t('common.success'))
-            this.$store.commit('shopcart/ADD_SHOP_CART', shopCart)
-            this.flushCreateFormFieldDrafts()
-          } catch (error) {
-            throw error
-          } finally {
-            this.submiting = false
-          }
+          const genCreateData = new GenCreateData(formData, this.form.fi)
+          const data = genCreateData.all()
+          if (!data.extraData) data.extraData = {}
+          data.extraData.reason = this.form.fd?.reason
+          data.extraData.formType = this.type
+          data.extraData.__resource_type__ = 'server_container'
+          await this.checkCreateData(data)
+          await this.doForecast(genCreateData, data)
+          const shopCart = this.buildShopCartParameter(data)
+          this.$message.success(this.$t('common.success'))
+          this.$store.commit('shopcart/ADD_SHOP_CART', shopCart)
+          this.flushCreateFormFieldDrafts()
         })
         .catch(error => {
           throw error
+        })
+        .finally(() => {
+          this.addingToCart = false
         })
     },
     handleCancel () {
