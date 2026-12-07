@@ -7,15 +7,20 @@
     </page-body>
     <page-footer>
       <template v-slot:right>
-        <template v-if="isLbRedirected">
-          <a-button type="primary" class="mr-2" @click="isUpdate ? update() : validateForm() " :loading="loading">{{$t('network.text_30')}}</a-button>
-        </template>
-        <template v-else>
-          <a-button @click="prev" v-if="!isFirstStep" class="mr-2">{{$t('network.text_466')}}</a-button>
-          <a-button :type="isUpdate ? '' : 'primary'" class="mr-2" @click="next" :loading="isUpdate ? false : loading" v-if="isUpdate ? !isLastStep : true">{{ nextStepTitle }}</a-button>
-          <a-button :type="isUpdate ? 'primary' : ''" class="mr-2" v-if="isUpdate" @click="update" :loading="loading">{{$t('network.text_467')}}</a-button>
-        </template>
-        <a-button @click="cancel">{{$t('network.text_31')}}</a-button>
+        <div class="d-flex align-items-center" style="gap: 8px">
+          <a-button v-if="!isLbRedirected && !isFirstStep" @click="prev">{{ $t('network.text_466') }}</a-button>
+          <a-button
+            v-if="!isLbRedirected && isUpdate && !isLastStep"
+            @click="next">
+            {{ nextStepTitle }}
+          </a-button>
+          <form-actions
+            :loading="loading"
+            :ok-text="footerOkText"
+            :cancel-text="$t('network.text_31')"
+            @ok="handleFooterOk"
+            @cancel="cancel" />
+        </div>
       </template>
     </page-footer>
   </div>
@@ -70,8 +75,22 @@ export default {
         return !!state.lbRedirected.isLbRedirected
       },
     }),
+    footerOkText () {
+      if (this.isLbRedirected) return this.$t('network.text_30')
+      if (this.isUpdate) return this.$t('network.text_467')
+      return this.nextStepTitle
+    },
   },
   methods: {
+    handleFooterOk () {
+      if (this.isLbRedirected) {
+        return this.isUpdate ? this.update() : this.validateForm()
+      }
+      if (this.isUpdate) {
+        return this.update()
+      }
+      return this.next()
+    },
     getParams (data) {
       const params = {
         ...data,

@@ -158,8 +158,12 @@
         </a-collapse>
         <page-footer>
           <template v-slot:right>
-            <a-button type="primary" html-type="submit" class="ml-3" :loading="submiting">{{$t('network.text_30')}}</a-button>
-            <a-button class="ml-3" @click="() => $router.back()">{{$t('common.cancel')}}</a-button>
+            <form-actions
+              :loading="submiting"
+              :ok-text="$t('network.text_30')"
+              :cancel-text="$t('common.cancel')"
+              @ok="handleSubmit"
+              @cancel="() => $router.back()" />
           </template>
         </page-footer>
       </a-form>
