@@ -104,11 +104,13 @@
         </div>
       </a-spin>
     </div>
-    <div slot="footer">
-      <a-button @click="cancelDialog">{{ $t('dialog.cancel') }}</a-button>
-      <a-button type="primary" :loading="submitting" :disabled="!canSubmit" @click="submit">
-        {{ confirmActionText }}
-      </a-button>
+    <div slot="footer" class="d-flex flex-row-reverse">
+      <form-actions
+        :loading="submitting"
+        :ok-disabled="!canSubmit"
+        :ok-text="confirmActionText"
+        @ok="submit"
+        @cancel="cancelDialog" />
     </div>
   </base-dialog>
 </template>
