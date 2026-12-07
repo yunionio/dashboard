@@ -50,7 +50,7 @@ export default {
         slots: {
           default: ({ row }) => {
             let name = (row.metadata && row.metadata.os_distribution) ? row.metadata.os_distribution : row.os_type || ''
-            if (name.includes('Windows') || name.includes('windows')) {
+            if (name.toLowerCase().includes('windows')) {
               name = 'Windows'
             }
             const version = (row.metadata && row.metadata.os_version) ? `${row.metadata.os_version}` : ''

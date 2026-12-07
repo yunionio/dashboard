@@ -144,4 +144,8 @@ export const CUSTOME_IMG = {
     label: 'openRuyi',
     url: 'openruyi',
   },
+  macos: {
+    label: 'macOS',
+    url: 'macos',
+  },
 }
