@@ -23,11 +23,12 @@
       </a-form>
     </div>
     <div slot="footer">
-      <a-tooltip :title="checkQgaOK ? undefined : $t('compute.reset_password.qga_tooltip')">
-        <span class="d-inline-block">
-          <form-actions :loading="loading" :ok-disabled="!checkQgaOK" @ok="handleConfirm" @cancel="cancelDialog" />
-        </span>
-      </a-tooltip>
+      <form-actions
+        :loading="loading"
+        :ok-disabled="!checkQgaOK"
+        :ok-tooltip="checkQgaOK ? '' : $t('compute.reset_password.qga_tooltip')"
+        @ok="handleConfirm"
+        @cancel="cancelDialog" />
     </div>
   </base-dialog>
 </template>

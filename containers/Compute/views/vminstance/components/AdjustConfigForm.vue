@@ -111,62 +111,73 @@
               </div>
             </div>
           </div>
-          <a-popconfirm
-            v-if="needForceStopConfirm"
-            placement="topRight"
-            overlay-class-name="running-adjust-popconfirm-overlay"
-            :visible="runningAdjustPopVisible"
-            :get-popup-container="getRunningAdjustPopContainer"
-            :ok-text="$t('compute.adjust_config_running_confirm_submit')"
-            :cancel-text="$t('dialog.cancel')"
-            @confirm="onRunningAdjustPopConfirm"
-            @cancel="onRunningAdjustPopCancel"
-            @visibleChange="onRunningAdjustPopVisibleChange">
-            <template slot="title">
-              <div>{{ $t('compute.adjust_config_running_confirm_title') }}</div>
-              <div class="running-adjust-popconfirm-desc">{{ runningAdjustConfirmContent }}</div>
-            </template>
-            <span class="adjust-config-popconfirm-trigger d-inline-block" @click.stop="handleRunningAdjustTriggerClick">
-              <a-dropdown-button
-                v-if="showCartDropdown"
+          <div class="footer-btns d-flex align-items-center flex-wrap">
+            <a-popconfirm
+              v-if="needForceStopConfirm"
+              placement="topRight"
+              overlay-class-name="running-adjust-popconfirm-overlay"
+              :visible="runningAdjustPopVisible"
+              :get-popup-container="getRunningAdjustPopContainer"
+              :ok-text="$t('compute.adjust_config_running_confirm_submit')"
+              :cancel-text="$t('dialog.cancel')"
+              @confirm="onRunningAdjustPopConfirm"
+              @cancel="onRunningAdjustPopCancel"
+              @visibleChange="onRunningAdjustPopVisibleChange">
+              <template slot="title">
+                <div>{{ $t('compute.adjust_config_running_confirm_title') }}</div>
+                <div class="running-adjust-popconfirm-desc">{{ runningAdjustConfirmContent }}</div>
+              </template>
+              <span class="adjust-config-popconfirm-trigger d-inline-block" @click.stop="handleRunningAdjustTriggerClick">
+                <a-button-group v-if="showCartDropdown" class="ant-dropdown-button">
+                  <a-button
+                    type="primary"
+                    :loading="loading"
+                    @click="(e) => e && e.preventDefault && e.preventDefault()">
+                    {{ confirmText }}
+                  </a-button>
+                  <a-dropdown
+                    placement="topLeft"
+                    :class="{ 'footer-cart-dropdown--blocked': loading }">
+                    <a-menu slot="overlay" @click="handleMenuClick">
+                      <a-menu-item key="add">
+                        {{ $t('scope.shopcart.add') }}
+                      </a-menu-item>
+                    </a-menu>
+                    <a-button type="primary">
+                      <a-icon type="down" />
+                    </a-button>
+                  </a-dropdown>
+                </a-button-group>
+                <a-button v-else type="primary" :loading="loading">{{ confirmText }}</a-button>
+              </span>
+            </a-popconfirm>
+            <a-button-group v-else-if="showCartDropdown" class="ant-dropdown-button">
+              <a-button
                 type="primary"
-                class="mr-3"
                 :loading="loading"
-                placement="topLeft"
-                @click="(e) => e && e.preventDefault && e.preventDefault()">
+                @click="handleConfirmClick">
                 {{ confirmText }}
+              </a-button>
+              <a-dropdown
+                placement="topLeft"
+                :class="{ 'footer-cart-dropdown--blocked': loading }">
                 <a-menu slot="overlay" @click="handleMenuClick">
                   <a-menu-item key="add">
                     {{ $t('scope.shopcart.add') }}
                   </a-menu-item>
                 </a-menu>
-                <a-icon slot="icon" type="down" />
-              </a-dropdown-button>
-              <a-button v-else type="primary" class="mr-3" :loading="loading">{{ confirmText }}</a-button>
-            </span>
-          </a-popconfirm>
-          <a-dropdown-button
-            v-else-if="showCartDropdown"
-            type="primary"
-            class="mr-3"
-            :loading="loading"
-            placement="topLeft"
-            @click="handleConfirmClick">
-            {{ confirmText }}
-            <a-menu slot="overlay" @click="handleMenuClick">
-              <a-menu-item key="add">
-                {{ $t('scope.shopcart.add') }}
-              </a-menu-item>
-            </a-menu>
-            <a-icon slot="icon" type="down" />
-          </a-dropdown-button>
-          <a-button
-            v-else
-            type="primary"
-            class="mr-3"
-            :loading="loading"
-            @click="handleConfirmClick">{{ confirmText }}</a-button>
-          <a-button @click="cancel">{{$t('compute.text_908')}}</a-button>
+                <a-button type="primary">
+                  <a-icon type="down" />
+                </a-button>
+              </a-dropdown>
+            </a-button-group>
+            <a-button
+              v-else
+              type="primary"
+              :loading="loading"
+              @click="handleConfirmClick">{{ confirmText }}</a-button>
+            <a-button :disabled="loading" @click="cancel">{{$t('compute.text_908')}}</a-button>
+          </div>
         </div>
       </div>
     </page-footer>
@@ -262,6 +273,7 @@ export default {
     const autoStart = dataList.some(val => val.status === 'running')
     return {
       loading: false,
+      addingToCart: false,
       runningAdjustPopVisible: false,
       pendingAdjustValues: null,
       action: this.$t('compute.text_1100'),
@@ -1197,7 +1209,8 @@ export default {
       this.$router.push('/workflow')
     },
     async addShopCart () {
-      this.loading = true
+      if (this.addingToCart) return
+      this.addingToCart = true
       try {
         if (!this.form.fd.sku?.name) {
           this.form.fc.setFieldsValue({ sku: null })
@@ -1222,7 +1235,7 @@ export default {
       } catch (error) {
         // 表单校验失败等场景无需额外提示
       } finally {
-        this.loading = false
+        this.addingToCart = false
       }
     },
     handleMenuClick (e) {
@@ -1572,6 +1585,17 @@ export default {
     color: #999;
     font-size: 12px;
   }
+}
+.footer-btns {
+  gap: 8px;
+}
+.ant-dropdown-button.ant-btn-group .ant-btn.ant-dropdown-trigger {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+.footer-cart-dropdown--blocked {
+  pointer-events: none;
+  cursor: not-allowed;
 }
 </style>
 

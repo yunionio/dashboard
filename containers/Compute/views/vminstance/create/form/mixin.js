@@ -135,6 +135,7 @@ export default {
       _diskBackfillCompleted: false,
       initSkuData: {},
       submiting: false,
+      addingToCart: false,
       errors: {},
       formItemLayout: {
         wrapperCol: CreateServerForm.wrapperCol,
@@ -2187,42 +2188,40 @@ export default {
       }
     },
     addShopCart () {
+      if (this.addingToCart) return
       // 加购只收集数据，不写回盘字段；校验通过后立刻 flush，避免 API 过程中 UI 被清盘后落空草稿
+      this.addingToCart = true
       this.validateForm()
         .then(async formData => {
           this.ensurePortMappingOnFormData(formData)
           this.flushCreateFormFieldDrafts()
-          this.submiting = true
-          try {
-            const genCreateData = new GenCreateData(formData, this.form.fi)
-            const data = genCreateData.all()
-            if (this.form.fd.bastion_host_enable) {
-              const bastionServer = this.getBationServerData()
-              data.bastion_server = bastionServer
-            }
-            if (data.custom_data_type) {
-              delete data.custom_data_type
-              const { customData } = this.$refs.customData
-              if (customData.length) {
-                data.user_data = customData
-              }
-            }
-            data.extraData.reason = this.form.fd?.reason
-            data.extraData.formType = this.type
-            data.extraData.__resource_type__ = 'server'
-            await this.checkCreateData(data)
-            await this.doForecast(genCreateData, data)
-            const shopCart = this.buildShopCartParameter(data)
-            this.$message.success(this.$t('common.success'))
-            this.$store.commit('shopcart/ADD_SHOP_CART', shopCart)
-          } catch (error) {
-            throw error
-          } finally {
-            this.submiting = false
+          const genCreateData = new GenCreateData(formData, this.form.fi)
+          const data = genCreateData.all()
+          if (this.form.fd.bastion_host_enable) {
+            const bastionServer = this.getBationServerData()
+            data.bastion_server = bastionServer
           }
+          if (data.custom_data_type) {
+            delete data.custom_data_type
+            const { customData } = this.$refs.customData
+            if (customData.length) {
+              data.user_data = customData
+            }
+          }
+          data.extraData.reason = this.form.fd?.reason
+          data.extraData.formType = this.type
+          data.extraData.__resource_type__ = 'server'
+          await this.checkCreateData(data)
+          await this.doForecast(genCreateData, data)
+          const shopCart = this.buildShopCartParameter(data)
+          this.$message.success(this.$t('common.success'))
+          this.$store.commit('shopcart/ADD_SHOP_CART', shopCart)
         })
         .catch(error => {
           throw error
+        })
+        .finally(() => {
+          this.addingToCart = false
         })
     },
     handleCancel () {

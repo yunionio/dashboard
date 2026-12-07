@@ -87,10 +87,11 @@ export default {
     }
     const RenderFormFooter = () => {
       return (
-        <div slot="footer">
-          <a-button type="primary" onClick={this.handleConfirm} loading={this.loading}>{ this.$t('dialog.ok') }</a-button>
-          <a-button onClick={this.cancelDialog}>{ this.$t('dialog.cancel') }</a-button>
-        </div>
+        <form-actions
+          slot="footer"
+          loading={this.loading}
+          on={{ ok: this.handleConfirm, cancel: this.cancelDialog }}
+        />
       )
     }
     return (

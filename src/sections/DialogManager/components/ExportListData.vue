@@ -46,10 +46,20 @@
         </a-form-item>
       </a-form>
     </div>
-    <div slot="footer">
-      <a-button v-if="showOfflineExport" type="primary" @click="handleOfflineConfirm" :loading="loading">{{ $t("common.offline_export") }}</a-button>
-      <a-button type="primary" @click="handleConfirm" :loading="loading">{{ $t("dialog.ok") }}</a-button>
-      <a-button @click="cancelDialog">{{ $t('dialog.cancel') }}</a-button>
+    <div slot="footer" class="d-inline-flex align-items-center" style="gap: 8px">
+      <a-button
+        v-if="showOfflineExport"
+        type="primary"
+        :disabled="!!loadingAction"
+        :loading="loadingAction === 'offline'"
+        @click="handleOfflineConfirm">
+        {{ $t('common.offline_export') }}
+      </a-button>
+      <form-actions
+        :loading="loadingAction === 'confirm'"
+        :ok-disabled="!!loadingAction"
+        @ok="handleConfirm"
+        @cancel="cancelDialog" />
     </div>
   </base-dialog>
 </template>

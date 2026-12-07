@@ -21,11 +21,26 @@
           </div>
         </div>
       </div>
-      <div slot="right">
-        <a-button class="mr-3" @click="perv" v-if="!isFirstStep && !isScheduledSetting">{{$t('cloudenv.text_273')}}</a-button>
-        <a-button :disabled="nextDisabled" class="mr-3" type="primary"  @click="next" :loading="loading">{{ nextStepTitle }}</a-button>
-        <test-button v-if="['create-cloudaccount', 'bill-form', 'bill-file-index'].includes(currentComponent)" class="mr-3" :post="testPost" :isSuccessAlert="!['bill-form', 'bill-file-index'].includes(currentComponent)" />
-        <a-button @click="cancel">{{['select-region', 'bill-form', 'bill-file-index', 'scheduled-settings'].includes(currentComponent) ? $t('cloudenv.text_274'): $t('cloudenv.text_170')}}</a-button>
+      <div slot="right" class="d-flex align-items-center" style="gap: 8px">
+        <a-button
+          v-if="!isFirstStep && !isScheduledSetting"
+          :disabled="loading"
+          @click="perv">
+          {{ $t('cloudenv.text_273') }}
+        </a-button>
+        <form-actions
+          :loading="loading"
+          :ok-disabled="nextDisabled"
+          :ok-text="nextStepTitle"
+          :cancel-text="footerCancelText"
+          @ok="next"
+          @cancel="cancel">
+          <test-button
+            v-if="['create-cloudaccount', 'bill-form', 'bill-file-index'].includes(currentComponent)"
+            slot="between"
+            :post="testPost"
+            :is-success-alert="!['bill-form', 'bill-file-index'].includes(currentComponent)" />
+        </form-actions>
       </div>
     </page-footer>
   </div>
@@ -117,6 +132,11 @@ export default {
     },
     isScheduledSetting () {
       return this.step.currentStep === this.step.steps.length - 1
+    },
+    footerCancelText () {
+      return ['select-region', 'bill-form', 'bill-file-index', 'scheduled-settings'].includes(this.currentComponent)
+        ? this.$t('cloudenv.text_274')
+        : this.$t('cloudenv.text_170')
     },
   },
   watch: {
@@ -413,6 +433,7 @@ export default {
     //   }
     // },
     async validateForm () {
+      this.loading = true
       try {
         let createForm = this.$refs.stepRef.$refs.createForm
 
@@ -431,7 +452,6 @@ export default {
         }
         if (!createForm) return false
         const values = await createForm.validateForm()
-        this.loading = true
         // if (this.brand === 'vmware') {
         //   return await this.vmwareForm(values)
         // }
@@ -468,25 +488,18 @@ export default {
     },
     async fetchBillSubmit () {
       const BILL_FORM = this.$refs.stepRef
-      this.loading = true
-      try {
-        await BILL_FORM.doSubmit(this.newAccountInfo)
-        this.currentComponent = 'scheduled-settings'
-      } catch (err) {
-        throw err
-      } finally {
-        this.loading = false
-      }
+      await BILL_FORM.doSubmit(this.newAccountInfo)
+      this.currentComponent = 'scheduled-settings'
     },
     next () {
+      if (this.loading) return
       const { currentStep } = this.step
-      const next = currentStep + 1
-      this.setStep(next)
+      this.setStep(currentStep + 1)
     },
     perv () {
+      if (this.loading) return
       const { currentStep } = this.step
-      const prev = currentStep - 1
-      this.setStep(prev)
+      this.setStep(currentStep - 1)
     },
     testPost () {
       if (this.currentComponent === 'create-cloudaccount') {
