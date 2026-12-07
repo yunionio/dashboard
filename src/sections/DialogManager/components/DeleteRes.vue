@@ -8,14 +8,24 @@
       <dialog-content :content="params.content" />
     </div>
     <div slot="footer">
-      <a-popconfirm v-if="params.showConfirm && params.confirmText" placement="topRight" :okText="submitButtonText" :cancelText="$t('dialog.cancel')" @confirm="handleConfirm">
-        <template slot="title">
-          <p>{{ params.confirmText }}</p>
-        </template>
-        <a-button type="danger">{{ submitButtonText }}</a-button>
-      </a-popconfirm>
-      <a-button v-else v-bind="okButtonProps" @click="handleConfirm">{{ submitButtonText }}</a-button>
-      <a-button @click="cancelDialog">{{ $t('dialog.cancel') }}</a-button>
+      <template v-if="params.showConfirm && params.confirmText">
+        <div class="d-inline-flex align-items-center" style="gap: 8px">
+          <a-popconfirm placement="topRight" :okText="submitButtonText" :cancelText="$t('dialog.cancel')" @confirm="handleConfirm">
+            <template slot="title">
+              <p>{{ params.confirmText }}</p>
+            </template>
+            <a-button type="danger" :loading="loading" :disabled="loading">{{ submitButtonText }}</a-button>
+          </a-popconfirm>
+          <a-button :disabled="loading" @click="cancelDialog">{{ $t('dialog.cancel') }}</a-button>
+        </div>
+      </template>
+      <form-actions
+        v-else
+        :loading="loading"
+        :ok-text="submitButtonText"
+        :ok-button-props="okButtonProps"
+        @ok="handleConfirm"
+        @cancel="cancelDialog" />
     </div>
   </base-dialog>
 </template>

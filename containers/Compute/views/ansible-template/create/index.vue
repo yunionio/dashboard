@@ -23,8 +23,14 @@
       </a-form-item>
     </a-form>
     <page-footer>
-      <a-button type="primary" @click="handleConfirm" :loading="loading" class="ml-3">{{$t('compute.text_162')}}</a-button>
-      <a-button type="primary" @click="handleCancel" :loading="loading" class="ml-3">{{$t('compute.text_135')}}</a-button>
+      <div slot="right">
+        <form-actions
+          :loading="loading"
+          :ok-text="$t('compute.text_162')"
+          :cancel-text="$t('compute.text_135')"
+          @ok="handleConfirm"
+          @cancel="handleCancel" />
+      </div>
     </page-footer>
   </div>
 </template>

@@ -38,10 +38,13 @@
         :docUrl="DOCS_MAP.mailConfig(form.fd.type)" />
     </page-body>
     <page-footer>
-      <div slot="right">
-        <a-button @click="doTest()" :loading="testLoading">{{ $t('common_269') }}</a-button>
-        <a-button class="ml-3 mr-3" type="primary" :loading="loading" @click="doOk()">{{ $t('dialog.ok') }}</a-button>
-        <a-button @click="cancel">{{ $t('dialog.cancel') }}</a-button>
+      <div slot="right" class="d-flex align-items-center" style="gap: 8px">
+        <a-button :loading="testLoading" :disabled="loading" @click="doTest()">{{ $t('common_269') }}</a-button>
+        <form-actions
+          :loading="loading"
+          :ok-disabled="testLoading"
+          @ok="doOk"
+          @cancel="cancel" />
       </div>
     </page-footer>
   </div>

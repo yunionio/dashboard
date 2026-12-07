@@ -37,34 +37,43 @@
               </div>
             </div>
           </div> -->
-          <a-dropdown-button
-            v-if="$appConfig.isPrivate && !$store.getters.isSysCE && hasCartPermission && !isModifyWorkflow"
-            :title="confirmText"
-            class="text-truncate"
-            type="primary"
-            native-type="submit"
-            html-type="submit"
-            :loading="loading"
-            placement="topLeft"
-            :disabled="disabled || !!errors.length">
-            {{ confirmText }}
-            <a-menu slot="overlay" @click="handleMenuClick">
-              <a-menu-item key="add">
-                {{ $t('scope.shopcart.add') }}
-              </a-menu-item>
-            </a-menu>
-            <a-icon slot="icon" type="down" />
-          </a-dropdown-button>
-          <a-button
-            v-else
-            :title="confirmText"
-            class="text-truncate"
-            type="primary"
-            native-type="submit"
-            html-type="submit"
-            :loading="loading"
-            :disabled="disabled || !!errors.length">{{ confirmText }}</a-button>
-          <a-button class="ml-3" @click="handleCancel">{{$t('common.cancel')}}</a-button>
+          <div class="footer-btns d-flex align-items-center">
+            <a-button-group
+              v-if="$appConfig.isPrivate && !$store.getters.isSysCE && hasCartPermission && !isModifyWorkflow"
+              class="ant-dropdown-button text-truncate">
+              <a-button
+                :title="confirmText"
+                type="primary"
+                html-type="submit"
+                :loading="loading"
+                :disabled="submitDisabled">
+                {{ confirmText }}
+              </a-button>
+              <a-dropdown
+                placement="topLeft"
+                :disabled="submitDisabled"
+                :class="{ 'footer-cart-dropdown--blocked': loading }">
+                <a-menu slot="overlay" @click="handleMenuClick">
+                  <a-menu-item key="add">
+                    {{ $t('scope.shopcart.add') }}
+                  </a-menu-item>
+                </a-menu>
+                <a-button type="primary" :disabled="submitDisabled">
+                  <a-icon type="down" />
+                </a-button>
+              </a-dropdown>
+            </a-button-group>
+            <a-button
+              v-else
+              :title="confirmText"
+              class="text-truncate"
+              type="primary"
+              native-type="submit"
+              html-type="submit"
+              :loading="loading"
+              :disabled="submitDisabled">{{ confirmText }}</a-button>
+            <a-button :disabled="loading" @click="handleCancel">{{$t('common.cancel')}}</a-button>
+          </div>
         </div>
         <side-errors :error-title="$t('compute.text_290')" :errors="errors" @update:errors="changeErrors" />
       </template>
@@ -280,6 +289,9 @@ export default {
     hasCartPermission () {
       return hasServices('billing') && hasPermission({ key: 'resource_order_sets_create' })
     },
+    submitDisabled () {
+      return this.disabled || !!this.errors.length
+    },
   },
   watch: {
     priceTips: {
@@ -470,6 +482,17 @@ export default {
   .btns-wrapper {
     position: absolute;
     right: 20px;
+  }
+  .footer-btns {
+    gap: 8px;
+  }
+  .ant-dropdown-button.ant-btn-group .ant-btn.ant-dropdown-trigger {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+  .footer-cart-dropdown--blocked {
+    pointer-events: none;
+    cursor: not-allowed;
   }
 }
 </style>

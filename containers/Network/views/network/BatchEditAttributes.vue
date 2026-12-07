@@ -20,7 +20,11 @@
           </a-form-item>
           <page-footer>
             <template v-slot:right>
-              <a-button type="primary" html-type="submit" class="ml-3" :loading="submiting">{{$t('network.text_606')}}</a-button>
+              <form-actions
+                :show-cancel="false"
+                :loading="submiting"
+                :ok-text="$t('network.text_606')"
+                @ok="handleSubmit" />
             </template>
           </page-footer>
         </a-form>
