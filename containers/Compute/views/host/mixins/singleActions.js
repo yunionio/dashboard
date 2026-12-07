@@ -48,7 +48,12 @@ export default {
             const openWebConsole = async (params) => {
               const reqParams = { ...params, data: { ...params.data } }
               if (reqParams.data.port == null) {
-                reqParams.data.port = (await getServerSshPort(new this.$Manager('hosts'), params.action, 22)) || 22
+                const sshParams = (await getServerSshPort(new this.$Manager('hosts'), params.action))
+                reqParams.data.port = sshParams.port || 22
+                reqParams.data.username = sshParams.username || ''
+                if (reqParams.data.username) {
+                  reqParams.data.keep_username = true
+                }
               }
               this.webconsoleManager.performAction(reqParams).then(({ data }) => {
                 const connectParams = qs.parse(data.connect_params)

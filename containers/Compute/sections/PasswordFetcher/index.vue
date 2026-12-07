@@ -15,6 +15,12 @@
             </template>
           </template>
           <template v-else>
+            <div class="mv-2" v-if="showOobProtocol">
+              <div class="d-flex">
+                <div><span v-html="loginInfos.protocol.label" /></div>
+                <div><span>{{ oobProtocolText }}</span></div>
+              </div>
+            </div>
             <div class="mv-2">
               <div class="d-flex" v-if="loginInfos.ip.value">
                 <div><span v-html="loginInfos.ip.label" /></div>
@@ -160,6 +166,10 @@ export default {
         },
       },
       loginInfos: {
+        protocol: {
+          label: this.$t('compute.oob_type'),
+          value: '',
+        },
         ip: {
           label: 'IP：',
           value: '',
@@ -186,6 +196,16 @@ export default {
       },
     }
   },
+  computed: {
+    showOobProtocol () {
+      return this.resourceType === 'baremetals'
+    },
+    oobProtocolText () {
+      return String(this.loginInfos.protocol.value || '').toLowerCase() === 'pikvm'
+        ? this.$t('compute.oob_protocol_pikvm')
+        : this.$t('compute.oob_protocol_ipmi')
+    },
+  },
   methods: {
     fetchLoginInfo () {
       this.$nextTick(async () => {
@@ -194,10 +214,11 @@ export default {
         const manager = new Manager(config.resource, config.apiVersion || 'v2')
         this.loading = true
         try {
-          const { data: { password, username, account, keypair, login_key: loginKey, ip } } = await manager.objectRpc({
+          const { data: { password, username, account, keypair, login_key: loginKey, ip, protocol } } = await manager.objectRpc({
             methodname: config.methodname,
             objId: this.serverId,
           })
+          this.loginInfos.protocol.value = protocol || ''
           this.loginInfos.username.value = username || account
           if (this.resourceType === 'baremetals') {
             this.loginInfos.ip.value = ip
@@ -249,6 +270,7 @@ export default {
         setTimeout(() => {
           // 清空信息
           this.error = null
+          this.loginInfos.protocol.value = ''
           this.loginInfos.ip.value = ''
           this.loginInfos.username.value = ''
           this.loginInfos.password.value = ''

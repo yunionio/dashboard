@@ -16,7 +16,13 @@
       <a-form
         v-bind="formItemLayout"
         :form="form.fc">
-        <a-form-item v-show="!imgHidden" :label="$t('compute.text_267')">
+        <a-form-item :label="$t('compute.text_96')">
+          <a-radio-group v-decorator="decorators.replaceImage">
+            <a-radio-button value="keep">{{ $t('compute.rebuild_root.keep_image') }}</a-radio-button>
+            <a-radio-button :disabled="isMacOS" value="change">{{ $t('compute.rebuild_root.replace_image') }}</a-radio-button>
+          </a-radio-group>
+        </a-form-item>
+        <a-form-item v-show="!imgHidden" :label="$t('compute.text_267')" v-if="replaceImage">
           <div slot="help">
             <div class="help-color">{{$t('compute.text_302')}}</div>
           </div>
@@ -38,7 +44,7 @@
             :imageTypeMap="imageTypeMap"
             :edit="true" />
         </a-form-item>
-        <a-form-item v-show="imgHidden" :label="$t('compute.text_267')">
+        <a-form-item v-show="imgHidden" :label="$t('compute.text_267')" v-if="replaceImage">
           <div>{{ imgHidden.text }}</div>
         </a-form-item>
         <a-form-item v-if="isShowAgent" :label="$t('compute.agent.label')" :extra="$t('compute.agent.extra')">
@@ -48,7 +54,7 @@
           <server-password :decorator="decorators.loginConfig" :loginTypes="loginTypes" :form="form" />
         </a-form-item>
         <a-form-item :label="$t('compute.text_494')" :extra="$t('compute.text_1220')">
-          <a-switch :checkedChildren="$t('compute.text_115')" :unCheckedChildren="$t('compute.text_116')" v-decorator="decorators.autoStart" />
+          <a-switch :disabled="isMacOS" :checkedChildren="$t('compute.text_115')" :unCheckedChildren="$t('compute.text_116')" v-decorator="decorators.autoStart" />
         </a-form-item>
       </a-form>
     </div>
@@ -266,6 +272,12 @@ export default {
             },
           ],
         },
+        replaceImage: [
+          'replaceImage',
+          {
+            initialValue: 'keep',
+          },
+        ],
         autoStart: [
           'autoStart',
           {
@@ -294,6 +306,9 @@ export default {
         params.manager = this.params.data[0].manager_id
       }
       return params
+    },
+    isMacOS () {
+      return this.params.data.some(item => String(item.os_type).toLowerCase() === 'macos')
     },
     isFreezeImg () {
       // if (this.hypervisor) {
@@ -390,6 +405,9 @@ export default {
     isShowColumns () {
       return this.params.columns?.length > 0
     },
+    replaceImage () {
+      return this.form.fd.replaceImage === 'change'
+    },
     isShowAgent () {
       const { os } = this.form.fd
       const supportAgentHypervisors = [
@@ -425,12 +443,14 @@ export default {
   },
   methods: {
     async doRebuildRootSubmit (data) {
-      const { autoStart, image, loginType, loginKeypair, loginPassword, deploy_telegraf } = data
+      const { autoStart, image, loginType, loginKeypair, loginPassword, deploy_telegraf, replaceImage } = data
       const ids = this.params.data.map(item => item.id)
       const params = {
         reset_password: true,
-        auto_start: autoStart,
-        image_id: image.key,
+        auto_start: this.isMacOS ? true : autoStart,
+      }
+      if (replaceImage === 'change' && !this.isMacOS) {
+        params.image_id = image.key
       }
       // if (this.isZStack) {
       //   params.image_id = this.detailData[0].disks_info[0].image_id
