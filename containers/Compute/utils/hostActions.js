@@ -248,9 +248,20 @@ export function hostCommonActions (hostList) {
   ]
 }
 
+const isMacOSBaremetal = (server) => String(server && server.os_type).toLowerCase() === 'macos'
+
+const macOSPowerDisabled = () => ({
+  validate: false,
+  tooltip: i18n.t('compute.tooltip.macos_baremetal_restart_only'),
+})
+
 export function hostServerActions (manager, obj, objList, isHostServer) {
+  const startAction = getBaremetalStartAction(objList, obj, manager, isHostServer)
+  if (isMacOSBaremetal(obj)) {
+    startAction.meta = macOSPowerDisabled
+  }
   return [
-    getBaremetalStartAction(objList, obj, manager, isHostServer),
+    startAction,
     {
       label: i18n.t('compute.text_273'),
       permission: 'server_perform_stop',
@@ -265,6 +276,7 @@ export function hostServerActions (manager, obj, objList, isHostServer) {
         })
       },
       meta: () => {
+        if (isMacOSBaremetal(obj)) return macOSPowerDisabled()
         // 托管物理机分配的裸金属，且不含 ipmi 信息时禁用
         return baremetalNoIpmiTip(obj) || {
           validate: obj.status === 'running' && !commonUnabled(obj),
