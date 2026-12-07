@@ -266,6 +266,20 @@ export default {
               },
             },
             getCopyWithContentTableColumn({ field: 'host_sn', title: 'SN' }),
+            {
+              field: 'monitor_url',
+              title: this.$t('compute.monitor_url.prompt'),
+              formatter: ({ row }) => {
+                return row.monitor_url
+              },
+            },
+            {
+              field: 'bios',
+              title: this.$t('compute.bios'),
+              formatter: ({ row }) => {
+                return row.bios || 'BIOS'
+              },
+            },
           ],
         },
         {

@@ -11,7 +11,7 @@ import { hostServerActions } from '../../../utils/hostActions'
 import { getRenewAction } from '../utils/renewActions'
 import { getAutoRenewAction } from '../utils/autoRenewActions'
 import { getDeleteAction } from '../utils/deleteActions'
-import { baremetalNoIpmiTip, baremetalFakeTip } from '../../../utils/ipmi'
+import { baremetalNoIpmiTip, baremetalFakeTip, isServerNoIpmi } from '../../../utils/ipmi'
 // import { Base64 } from 'js-base64'
 export default {
   computed: {
@@ -37,7 +37,7 @@ export default {
         permission: 'server_get_vnc',
         actions: obj => {
           let ret = []
-          if (this.isAdminMode) {
+          if (this.isAdminMode && !isServerNoIpmi(obj)) {
             const solAction = solWebConsole(this.webconsoleManager, obj, this.openWebConsole, this.createDialog)
             ret.push({
               ...solAction,
@@ -47,7 +47,12 @@ export default {
           const openWebConsole = async (params) => {
             const reqParams = { ...params, data: { ...params.data } }
             if (reqParams.data.port == null) {
-              reqParams.data.port = (await getServerSshPort(new this.$Manager('servers'), params.action, 22)) || 22
+              const sshParams = (await getServerSshPort(new this.$Manager('servers'), params.action))
+              reqParams.data.port = sshParams.port || 22
+              reqParams.data.username = sshParams.username || ''
+              if (reqParams.data.username) {
+                reqParams.data.keep_username = true
+              }
             }
             this.webconsoleManager.performAction(reqParams).then(({ data }) => {
               const connectParams = qs.parse(data.connect_params)
@@ -182,7 +187,43 @@ export default {
           eips = eips.length ? mapIpActions(eips, 'EIP SSH') : []
           ips = ips.length ? mapIpActions(ips, 'IP SSH') : []
           ret = ret.concat(eips).concat(ips)
-          if (this.isAdminMode) {
+          if (obj.os_type === 'macOS') {
+            const vncRemote = {
+              label: i18n.t('compute.text_1274'),
+              action: () => {
+                const success = () => {
+                  const params = {}
+                  if (obj.hypervisor === typeClouds.hypervisorMap.openstack.key) {
+                    params.origin = true
+                  }
+                  this.webconsoleManager.performAction({
+                    id: 'server',
+                    action: obj.id,
+                    data: params,
+                  }).then(({ data }) => {
+                    this.openWebConsole(obj, data)
+                  })
+                }
+                if (this.enableMFA) {
+                  this.createDialog('SecretVertifyDialog', {
+                    success,
+                  })
+                } else {
+                  success()
+                }
+              },
+              meta: () => {
+                const ret = {
+                  validate: true,
+                  tooltip: '',
+                }
+                ret.validate = obj.power_states === 'on'
+                ret.tooltip = obj.power_states === 'on' ? '' : i18n.t('compute.power_states_check_tip', [i18n.t('common_239'), `【${i18n.t('compute.text_574')}】`])
+                return ret
+              },
+            }
+            ret.push(vncRemote)
+          } else if (this.isAdminMode && !isServerNoIpmi(obj)) {
             const jnlpAction = { ...jnlpConsole(new this.$Manager('servers', 'v2'), obj, this.createDialog), permission: 'server_get_jnlp' }
             ret.push({
               ...jnlpAction,
@@ -255,8 +296,7 @@ export default {
                     })
                   },
                   meta: () => {
-                    // 托管物理机分配的裸金属，且不含 ipmi 信息时禁用
-                    return baremetalNoIpmiTip(obj) || { validate: true }
+                    return { validate: true }
                   },
                   hidden: () => this.$isScopedPolicyMenuHidden('baremetal_hidden_menus.server_perform_syncstatus'),
                 },
@@ -332,6 +372,9 @@ export default {
                       tooltip: null,
                     }
                     if (obj.metadata.is_fake_baremetal_server === 'true') {
+                      if (obj.os_type === 'macOS' && obj.status === 'running') {
+                        return ret
+                      }
                       ret.tooltip = i18n.t('compute.tooltip.check_fake_baremetal_server')
                       ret.validate = false
                       return ret
@@ -445,8 +488,8 @@ export default {
                     }
                     const rescueModeValid = validateRescueMode(obj)
                     if (!rescueModeValid.validate) return rescueModeValid
-                    const isLinux = obj.os_type && obj.os_type.toLowerCase() === 'linux'
-                    if (!isLinux) {
+                    const isWindows = obj.os_type && obj.os_type.toLowerCase() === 'windows'
+                    if (isWindows) {
                       ret.validate = false
                       ret.tooltip = i18n.t('compute.text_362')
                       return ret

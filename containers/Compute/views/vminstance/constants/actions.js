@@ -134,7 +134,12 @@ const getSingleActions = function (ctx) {
                 type: 'server',
               }
               if (reqData.port == null) {
-                reqData.port = (await getServerSshPort(new this.$Manager('servers'), id, 22)) || 22
+                const sshParams = (await getServerSshPort(new this.$Manager('servers'), id))
+                reqData.port = sshParams.port || 22
+                reqData.username = sshParams.username || ''
+                if (reqData.username) {
+                  reqData.keep_username = true
+                }
               }
               const params = {
                 id: 'ssh',
@@ -236,7 +241,12 @@ const getSingleActions = function (ctx) {
                   ...prms,
                 }
                 if (reqData.port == null) {
-                  reqData.port = (await getServerSshPort(new this.$Manager('servers'), obj.id, 22)) || 22
+                  const sshParams = (await getServerSshPort(new this.$Manager('servers'), obj.id))
+                  reqData.port = sshParams.port || 22
+                  reqData.username = sshParams.username || ''
+                  if (reqData.username) {
+                    reqData.keep_username = true
+                  }
                 }
                 const params = {
                   id: 'server-rdp',

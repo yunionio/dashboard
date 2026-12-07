@@ -36,6 +36,8 @@ export const hostsNoIpmiTip = (hosts = []) => {
 
 // 裸金属（单条）：托管物理机分配且无 IPMI 时返回禁用结果，用于开机、关机、重启、同步状态
 export const baremetalNoIpmiTip = (server) => {
+  // macOS 支持关机、重启、同步状态
+  if (server.os_type === 'macOS') return null
   if (isFakeBaremetalServer(server) && isServerNoIpmi(server)) return noIpmiTip()
   return null
 }
@@ -120,6 +122,7 @@ export const baremetalDeleteBlockedTipWhenCannotDelete = (server) => {
 
 // 裸金属（单条）：删除、重装系统，托管物理机分配的裸金属禁用；无 IPMI 时优先提示 no ipmi
 export const baremetalFakeTip = (server) => {
+  if (server.os_type === 'macOS') return null
   if (!isFakeBaremetalServer(server)) return null
   if (isServerNoIpmi(server)) return noIpmiTip()
   return {
