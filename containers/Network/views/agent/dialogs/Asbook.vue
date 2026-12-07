@@ -14,18 +14,24 @@
         <code-mirror :value="ansibleplaybookData.output " :options="cmOptions" />
       </div>
     </div>
-    <div slot="footer">
-      <a-button class="ml-2 mr-2" @click="handleRun" :disabled="this.isRunning">{{$t('network.text_28')}}</a-button>
-       <a-popconfirm
-          class=""
-          placement="topRight"
-          :title="$t('network.text_29')"
-          :ok-text="$t('scope.text_856')"
-          :cancel-text="$t('network.text_31')"
-          @confirm="handleStop">
-        <a-button class="" :disabled="!this.isRunning">{{$t('network.text_32')}}</a-button>
+    <div slot="footer" class="d-inline-flex align-items-center" style="gap: 8px">
+      <a-button
+        :disabled="isRunning || actionPending"
+        :loading="loadingAction === 'run'"
+        @click="handleRun">
+        {{ $t('network.text_28') }}
+      </a-button>
+      <a-popconfirm
+        placement="topRight"
+        :title="$t('network.text_29')"
+        :ok-text="$t('scope.text_856')"
+        :cancel-text="$t('network.text_31')"
+        @confirm="handleStop">
+        <a-button :disabled="!isRunning || actionPending" :loading="loadingAction === 'stop'">
+          {{ $t('network.text_32') }}
+        </a-button>
       </a-popconfirm>
-      <a-button class="ml-2" @click="cancelDialog">{{$t('network.text_33')}}</a-button>
+      <a-button :disabled="actionPending" @click="cancelDialog">{{ $t('network.text_33') }}</a-button>
     </div>
   </base-dialog>
 </template>
@@ -43,6 +49,7 @@ export default {
     return {
       T: null,
       isRunning: false,
+      loadingAction: '',
       ansibleplaybookData: {},
       columns: [
         {
@@ -95,6 +102,11 @@ export default {
       ],
     }
   },
+  computed: {
+    actionPending () {
+      return !!this.loadingAction
+    },
+  },
   watch: {
     isRunning (nextVal) {
       clearInterval(this.T)
@@ -126,21 +138,27 @@ export default {
         })
     },
     async handleStop () {
+      this.loadingAction = 'stop'
       try {
         await this.ansibleEvents.stop()
         this.$message.success(this.$t('network.text_40'))
-        this.refresh()
+        await this.refresh()
       } catch (err) {
         throw err
+      } finally {
+        this.loadingAction = ''
       }
     },
     async handleRun () {
+      this.loadingAction = 'run'
       try {
         this.ansibleplaybookData.output = ' '
         await this.ansibleEvents.run()
-        this.refresh()
+        await this.refresh()
       } catch (err) {
         throw err
+      } finally {
+        this.loadingAction = ''
       }
     },
     handleCancel () {

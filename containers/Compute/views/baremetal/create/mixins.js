@@ -118,6 +118,7 @@ export default {
       _initFormPromise: null,
       _initFormDone: false,
       submiting: false,
+      addingToCart: false,
       errors: {},
       formItemLayout: {
         wrapperCol: {
@@ -1845,14 +1846,14 @@ export default {
       throw this.errors
     },
     async addShopCart () {
-      if (this.isInstallOperationSystem) return
+      if (this.isInstallOperationSystem || this.addingToCart) return
+      this.addingToCart = true
       try {
-        this.submiting = true
         await this.handleConfirm(null, 'addCart')
       } catch (error) {
         throw error
       } finally {
-        this.submiting = false
+        this.addingToCart = false
       }
     },
     async doCreateOrderSetWorkflow (workflowParams) {
