@@ -76,6 +76,19 @@ export function getScaleMeta (row, vm) {
   return { validate: true }
 }
 
+/** Scale-by-replicas only; start/stop still use getScaleMeta for busy checks. */
+export function getPdAwareScaleMeta (row, vm) {
+  const meta = getScaleMeta(row, vm)
+  if (!meta.validate) return meta
+  if (row?.pd_config?.enabled) {
+    return {
+      validate: false,
+      tooltip: vm.$t('aice.llm_deployment.pd.scale_disabled'),
+    }
+  }
+  return { validate: true }
+}
+
 export function getStopMeta (row, vm) {
   const scaleMeta = getScaleMeta(row, vm)
   if (!scaleMeta.validate) return scaleMeta
