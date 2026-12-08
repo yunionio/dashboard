@@ -1,6 +1,7 @@
 import i18n from '@/locales'
 import { aiModelCategoryTagColor, parseAiModelCategories } from '@Ai/constants/aiModelCategory'
 import { getParallelModeShortLabel, formatTopologySummary } from './topology'
+import { formatPdSummary, isPdEnabled } from './pdConfig'
 
 export const getReplicasTableColumn = () => ({
   field: 'replicas_display',
@@ -111,6 +112,17 @@ export const getDistributedInferenceTableColumn = () => ({
     const gpus = row.gpus_per_node || 0
     if (nnodes <= 1) return i18n.t('aice.llm_deployment.dist_role.single')
     return `${nnodes} × ${gpus}`
+  },
+})
+
+/** PD disaggregation summary, e.g. "2P1D · vllm-nixl". */
+export const getPdTableColumn = () => ({
+  field: 'pd_config',
+  title: i18n.t('aice.llm_deployment.pd'),
+  width: 140,
+  formatter: ({ row }) => {
+    if (!isPdEnabled(row)) return i18n.t('aice.llm_deployment.pd.none')
+    return formatPdSummary(row.pd_config, i18n.t.bind(i18n))
   },
 })
 
