@@ -29,6 +29,7 @@ export default {
           charge_type: 'traffic',
           bandwidth: 1,
           ip: 'ipv4',
+          loadbalancer_spec: 'clb',
         },
       },
       formItemLayout: {
@@ -89,7 +90,7 @@ export default {
           'network',
           {
             rules: [
-              { required: true, message: i18n.t('network.text_284'), trigger: 'change' },
+              { validator: this.validateNetwork, trigger: 'change' },
             ],
           },
         ],
@@ -123,8 +124,9 @@ export default {
         loadbalancer_spec: [
           'loadbalancer_spec',
           {
+            initialValue: 'clb',
             rules: [
-              { required: true, message: i18n.t('network.text_269') },
+              { required: true, message: i18n.t('network.lb.aliyun.instance_type.placeholder') },
             ],
           },
         ],
@@ -266,13 +268,17 @@ export default {
       }
       return {}
     },
+    isAliyunNlbSpec () {
+      return this.provider === 'aliyun' && String(this.form.fd.loadbalancer_spec || '').toLowerCase() === 'network'
+    },
     networkParams () {
       let params = {}
       if (this.form.fd.vpc && !R.isEmpty(this.scopeParams)) {
         params = { ...this.scopeParams, usable: true }
         params.limit = 0
         params.vpc = this.form.fd.vpc
-        if (this.form.fd.zone) params.zone = this.form.fd.zone
+        // NLB needs vswitches across zones; do not filter by a single zone
+        if (this.form.fd.zone && !this.isAliyunNlbSpec) params.zone = this.form.fd.zone
       }
       return params
     },
@@ -361,6 +367,17 @@ export default {
         return false
       }
       return true
+    },
+    validateNetwork (rule, value, callback) {
+      const isNlb = this.provider === 'aliyun' && String(this.form.fd.loadbalancer_spec || '').toLowerCase() === 'network'
+      const nets = Array.isArray(value) ? value : (value ? [value] : [])
+      if (!nets.length) {
+        return callback(new Error(i18n.t('network.text_284')))
+      }
+      if (isNlb && nets.length < 2) {
+        return callback(new Error(i18n.t('network.lb.aliyun.nlb.network_tip')))
+      }
+      return callback()
     },
     onValuesChange (props, values) {
       R.forEachObjIndexed((value, key) => {
