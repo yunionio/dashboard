@@ -41,7 +41,7 @@ export default {
         // getExtTagColumn({ onManager: this.onManager, resource: 'loadbalancer', columns: () => this.columns }),
         {
           field: 'loadbalancer_spec',
-          title: this.$t('network.text_268'),
+          title: this.$t('compute.text_266'),
           formatter: ({ row }) => {
             let { provider } = row
             if (provider) {
