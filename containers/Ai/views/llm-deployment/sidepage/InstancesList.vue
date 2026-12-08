@@ -74,6 +74,16 @@ export default {
           return row.dist_role
         },
       },
+      {
+        field: 'pd_role',
+        title: this.$t('aice.llm_deployment.pd.role'),
+        minWidth: 100,
+        formatter: ({ row }) => {
+          if (!row.pd_role) return this.$t('aice.llm_deployment.pd.role.none')
+          const key = `aice.llm_deployment.pd.role.${row.pd_role}`
+          return this.$te(key) ? this.$t(key) : row.pd_role
+        },
+      },
       ...this.columns.slice(2),
     ]
     this.list.fetchData()

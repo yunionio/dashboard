@@ -20,9 +20,11 @@ import {
   getLLMSkuTableColumn,
   getPlacementStrategyTableColumn,
   getTopologyBadgeTableColumn,
+  getPdTableColumn,
   // 访问策略未实现，暂不展示
   // getAccessPolicyTableColumn,
 } from '../utils/columns'
+import { deploymentPlacementMode, formatPdMembershipStatus, formatPdRoleParallel, formatPdUnits, isPdEnabled } from '../utils/pdConfig'
 import DistTopology from './DistTopology'
 
 export default {
@@ -46,7 +48,66 @@ export default {
         getDeploymentCategoriesTableColumn(),
         getReplicasTableColumn(),
         getPlacementStrategyTableColumn(),
+        {
+          field: 'placement_mode',
+          title: this.$t('aice.llm_deployment.pd.placement'),
+          formatter: ({ row }) => this.$t(`aice.llm_deployment.pd.placement.${deploymentPlacementMode(row)}`),
+        },
+        {
+          field: 'manual_units',
+          title: this.$t('aice.llm_deployment.pd.units'),
+          formatter: ({ row }) => {
+            if (isPdEnabled(row) || deploymentPlacementMode(row) !== 'manual') return '-'
+            return formatPdUnits({ units: row.manual_units })
+          },
+        },
         getTopologyBadgeTableColumn({ vm: this }),
+        getPdTableColumn(),
+        {
+          field: 'pd_membership_status',
+          title: this.$t('aice.llm_deployment.pd.membership'),
+          formatter: ({ row }) => {
+            if (!isPdEnabled(row)) return this.$t('aice.llm_deployment.pd.membership.disabled')
+            return formatPdMembershipStatus(row.pd_membership_status, this.$t.bind(this))
+          },
+        },
+        {
+          field: 'pd_config.prefill',
+          title: this.$t('aice.llm_deployment.pd.prefill'),
+          formatter: ({ row }) => {
+            if (!isPdEnabled(row)) return this.$t('aice.llm_deployment.pd.membership.disabled')
+            return formatPdRoleParallel(row.pd_config?.prefill, this.$t.bind(this))
+          },
+        },
+        {
+          field: 'pd_config.decode',
+          title: this.$t('aice.llm_deployment.pd.decode'),
+          formatter: ({ row }) => {
+            if (!isPdEnabled(row)) return this.$t('aice.llm_deployment.pd.membership.disabled')
+            return formatPdRoleParallel(row.pd_config?.decode, this.$t.bind(this))
+          },
+        },
+        {
+          field: 'pd_config.prefill.units',
+          title: this.$t('aice.llm_deployment.pd.units'),
+          formatter: ({ row }) => {
+            if (!isPdEnabled(row) || deploymentPlacementMode(row) !== 'manual') {
+              return this.$t('aice.llm_deployment.pd.membership.disabled')
+            }
+            const prefill = formatPdUnits(row.pd_config?.prefill)
+            const decode = formatPdUnits(row.pd_config?.decode)
+            return `${this.$t('aice.llm_deployment.pd.prefill')} ${prefill} / ${this.$t('aice.llm_deployment.pd.decode')} ${decode}`
+          },
+        },
+        {
+          field: 'pd_config.router_image_id',
+          title: this.$t('aice.llm_deployment.pd.router_image'),
+          formatter: ({ row }) => {
+            if (!isPdEnabled(row)) return this.$t('aice.llm_deployment.pd.membership.disabled')
+            const id = String(row.pd_config?.router_image_id || '').trim()
+            return id || this.$t('aice.llm_deployment.pd.router_image_same_as_sku')
+          },
+        },
         {
           field: 'distributed_inference',
           title: this.$t('aice.llm_deployment.distributed_inference'),
