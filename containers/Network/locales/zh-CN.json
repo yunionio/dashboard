@@ -1603,5 +1603,10 @@
   "network.cdn.certificate_verification_txt": "证书验证 TXT",
   "network.cdn.hostname_verification_txt": "主机名预验证 TXT",
   "network.eip.drop_speed_rx": "出方向限速丢包速率",
-  "network.monitor.not_support": "当前云平台暂不支持该资源监控"
+  "network.monitor.not_support": "当前云平台暂不支持该资源监控",
+  "network.lb.aliyun.instance_type.clb": "传统型",
+  "network.lb.aliyun.instance_type.nlb": "网络型",
+  "network.lb.aliyun.instance_type.placeholder": "请选择实例类型",
+  "network.lb.aliyun.nlb.network_tip": "网络型负载均衡需选择至少 2 个不同可用区的 IP 子网",
+  "network.lb.aliyun.nlb.network_placeholder": "请选择至少 2 个跨可用区的 IP 子网"
 }

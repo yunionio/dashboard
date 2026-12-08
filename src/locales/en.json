@@ -786,7 +786,7 @@
       "success": "Normal"
     },
     "lb": {
-      "enabled": "Enabled",
+      "enabled": "Running",
       "disabled": "Disabled",
       "init": "Initialize",
       "creating": "Creating",
