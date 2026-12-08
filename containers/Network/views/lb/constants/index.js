@@ -8,8 +8,17 @@ export const CHARGE_TYPE = {
   traffic: i18n.t('network.text_193'),
 }
 
+// Aliyun create-time instance types (传统型 CLB / 网络型 NLB)
+export const LB_ALIYUN_INSTANCE_TYPES = [
+  { key: 'clb', label: i18n.t('network.lb.aliyun.instance_type.clb') },
+  { key: 'Network', label: i18n.t('network.lb.aliyun.instance_type.nlb') },
+]
+
 export const LB_SPEC = {
   aliyun: [
+    ...LB_ALIYUN_INSTANCE_TYPES,
+    // legacy synced performance tiers (display only)
+    { key: '', label: i18n.t('network.lb.aliyun.instance_type.clb') },
     { key: 'slb.s1.small', label: i18n.t('network.text_260') },
     { key: 'slb.s2.small', label: i18n.t('network.text_261') },
     { key: 'slb.s2.medium', label: i18n.t('network.text_262') },

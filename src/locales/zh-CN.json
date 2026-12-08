@@ -800,7 +800,7 @@
       "success": "正常"
     },
     "lb": {
-      "enabled": "启用",
+      "enabled": "运行中",
       "disabled": "禁用",
       "init": "初始化",
       "creating": "创建中",
