@@ -68,10 +68,17 @@
         </a-form-model-item>
         <a-form-model-item
           v-if="form.llm_type === 'vllm'"
-          :label="$t('aice.llm_image.capability.omni')">
-          <a-checkbox v-model="form.omni">
-            {{ $t('aice.llm_image.capability.omni_help') }}
-          </a-checkbox>
+          :label="$t('aice.llm_image.capabilities')">
+          <div>
+            <a-checkbox v-model="form.omni">
+              {{ $t('aice.llm_image.capability.omni_help') }}
+            </a-checkbox>
+          </div>
+          <div>
+            <a-checkbox v-model="form.vllm_router">
+              {{ $t('aice.llm_image.capability.vllm_router_help') }}
+            </a-checkbox>
+          </div>
         </a-form-model-item>
       </a-form-model>
     </div>
@@ -126,6 +133,7 @@ export default {
         image_label: data.image_label || undefined,
         app_name: data.app_name || undefined,
         omni: caps.some(c => String(c).toLowerCase() === 'omni'),
+        vllm_router: caps.some(c => String(c).toLowerCase() === 'vllm-router'),
       },
       rules: {
         name: [{ required: true, validator: this.$validate('imageName') }],
@@ -231,7 +239,10 @@ export default {
         data.app_name = this.form.app_name
       }
       if (this.form.llm_type === 'vllm') {
-        data.capabilities = this.form.omni ? ['omni'] : []
+        const capabilities = []
+        if (this.form.omni) capabilities.push('omni')
+        if (this.form.vllm_router) capabilities.push('vllm-router')
+        data.capabilities = capabilities
       }
       if (this.form.image_source === 'container_image') {
         data.container_image_id = this.form.container_image_id
