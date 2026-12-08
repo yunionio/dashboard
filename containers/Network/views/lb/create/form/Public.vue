@@ -16,11 +16,10 @@
       @cloudregionFetchSuccess="cloudregionFetchSuccess"
       @zoneFetchSuccess="zoneFetchSuccess"
       class="mb-0" />
-    <a-form-item :label="$t('network.text_268')" v-if="isAliyun">
-      <base-select
-        v-decorator="decorators.loadbalancer_spec"
-        :options="specOpts"
-        :select-props="{ placeholder: $t('network.text_269') }" />
+    <a-form-item :label="$t('compute.text_266')" v-if="isAliyun">
+      <a-radio-group v-decorator="decorators.loadbalancer_spec">
+        <a-radio-button v-for="item in aliyunInstanceOpts" :value="item.key" :key="item.key">{{ item.label }}</a-radio-button>
+      </a-radio-group>
     </a-form-item>
     <a-form-item :label="$t('compute.text_266')" v-if="isAws">
       <a-radio-group v-decorator="decorators.instance_type">
@@ -33,7 +32,7 @@
         <a-radio-button value="intranet">{{$t('network.text_271')}}</a-radio-button>
       </a-radio-group>
     </a-form-item>
-    <a-form-item :label="$t('network.text_272')" v-if="(isAliyun || isQcloud) && form.fd.address_type === 'internet' ">
+    <a-form-item :label="$t('network.text_272')" v-if="showChargeType">
       <charge-type-radio :decorators="decorators" />
     </a-form-item>
     <a-form-item :label="$t('network.text_273')">
@@ -74,7 +73,8 @@
             filterable
             :item.sync="networkObj"
             :params="networkParams"
-            :select-props="{ placeholder: $t('network.text_275') }" />
+            :select-props="networkSelectProps" />
+          <div v-if="isAliyunNlb" class="text-color-help mt-1">{{ $t('network.lb.aliyun.nlb.network_tip') }}</div>
         </a-col>
       </a-row>
     </a-form-item>
@@ -97,7 +97,7 @@
 
 <script>
 import * as R from 'ramda'
-import { LB_SPEC } from '@Network/views/lb/constants'
+import { LB_SPEC, LB_ALIYUN_INSTANCE_TYPES } from '@Network/views/lb/constants'
 import ChargeTypeRadio from '@/sections/ChargeTypeRadio'
 import AreaSelects from '@/sections/AreaSelects'
 import lbCreate from './mixin.js'
@@ -110,11 +110,27 @@ export default {
   mixins: [lbCreate],
   data () {
     return {
-      specOpts: LB_SPEC.aliyun,
+      aliyunInstanceOpts: LB_ALIYUN_INSTANCE_TYPES,
       instanceOpts: LB_SPEC.aws,
     }
   },
   computed: {
+    isAliyunNlb () {
+      return this.isAliyun && String(this.form.fd.loadbalancer_spec || '').toLowerCase() === 'network'
+    },
+    showChargeType () {
+      if (this.isAliyunNlb) return false
+      return (this.isAliyun || this.isQcloud) && this.form.fd.address_type === 'internet'
+    },
+    networkSelectProps () {
+      if (this.isAliyunNlb) {
+        return {
+          mode: 'multiple',
+          placeholder: this.$t('network.lb.aliyun.nlb.network_placeholder'),
+        }
+      }
+      return { placeholder: this.$t('network.text_275') }
+    },
     eipParams () {
       let params = {}
       if (this.form.fd.cloudregion && !R.isEmpty(this.scopeParams)) {
@@ -163,7 +179,16 @@ export default {
     async submit () {
       try {
         const values = await this.form.fc.validateFields()
-        if (!this.validateIp()) throw Error(this.$t('network.text_276'))
+        if (this.isAliyunNlb) {
+          const nets = Array.isArray(values.network) ? values.network : [values.network].filter(Boolean)
+          if (nets.length < 2) {
+            this.$message.warning(this.$t('network.lb.aliyun.nlb.network_tip'))
+            throw Error(this.$t('network.lb.aliyun.nlb.network_tip'))
+          }
+          values.network = nets.join(',')
+        } else if (!this.validateIp()) {
+          throw Error(this.$t('network.text_276'))
+        }
         if (!R.isEmpty(this.vpcObj)) {
           values.manager = this.vpcObj.manager
         }
@@ -178,6 +203,11 @@ export default {
         if (this.isAws) {
           values.loadbalancer_spec = values.instance_type
           delete values.instance_type
+        }
+        if (this.isAliyun) {
+          if (String(values.loadbalancer_spec || '').toLowerCase() === 'clb') {
+            values.loadbalancer_spec = ''
+          }
         }
         return values
       } catch (error) {
