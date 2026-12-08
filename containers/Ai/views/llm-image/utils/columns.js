@@ -90,13 +90,18 @@ export const getCapabilitiesTableColumn = () => {
       default: ({ row }, h) => {
         const caps = Array.isArray(row.capabilities) ? row.capabilities : []
         if (!caps.length) return '-'
-        return caps.map((cap, idx) => h('a-tag', {
-          key: idx,
-          class: 'mr-1',
-          props: { color: String(cap).toLowerCase() === 'omni' ? 'purple' : undefined },
-        }, String(cap).toLowerCase() === 'omni'
-          ? i18n.t('aice.llm_image.capability.omni')
-          : cap))
+        return caps.map((cap, idx) => {
+          const key = String(cap).toLowerCase()
+          const known = {
+            omni: { color: 'purple', label: i18n.t('aice.llm_image.capability.omni') },
+            'vllm-router': { color: 'blue', label: i18n.t('aice.llm_image.capability.vllm_router') },
+          }[key]
+          return h('a-tag', {
+            key: idx,
+            class: 'mr-1',
+            props: { color: known ? known.color : undefined },
+          }, known ? known.label : cap)
+        })
       },
     },
   }

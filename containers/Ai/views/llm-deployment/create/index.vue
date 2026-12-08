@@ -53,61 +53,92 @@
             :isDialog="true" />
         </a-form-item>
 
-        <a-form-item :label="$t('aice.llm_deployment.distributed_inference')" :extra="distributedSwitchHint">
-          <a-switch
-            v-decorator="decorators.distributed_inference"
-            :disabled="distributedSwitchDisabled"
-            @change="handleDistributedChange" />
+        <a-form-item :label="$t('aice.llm_deployment.pd.placement')">
+          <a-radio-group v-decorator="decorators.placement_mode">
+            <a-radio-button value="auto">{{ $t('aice.llm_deployment.pd.placement.auto') }}</a-radio-button>
+            <a-radio-button value="manual">{{ $t('aice.llm_deployment.pd.placement.manual') }}</a-radio-button>
+          </a-radio-group>
         </a-form-item>
-
-        <a-form-item v-if="distributedOn" :label="$t('aice.llm_deployment.parallel_mode')" :extra="parallelModeHint">
-          <a-select v-decorator="decorators.parallel_mode" @change="handleParallelModeChange">
-            <a-select-option
-              v-for="opt in parallelModeOptions"
-              :key="opt.value"
-              :value="opt.value"
-              :disabled="opt.disabled"
-              :title="opt.disabled ? opt.disabledReason : opt.hint">
-              {{ opt.label }}
-              <span v-if="opt.disabled" class="text-color-help">({{ opt.disabledReason }})</span>
-            </a-select-option>
-          </a-select>
-        </a-form-item>
-
-        <a-form-item v-if="distributedOn" :label="$t('aice.llm_deployment.placement_strategy')">
+        <a-form-item v-if="!manualPlacement" :label="$t('aice.llm_deployment.placement_strategy')">
           <a-select v-decorator="decorators.placement_strategy">
             <a-select-option value="spread">{{ $t('aice.llm_deployment.placement_strategy.spread') }}</a-select-option>
             <a-select-option value="binpack">{{ $t('aice.llm_deployment.placement_strategy.binpack') }}</a-select-option>
           </a-select>
         </a-form-item>
 
-        <a-form-item v-if="distributedOn" :label="$t('aice.llm_deployment.nnodes')" :extra="$t('aice.llm_deployment.nnodes_hint')">
-          <a-input-number
-            v-decorator="decorators.nnodes"
-            :min="2"
-            :precision="0"
-            :placeholder="$t('aice.llm_deployment.nnodes_auto')" />
-        </a-form-item>
-
-        <a-form-item v-if="pipelineParallelVisible" :label="$t('aice.llm_deployment.pipeline_parallel_size')" :extra="$t('aice.llm_deployment.pipeline_parallel_size_hint')">
-          <a-input-number
-            v-decorator="decorators.pipeline_parallel_size"
-            :min="1"
-            :precision="0"
-            :placeholder="$t('aice.llm_deployment.pipeline_parallel_size_auto')" />
-        </a-form-item>
-
-        <a-form-item v-if="distributedOn" class="mb-0">
-          <topology-preview-card
-            :sku-manager="skuManager"
-            :sku-id="form.fd.llm_sku_id"
-            :sku-detail="selectedSkuDetail"
-            :distributed-inference="distributedOn"
-            :parallel-mode="form.fd.parallel_mode"
-            :nnodes="form.fd.nnodes"
-            :pipeline-parallel-size="form.fd.pipeline_parallel_size"
-            :placement-strategy="form.fd.placement_strategy"
-            :prefer-hosts="form.fd.prefer_hosts" />
+        <a-form-item :label="$t('aice.llm_deployment.mode')" class="mb-0">
+          <a-tabs :activeKey="deployMode" type="card" @change="handleDeployModeChange">
+            <a-tab-pane key="standard" :tab="$t('aice.llm_deployment.mode.standard')">
+              <div class="text-color-help mt-2">{{ $t('aice.llm_deployment.mode.standard_hint') }}</div>
+              <manual-placement-fields
+                v-if="manualPlacement"
+                class="mt-3"
+                v-model="manualUnits" />
+            </a-tab-pane>
+            <a-tab-pane
+              key="distributed"
+              :tab="$t('aice.llm_deployment.distributed_inference')"
+              :disabled="distributedTabDisabled"
+              forceRender>
+              <div class="text-color-help mt-2 mb-3">{{ deployModeHint }}</div>
+              <a-form-item :label="$t('aice.llm_deployment.parallel_mode')" :extra="parallelModeHint">
+                <a-select v-decorator="decorators.parallel_mode" @change="handleParallelModeChange">
+                  <a-select-option
+                    v-for="opt in parallelModeOptions"
+                    :key="opt.value"
+                    :value="opt.value"
+                    :disabled="opt.disabled"
+                    :title="opt.disabled ? opt.disabledReason : opt.hint">
+                    {{ opt.label }}
+                    <span v-if="opt.disabled" class="text-color-help">({{ opt.disabledReason }})</span>
+                  </a-select-option>
+                </a-select>
+              </a-form-item>
+              <a-form-item :label="$t('aice.llm_deployment.nnodes')" :extra="$t('aice.llm_deployment.nnodes_hint')">
+                <a-input-number
+                  v-decorator="decorators.nnodes"
+                  :min="2"
+                  :precision="0"
+                  :placeholder="$t('aice.llm_deployment.nnodes_auto')" />
+              </a-form-item>
+              <a-form-item v-if="pipelineParallelVisible" :label="$t('aice.llm_deployment.pipeline_parallel_size')" :extra="$t('aice.llm_deployment.pipeline_parallel_size_hint')">
+                <a-input-number
+                  v-decorator="decorators.pipeline_parallel_size"
+                  :min="1"
+                  :precision="0"
+                  :placeholder="$t('aice.llm_deployment.pipeline_parallel_size_auto')" />
+              </a-form-item>
+              <manual-placement-fields
+                v-if="manualPlacement && deployMode === 'distributed'"
+                v-model="manualUnits"
+                :distributed="true"
+                :nnodes="Number(form.fd.nnodes) || 0" />
+              <a-form-item class="mb-0">
+                <topology-preview-card
+                  :sku-manager="skuManager"
+                  :sku-id="form.fd.llm_sku_id"
+                  :sku-detail="selectedSkuDetail"
+                  :distributed-inference="true"
+                  :parallel-mode="form.fd.parallel_mode"
+                  :nnodes="form.fd.nnodes"
+                  :pipeline-parallel-size="form.fd.pipeline_parallel_size"
+                  :placement-strategy="form.fd.placement_strategy"
+                  :prefer-hosts="form.fd.prefer_hosts" />
+              </a-form-item>
+            </a-tab-pane>
+            <a-tab-pane
+              key="pd"
+              :tab="$t('aice.llm_deployment.pd')"
+              :disabled="pdTabDisabled"
+              forceRender>
+              <pd-disaggregation-section
+                class="mt-2"
+                v-model="pdForm"
+                :llm-type="selectedSkuDetail && selectedSkuDetail.llm_type"
+                :show-switch="false"
+                :manual="manualPlacement" />
+            </a-tab-pane>
+          </a-tabs>
         </a-form-item>
       </a-form>
     </page-body>
@@ -136,11 +167,14 @@ import { Manager } from '@/utils/manager'
 import { uuid } from '@/utils/utils'
 import validateForm from '@/utils/validate'
 import TopologyPreviewCard from '../components/TopologyPreviewCard'
+import PdDisaggregationSection from '../components/PdDisaggregationSection'
+import ManualPlacementFields from '../components/ManualPlacementFields'
+import { createDefaultPdForm, buildPdConfigPayload, buildManualUnitsPayload, blankManualUnit, isPdSupportedBackend } from '../utils/pdConfig'
 import { getParallelModeOptions, PARALLEL_MODES } from '../utils/topology'
 
 export default {
   name: 'LlmDeploymentCreate',
-  components: { LlmSkuSelect, ServerNetwork, NameRepeated, SideErrors, TopologyPreviewCard },
+  components: { LlmSkuSelect, ServerNetwork, NameRepeated, SideErrors, TopologyPreviewCard, PdDisaggregationSection, ManualPlacementFields },
   provide () {
     return {
       form: this.form,
@@ -150,6 +184,10 @@ export default {
     return {
       loading: false,
       selectedSkuDetail: null,
+      // standard | distributed | pd — exclusive mode via tabs
+      deployMode: 'standard',
+      pdForm: createDefaultPdForm(),
+      manualUnits: [blankManualUnit()],
       errors: {},
       form: {
         fc: this.$form.createForm(this, {
@@ -205,12 +243,11 @@ export default {
             ],
           },
         ],
-        distributed_inference: ['distributed_inference', {
-          valuePropName: 'checked',
-          initialValue: false,
-        }],
         parallel_mode: ['parallel_mode', {
           initialValue: PARALLEL_MODES.PP,
+        }],
+        placement_mode: ['placement_mode', {
+          initialValue: 'auto',
         }],
         placement_strategy: ['placement_strategy', {
           initialValue: 'spread',
@@ -260,20 +297,42 @@ export default {
       return this.selectedSkuDetail?.source === 'local_path'
     },
     distributedOn () {
-      return !!this.form.fd.distributed_inference
+      return this.deployMode === 'distributed'
+    },
+    manualPlacement () {
+      return this.form.fd.placement_mode === 'manual'
+    },
+    pdEnabled () {
+      return this.deployMode === 'pd' && isPdSupportedBackend(this.selectedSkuDetail?.llm_type)
     },
     distributedSupported () {
       const llmType = this.selectedSkuDetail?.llm_type
       return llmType === 'vllm' || llmType === 'sglang'
     },
-    distributedSwitchDisabled () {
+    pdSupported () {
+      return isPdSupportedBackend(this.selectedSkuDetail?.llm_type)
+    },
+    // Disable advanced tabs only after a SKU is chosen and known unsupported.
+    distributedTabDisabled () {
       return !!this.selectedSkuDetail && !this.distributedSupported
     },
-    distributedSwitchHint () {
-      if (this.distributedSwitchDisabled) {
-        return this.$t('aice.llm_deployment.distributed_inference_unsupported')
+    pdTabDisabled () {
+      return !!this.selectedSkuDetail && !this.pdSupported
+    },
+    deployModeHint () {
+      if (this.deployMode === 'distributed') {
+        if (this.distributedTabDisabled) {
+          return this.$t('aice.llm_deployment.distributed_inference_unsupported')
+        }
+        return this.$t('aice.llm_deployment.distributed_inference_hint')
       }
-      return this.$t('aice.llm_deployment.distributed_inference_hint')
+      if (this.deployMode === 'pd') {
+        if (this.pdTabDisabled) {
+          return this.$t('aice.llm_deployment.pd_unsupported')
+        }
+        return this.$t('aice.llm_deployment.pd_hint')
+      }
+      return this.$t('aice.llm_deployment.mode.standard_hint')
     },
     parallelModeOptions () {
       return getParallelModeOptions(this.selectedSkuDetail?.llm_type)
@@ -343,14 +402,14 @@ export default {
       try {
         const { data } = await this.skuManager.get({ id: skuId })
         this.selectedSkuDetail = data
-        if (data?.llm_type !== 'vllm' && data?.llm_type !== 'sglang') {
-          // Reset a stale distributed flag and pipeline pin: the backend
-          // rejects them for other types.
-          this.form.fc.setFieldsValue({ distributed_inference: false, parallel_mode: PARALLEL_MODES.PP, nnodes: null, pipeline_parallel_size: null })
-          this.$set(this.form.fd, 'distributed_inference', false)
-          this.$set(this.form.fd, 'parallel_mode', PARALLEL_MODES.PP)
-          this.$set(this.form.fd, 'nnodes', null)
-          this.$set(this.form.fd, 'pipeline_parallel_size', null)
+        const llmType = data?.llm_type
+        const distOk = llmType === 'vllm' || llmType === 'sglang'
+        const pdOk = isPdSupportedBackend(llmType)
+        // Fall back to standard when the current tab is unsupported for this SKU.
+        if ((this.deployMode === 'distributed' && !distOk) || (this.deployMode === 'pd' && !pdOk)) {
+          this.applyDeployMode('standard')
+        } else if (this.deployMode === 'pd' && pdOk) {
+          this.pdForm = { ...createDefaultPdForm(), ...this.pdForm, enabled: true }
         }
         if (data?.source === 'local_path') {
           const hosts = normalizePreferHosts(data.prefer_hosts)
@@ -369,15 +428,35 @@ export default {
       this.errors = {}
       this.loadSkuDetail(skuId)
     },
-    // Distributed fields only apply while the switch is on; clear them when it
-    // is turned off so stale values are never submitted.
-    handleDistributedChange (checked) {
-      if (!checked) {
-        this.form.fc.setFieldsValue({ nnodes: null, parallel_mode: PARALLEL_MODES.PP, pipeline_parallel_size: null })
-        this.$set(this.form.fd, 'nnodes', null)
-        this.$set(this.form.fd, 'parallel_mode', PARALLEL_MODES.PP)
-        this.$set(this.form.fd, 'pipeline_parallel_size', null)
+    handleDeployModeChange (mode) {
+      if (mode === 'distributed' && this.distributedTabDisabled) return
+      if (mode === 'pd' && this.pdTabDisabled) return
+      this.applyDeployMode(mode)
+    },
+    applyDeployMode (mode) {
+      this.deployMode = mode
+      if (mode === 'distributed') {
+        this.pdForm = createDefaultPdForm()
+        return
       }
+      if (mode === 'pd') {
+        this.clearDistributedFields()
+        this.pdForm = { ...createDefaultPdForm(), ...this.pdForm, enabled: true }
+        return
+      }
+      // standard
+      this.clearDistributedFields()
+      this.pdForm = createDefaultPdForm()
+    },
+    clearDistributedFields () {
+      this.form.fc.setFieldsValue({
+        nnodes: null,
+        parallel_mode: PARALLEL_MODES.PP,
+        pipeline_parallel_size: null,
+      })
+      this.$set(this.form.fd, 'nnodes', null)
+      this.$set(this.form.fd, 'parallel_mode', PARALLEL_MODES.PP)
+      this.$set(this.form.fd, 'pipeline_parallel_size', null)
     },
     // Pipeline parallelism is only configurable in PP mode; drop a stale pin
     // when the user switches to DP so it is never submitted.
@@ -421,15 +500,30 @@ export default {
       return [{ exit: false }]
     },
     buildPayload (values) {
-      const distributedInference = this.distributedSupported && !!values.distributed_inference
+      const manual = values.placement_mode === 'manual'
+      const pdConfig = this.pdEnabled
+        ? buildPdConfigPayload({ ...this.pdForm, enabled: true, manual })
+        : undefined
+      const distributedInference = this.distributedOn && this.distributedSupported
       const payload = {
         name: values.name,
         llm_sku_id: values.llm_sku_id,
+        // PD keeps deployment-level replicas at 1; role counts live in pd_config.
         replicas: 1,
+        placement_mode: manual ? 'manual' : 'auto',
         placement_strategy: values.placement_strategy || 'spread',
         access_policy: 'authed',
         distributed_inference: distributedInference,
         nets: this.genNetworks(values),
+      }
+      if (manual && !this.pdEnabled) {
+        payload.manual_units = buildManualUnitsPayload(this.manualUnits, {
+          distributed: distributedInference,
+          nnodes: values.nnodes,
+        })
+      }
+      if (pdConfig) {
+        payload.pd_config = pdConfig
       }
       if (distributedInference && values.nnodes != null && Number(values.nnodes) > 0) {
         payload.nnodes = Number(values.nnodes)
@@ -439,7 +533,7 @@ export default {
       if (distributedInference && parallelMode === PARALLEL_MODES.PP && values.pipeline_parallel_size != null && Number(values.pipeline_parallel_size) > 0) {
         payload.pipeline_parallel_size = Number(values.pipeline_parallel_size)
       }
-      if (distributedInference && this.distributedSupported) {
+      if (distributedInference) {
         payload.parallel_mode = parallelMode
       }
       if (this.showPreferHosts) {
@@ -459,17 +553,19 @@ export default {
         this.loading = true
         this.errors = {}
         const payload = this.buildPayload(values)
-        const { data: check } = await checkSkuSchedulable(this.skuManager, values.llm_sku_id, {
-          distributed_inference: !!payload.distributed_inference,
-          parallel_mode: payload.parallel_mode || 'pp',
-          prefer_hosts: payload.prefer_hosts || [],
-          placement_strategy: payload.placement_strategy,
-          nnodes: payload.nnodes || 0,
-          pipeline_parallel_size: payload.pipeline_parallel_size || 0,
-        })
-        if (!check.schedulable) {
-          this.errors = getSchedulableCheckErrors(check)
-          return
+        if (payload.placement_mode !== 'manual') {
+          const { data: check } = await checkSkuSchedulable(this.skuManager, values.llm_sku_id, {
+            distributed_inference: !!payload.distributed_inference,
+            parallel_mode: payload.parallel_mode || 'pp',
+            prefer_hosts: payload.prefer_hosts || [],
+            placement_strategy: payload.placement_strategy,
+            nnodes: payload.nnodes || 0,
+            pipeline_parallel_size: payload.pipeline_parallel_size || 0,
+          })
+          if (!check.schedulable) {
+            this.errors = getSchedulableCheckErrors(check)
+            return
+          }
         }
         await this.manager.create({ data: payload })
         this.$message.success(this.$t('common.success'))
