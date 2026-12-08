@@ -9,7 +9,7 @@
       <a-input :disabled="isUpdate" type="number" v-decorator="decorators.listener_port" :placeholder="$t('network.text_419')" />
     </a-form-item>
     <a-form-item :label="$t('network.text_420')" class="mb-0">
-      <listener-types :decorators="decorators" :disabled="isUpdate" />
+      <listener-types :decorators="decorators" :disabled="isUpdate" :listener-type-opts="listenerTypeOpts" />
     </a-form-item>
     <a-form-item :label="$t('network.text_143')" v-if="form.fd.listener_type === 'https'">
       <base-select
@@ -55,11 +55,31 @@ export default {
   name: 'LBListenerCreateProtocol',
   mixins: [mixin],
   computed: {
+    isAliyunNlb () {
+      return String(this.lbDetail.loadbalancer_spec || '').toLowerCase() === 'network'
+    },
+    listenerTypeOpts () {
+      if (this.isAliyunNlb) {
+        return [
+          { label: 'TCP', key: 'tcp' },
+          { label: 'UDP', key: 'udp' },
+        ]
+      }
+      return [
+        { label: 'TCP', key: 'tcp' },
+        { label: 'UDP', key: 'udp' },
+        { label: 'HTTP', key: 'http' },
+        { label: 'HTTPS', key: 'https' },
+      ]
+    },
     schedulerTypeOpts () {
       const type = this.lbDetail.brand.toLowerCase()
       if (type) {
         const opts = schedulerProviderMaps[type.toLowerCase()]
         const { listener_type } = this.form.fd
+        if (this.isAliyunNlb) {
+          return opts.filter(val => ['rr', 'wrr', 'wlc'].includes(val.key))
+        }
         if ((listener_type !== 'udp' && type === 'aliyun')) {
           const noUdpScheduler = ['sch', 'tch', 'qch']
           return opts.filter(val => !noUdpScheduler.includes(val.key))
