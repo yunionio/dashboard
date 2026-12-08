@@ -6,6 +6,7 @@ import { inferCategoriesFromPipelineTag, parseAiModelCategories } from '@Ai/cons
 import { getDefaultPortMappingsForType, getDefaultSkuSpecForType } from '@Ai/views/llm-sku/constants/llmTypeConfig'
 import { normalizeCatalogBackendParameters } from '@Ai/utils/backendParameters'
 import { createEmptyDeviceRow, expandRowsToDevices } from '@Ai/utils/deviceFormUtils'
+import { buildPdConfigPayload, buildManualUnitsPayload, blankManualUnit, createDefaultPdForm, isPdSupportedBackend } from '@Ai/views/llm-deployment/utils/pdConfig'
 
 export const CATALOG_IMPORT_STORAGE_KEY = 'llm_catalog_import_context'
 
@@ -17,9 +18,13 @@ export function createDefaultDeployForm () {
     network: '',
     deviceRows: [createEmptyDeviceRow()],
     replicas: 1,
+    placement_mode: 'auto',
+    placement_strategy: 'spread',
+    manual_units: [blankManualUnit()],
     cpu: 4,
     memory: 8192,
     disk_size: 20480,
+    pd: createDefaultPdForm(),
   }
 }
 
@@ -77,13 +82,23 @@ export function buildCatalogDeploymentPayload (deployForm, spec, llmType, pciMod
     }))
   }
 
+  const manual = deployForm.placement_mode === 'manual'
+  const pdOn = isPdSupportedBackend(llmType) && deployForm.pd?.enabled
   const payload = {
     name: deployForm.name,
     replicas: 1,
-    placement_strategy: 'spread',
+    placement_mode: manual ? 'manual' : 'auto',
+    placement_strategy: deployForm.placement_strategy === 'binpack' ? 'binpack' : 'spread',
     access_policy: 'authed',
     nets: [{ network: deployForm.network }],
     sku_spec: skuSpec,
+  }
+  if (manual && !pdOn) {
+    payload.manual_units = buildManualUnitsPayload(deployForm.manual_units)
+  }
+  if (pdOn) {
+    const pdConfig = buildPdConfigPayload({ ...deployForm.pd, manual })
+    if (pdConfig) payload.pd_config = pdConfig
   }
   const modelSpec = buildModelSpec(spec, llmType)
   if (modelSpec) payload.model_spec = modelSpec
