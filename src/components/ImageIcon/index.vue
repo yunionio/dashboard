@@ -161,6 +161,7 @@ export default {
             break
           case 'openruyi':
             curImg = openruyi
+            break
           case 'macos':
             curImg = macos
             break
