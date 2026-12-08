@@ -104,6 +104,9 @@ export default {
       if (caps.some(c => String(c).toLowerCase() === 'omni')) {
         parts.push(this.$t('aice.llm_image.capability.omni'))
       }
+      if (caps.some(c => String(c).toLowerCase() === 'vllm-router')) {
+        parts.push(this.$t('aice.llm_image.capability.vllm_router'))
+      }
       const desc = item.description
       if (desc && desc !== '-') {
         parts.push(desc)
