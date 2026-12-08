@@ -81,7 +81,7 @@ export default {
       },
       {
         field: 'loadbalancer_spec',
-        title: i18n.t('network.text_268'),
+        title: i18n.t('compute.text_266'),
         minWidth: 100,
         formatter: ({ row }) => {
           let { provider } = row

@@ -8,22 +8,41 @@
         <a-form-model-item :label="$t('network.text_21')" prop="name" :rules="rules.name" v-bind="formItemLayout">
           <a-input v-model="form.name" :placeholder="$t('validator.resourceName')" />
         </a-form-model-item>
+        <a-form-model-item v-if="!isCloudflare" :label="$t('network.text_249')" v-bind="formItemLayout">
+          <a-radio-group v-model="form.backend_type">
+            <a-radio-button value="guest">{{ $t('network.text_341') }}</a-radio-button>
+            <a-radio-button value="address">{{ $t('network.ip_or_domain') }}</a-radio-button>
+          </a-radio-group>
+        </a-form-model-item>
         <a-form-model-item v-if="form.backends.length" class="mb-0" :label="$t('network.text_140')" prop="backends" :rules="rules.backends" v-bind="formItemLayout">
-          <div v-for="(backend, idx) in form.backends" :key="idx" class="d-flex">
-            <a-form-model-item style="flex: 0 0 30%" :prop="`backends[${idx}].name`" :rules="rules.lname">
+          <div v-for="(backend, idx) in form.backends" :key="idx" class="d-flex align-items-center">
+            <a-form-model-item v-if="isAddressBackend" class="mb-0" style="flex: 0 0 24%" :prop="`backends[${idx}].name`" :rules="rules.lname" v-bind="inlineItemLayout">
               <a-input v-model="backend.name" :placeholder="$t('common.name')" />
             </a-form-model-item>
-            <a-form-model-item class="ml-2" style="flex: 0 0 30%" :prop="`backends[${idx}].address`" :rules="rules.address">
+            <a-form-model-item v-if="isAddressBackend" class="mb-0 ml-2" style="flex: 0 0 28%" :prop="`backends[${idx}].address`" :rules="rules.address" v-bind="inlineItemLayout">
               <a-input v-model="backend.address" :placeholder="$t('network.ip_or_domain')" />
             </a-form-model-item>
-            <a-form-model-item class="ml-2" style="width:100%;flex: 0 0 15%" :prop="`backends[${idx}].port`" :rules="rules.port">
+            <a-form-model-item v-else class="mb-0" style="flex: 0 0 52%" :prop="`backends[${idx}].id`" :rules="rules.guest" v-bind="inlineItemLayout">
+              <base-select
+                class="w-100"
+                v-model="backend.id"
+                resource="servers"
+                need-params
+                filterable
+                remote
+                :remote-fn="q => ({ search: q })"
+                :params="serverParams"
+                :mapper="serverlistMapper"
+                :select-props="{ placeholder: $t('network.text_334', [$t('dictionary.server')]) }" />
+            </a-form-model-item>
+            <a-form-model-item class="mb-0 ml-2" style="flex: 0 0 15%" :prop="`backends[${idx}].port`" :rules="rules.port" v-bind="inlineItemLayout">
               <a-input v-model="backend.port" :placeholder="$t('network.text_165')" />
             </a-form-model-item>
-            <a-form-model-item class="ml-2" style="width:100%;flex: 0 0 15%" :prop="`backends[${idx}].weight`" :rules="rules.weight">
+            <a-form-model-item class="mb-0 ml-2" style="flex: 0 0 15%" :prop="`backends[${idx}].weight`" :rules="rules.weight" v-bind="inlineItemLayout">
               <a-input-number style="width:100%" v-model="backend.weight" :min="1" :max="100" :placeholder="$t('network.text_166')" />
             </a-form-model-item>
-            <a-form-model-item class="ml-2">
-              <a-button @click="handleRemove(idx)" shape="circle" icon="minus" size="small" class="mt-2 ml-2" :disabled="form.backends.length === 1 && isCloudflare" />
+            <a-form-model-item class="mb-0 ml-2" v-bind="inlineItemLayout">
+              <a-button @click="handleRemove(idx)" shape="circle" icon="minus" size="small" :disabled="form.backends.length === 1 && isCloudflare" />
             </a-form-model-item>
           </div>
         </a-form-model-item>
@@ -55,12 +74,14 @@ export default {
       loading: false,
       form: {
         name: undefined,
+        backend_type: this.params.lbData?.provider === 'Cloudflare' ? 'address' : 'guest',
         backends: [
           {
+            id: undefined,
             name: undefined,
             address: undefined,
             port: undefined,
-            weight: 1,
+            weight: undefined,
           },
         ],
         enable_health_check: false,
@@ -78,14 +99,20 @@ export default {
         ],
         address: [
           {
-            required: true,
             validator: (rule, value, callback) => {
-              if (!value) {
-                callback(new Error(this.$t('common.tips.input', [this.$t('network.ip_or_domain')])))
+              if (this.form.backend_type !== 'address') return callback()
+              if (!value || !regexp.isIPOrDomain(value)) {
+                return callback(new Error(this.$t('common.tips.input', [this.$t('network.ip_or_domain')])))
               }
-              if (!regexp.isIPOrDomain(value)) {
-                callback(new Error(this.$t('common.tips.input', [this.$t('network.ip_or_domain')])))
-              }
+              callback()
+            },
+          },
+        ],
+        guest: [
+          {
+            validator: (rule, value, callback) => {
+              if (this.form.backend_type !== 'guest') return callback()
+              if (!value) return callback(new Error(this.$t('network.text_344')))
               callback()
             },
           },
@@ -108,11 +135,30 @@ export default {
           span: 3,
         },
       },
+      // Nested inline fields must not inherit labelCol, or each control leaves a gap.
+      inlineItemLayout: {
+        labelCol: { span: 0 },
+        wrapperCol: { span: 24 },
+      },
     }
   },
   computed: {
     isCloudflare () {
       return this.params.lbData?.provider === 'Cloudflare'
+    },
+    isAddressBackend () {
+      return this.form.backend_type === 'address'
+    },
+    serverParams () {
+      const lb = this.params.lbData || {}
+      const params = {
+        'filter.0': 'status.equals(running,ready)',
+        scope: this.$store.getters.scope,
+      }
+      if (lb.cloudregion_id) params.region = lb.cloudregion_id
+      if (lb.tenant_id) params.project = lb.tenant_id
+      if (lb.vpc_id) params.vpc = lb.vpc_id
+      return params
     },
     healthCheckParams () {
       return {
@@ -123,12 +169,21 @@ export default {
     },
   },
   methods: {
+    serverlistMapper (list) {
+      return list.filter(v => {
+        if (v.nics) {
+          return v.nics.some(n => n.is_exit === false)
+        }
+        return true
+      })
+    },
     addRule () {
       this.form.backends.push({
+        id: undefined,
         name: undefined,
         address: undefined,
         port: undefined,
-        weight: 1,
+        weight: undefined,
       })
     },
     handleRemove (idx) {
@@ -140,13 +195,24 @@ export default {
         loadbalancer: this.params.loadbalancer,
       }
       if (this.form.backends.length) {
-        data.backends = this.form.backends.map(backend => ({
-          name: backend.name,
-          address: backend.address,
-          port: backend.port,
-          weight: backend.weight,
-          backend_type: 'address',
-        }))
+        data.backends = this.form.backends.map(backend => {
+          const port = Number(backend.port)
+          if (this.form.backend_type === 'guest') {
+            return {
+              id: backend.id,
+              port,
+              weight: backend.weight,
+              backend_type: 'guest',
+            }
+          }
+          return {
+            name: backend.name,
+            address: backend.address,
+            port,
+            weight: backend.weight,
+            backend_type: 'address',
+          }
+        })
       }
       if (this.form.enable_health_check && this.form.health_check) {
         data.loadbalancer_health_check_id = this.form.health_check
