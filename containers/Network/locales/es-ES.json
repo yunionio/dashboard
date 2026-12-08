@@ -1606,5 +1606,10 @@
   "network.cdn.certificate_verification_txt": "TXT de verificación del certificado",
   "network.cdn.hostname_verification_txt": "TXT de verificación del nombre de host",
   "network.eip.drop_speed_rx": "Velocidad de descarte por limitación de salida",
-  "network.monitor.not_support": "Este proveedor de nube no admite la monitorización"
+  "network.monitor.not_support": "Este proveedor de nube no admite la monitorización",
+  "network.lb.aliyun.instance_type.clb": "Clásico (CLB)",
+  "network.lb.aliyun.instance_type.nlb": "Red (NLB)",
+  "network.lb.aliyun.instance_type.placeholder": "Seleccione un tipo de instancia",
+  "network.lb.aliyun.nlb.network_tip": "NLB requiere al menos 2 subredes IP en zonas diferentes",
+  "network.lb.aliyun.nlb.network_placeholder": "Seleccione al menos 2 subredes IP entre zonas"
 }
