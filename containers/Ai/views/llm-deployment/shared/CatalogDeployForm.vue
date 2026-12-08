@@ -52,6 +52,32 @@
     <a-form-model-item :label="$t('aice.llm_deployment.create.disk_size')">
       <a-input-number v-model="deployForm.disk_size" :min="1024" :step="1024" /> MB
     </a-form-model-item>
+
+    <a-form-model-item :label="$t('aice.llm_deployment.pd.placement')">
+      <a-radio-group v-model="deployForm.placement_mode">
+        <a-radio-button value="auto">{{ $t('aice.llm_deployment.pd.placement.auto') }}</a-radio-button>
+        <a-radio-button value="manual">{{ $t('aice.llm_deployment.pd.placement.manual') }}</a-radio-button>
+      </a-radio-group>
+    </a-form-model-item>
+    <a-form-model-item
+      v-if="deployForm.placement_mode !== 'manual'"
+      :label="$t('aice.llm_deployment.placement_strategy')">
+      <a-select v-model="deployForm.placement_strategy">
+        <a-select-option value="spread">{{ $t('aice.llm_deployment.placement_strategy.spread') }}</a-select-option>
+        <a-select-option value="binpack">{{ $t('aice.llm_deployment.placement_strategy.binpack') }}</a-select-option>
+      </a-select>
+    </a-form-model-item>
+    <manual-placement-fields
+      v-if="deployForm.placement_mode === 'manual' && !(deployForm.pd && deployForm.pd.enabled)"
+      :value="deployForm.manual_units"
+      @input="onManualUnits" />
+
+    <pd-disaggregation-section
+      v-if="showPdSection"
+      :value="deployForm.pd"
+      :llm-type="llmType"
+      :manual="deployForm.placement_mode === 'manual'"
+      @input="onPdChange" />
   </a-form-model>
 </template>
 
@@ -62,6 +88,9 @@ import NameRepeated from '@/sections/NameRepeated'
 import { getParamsForType } from '@Ai/views/llm-sku/constants/llmTypeConfig'
 import { isValidDeviceRows, deviceRowNeedsVendor, isMultiCardMthreadsHamiRow, isOffBucketMthreadsHamiMemory } from '@Ai/utils/deviceFormUtils'
 import { categoriesNeedOmniImage, llmImageHasOmniCapability } from '@Ai/constants/aiModelCategory'
+import { createDefaultPdForm, isPdSupportedBackend } from '../utils/pdConfig'
+import PdDisaggregationSection from '../components/PdDisaggregationSection'
+import ManualPlacementFields from '../components/ManualPlacementFields'
 
 export default {
   name: 'CatalogDeployForm',
@@ -69,6 +98,8 @@ export default {
     LlmImageSelect,
     LlmGpuDevicesEditor,
     NameRepeated,
+    PdDisaggregationSection,
+    ManualPlacementFields,
   },
   props: {
     deployForm: {
@@ -90,6 +121,10 @@ export default {
     }
   },
   computed: {
+    showPdSection () {
+      // Always show for vLLM (enabled switch); hide entirely for other backends.
+      return isPdSupportedBackend(this.llmType)
+    },
     needsOmniImage () {
       return this.llmType === 'vllm' && categoriesNeedOmniImage(this.categories)
     },
@@ -159,14 +194,25 @@ export default {
         this.$nextTick(() => this.ensureOmniImageSelected())
       },
     },
-    llmType () {
+    llmType (type) {
       this.$nextTick(() => this.ensureOmniImageSelected())
+      if (!isPdSupportedBackend(type) && this.deployForm?.pd?.enabled) {
+        this.$set(this.deployForm, 'pd', createDefaultPdForm())
+      } else if (!this.deployForm.pd) {
+        this.$set(this.deployForm, 'pd', createDefaultPdForm())
+      }
     },
     'deployForm.llm_image_id' (id) {
       this.refreshSelectedImageOmni(id)
     },
   },
   methods: {
+    onPdChange (pd) {
+      this.$set(this.deployForm, 'pd', pd)
+    },
+    onManualUnits (units) {
+      this.$set(this.deployForm, 'manual_units', units)
+    },
     onLlmImageChange (id) {
       this.refreshSelectedImageOmni(id)
     },

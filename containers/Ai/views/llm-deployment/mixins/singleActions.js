@@ -1,4 +1,4 @@
-import { getRestartMeta, getScaleMeta, getStartMeta, getStopMeta, getSyncStatusMeta } from '@Ai/utils/aiproxyDeploymentActions'
+import { getRestartMeta, getPdAwareScaleMeta, getStartMeta, getStopMeta, getSyncStatusMeta } from '@Ai/utils/aiproxyDeploymentActions'
 import expectStatus from '@/constants/expectStatus'
 
 export default {
@@ -79,7 +79,7 @@ export default {
                   onManager: this.onManager,
                 })
               },
-              meta: () => getScaleMeta(obj, this),
+              meta: () => getPdAwareScaleMeta(obj, this),
             },
             {
               label: this.$t('table.action.delete'),
