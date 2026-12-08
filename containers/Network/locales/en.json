@@ -1594,5 +1594,10 @@
   "network.cdn.certificate_verification_txt": "Certificate Verification TXT",
   "network.cdn.hostname_verification_txt": "Hostname Verification TXT",
   "network.eip.drop_speed_rx": "Outbound rate-limit drop speed",
-  "network.monitor.not_support": "Monitoring is not supported for this cloud provider"
+  "network.monitor.not_support": "Monitoring is not supported for this cloud provider",
+  "network.lb.aliyun.instance_type.clb": "Classic (CLB)",
+  "network.lb.aliyun.instance_type.nlb": "Network (NLB)",
+  "network.lb.aliyun.instance_type.placeholder": "Please select an instance type",
+  "network.lb.aliyun.nlb.network_tip": "NLB requires at least 2 IP subnets in different zones",
+  "network.lb.aliyun.nlb.network_placeholder": "Select at least 2 cross-zone IP subnets"
 }
