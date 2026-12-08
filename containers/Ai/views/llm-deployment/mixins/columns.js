@@ -11,6 +11,7 @@ import {
   getLLMSkuTableColumn,
   getPlacementStrategyTableColumn,
   getTopologyBadgeTableColumn,
+  getPdTableColumn,
   // 访问策略未实现，暂不展示
   // getAccessPolicyTableColumn,
 } from '../utils/columns'
@@ -37,6 +38,7 @@ export default {
       getBackendTableColumn(),
       getDeploymentCategoriesTableColumn(),
       getReplicasTableColumn(),
+      getPdTableColumn(),
       getTopologyBadgeTableColumn({ vm: this }),
       getPlacementStrategyTableColumn(),
       // 访问策略未实现，暂不展示
