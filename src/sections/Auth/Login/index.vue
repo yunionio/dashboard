@@ -10,8 +10,8 @@
       <!-- login form -->
       <div class="flex-fill position-relative">
         <div class="login-content-wrap h-100 w-100" style="overflow-x:hidden">
-          <div class="login-mode-group d-flex">
-            <a v-if="isMobleCodeAuthEnabled && isDefaultLoginModeMobile"
+          <div v-if="showMobileLoginTab" class="login-mode-group d-flex">
+            <a v-if="isDefaultLoginModeMobile"
               class="login-mode"
               :class="{ 'active': loginMode === 'mobile' }"
               href="javascript:;"
@@ -20,7 +20,7 @@
               :class="{ 'active': loginMode === 'account' }"
               href="javascript:;"
               @click="onSwitchLoginMode('account')">{{ title }}</a>
-             <a v-if="isMobleCodeAuthEnabled && !isDefaultLoginModeMobile"
+             <a v-if="!isDefaultLoginModeMobile"
               class="login-mode"
               :class="{ 'active': loginMode === 'mobile' }"
               href="javascript:;"
@@ -42,6 +42,7 @@ import { getLoginDomain } from '@/utils/common/cookie'
 import { getI18nVal, getI18nColorVal } from '@/utils/i18n'
 import { sanitizeHtml } from '@/utils/sanitizeHtml'
 import { getLoginModeInStorage } from '@/utils/auth'
+import { hasLoginMobileRoute } from '@/utils/auth/loginMobileRoute'
 import { omitLoginUserQuery } from '@/utils/utils'
 
 export default {
@@ -54,8 +55,12 @@ export default {
   },
   data () {
     let { mode } = getLoginModeInStorage() || {}
+    const mobileRouteReady = hasLoginMobileRoute(this.$router)
+    if (mode === 'mobile' && !mobileRouteReady) {
+      mode = 'account'
+    }
     if (!mode) {
-      if (this.isDefaultLoginModeMobile && this.isMobleCodeAuthEnabled) {
+      if (this.isDefaultLoginModeMobile && this.isMobleCodeAuthEnabled && mobileRouteReady) {
         mode = 'mobile'
       } else {
         mode = 'account'
@@ -82,6 +87,9 @@ export default {
     },
     isDefaultLoginModeMobile () {
       return this.defaultLoginMode === 'mobile'
+    },
+    showMobileLoginTab () {
+      return this.isMobleCodeAuthEnabled && hasLoginMobileRoute(this.$router)
     },
     title () {
       if (this.$route.name === 'Auth') {
@@ -121,7 +129,7 @@ export default {
         // 注意：store 初始 regions 是非空对象，不能用 R.isEmpty 判断
         const hadLoadedRegions = !!(oldVal && oldVal.api_server)
         if (hadLoadedRegions) return
-        if (this.isMobleCodeAuthEnabled && this.isDefaultLoginModeMobile) {
+        if (this.showMobileLoginTab && this.isDefaultLoginModeMobile) {
           this.loginMode = 'mobile'
         } else {
           this.loginMode = 'account'
@@ -252,11 +260,14 @@ export default {
             query,
           })
         }
-      } else {
+      } else if (hasLoginMobileRoute(this.$router)) {
         this.$router.replace({
           path: '/auth/login/mobile',
           query,
         })
+      } else {
+        this.loginMode = 'account'
+        this.switchLoginMode()
       }
     },
     onSwitchLoginMode (mode) {
