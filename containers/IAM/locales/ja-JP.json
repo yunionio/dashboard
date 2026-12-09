@@ -851,11 +851,11 @@
     }
   },
   "user": {
-    "create_samluser": "パスワードなしのログオン ユーザーを作成する",
+    "create_samluser": "統一ログインユーザーを作成する",
     "create_samluser_cloudgroup_extra": "対応するクラウドユーザーグループは、権限のコレクションです",
     "sidepage": {
       "tab": {
-        "samluser": "パスワードなしのログオン ユーザー"
+        "samluser": "統一ログインユーザー"
       }
     }
   },

@@ -561,14 +561,14 @@
       "disable_set_discount": "@:dictionary.public_env 以外のアカウントは、優遇価格の設定をサポートしていません"
     },
     "create_form": {
-      "saml_user_label": "パスワード不要モード",
+      "saml_user_label": "統一ログインを有効にする",
       "saml_user_extra": "有効にすると、システムのSAML情報が自動的にクラウドに同期され、システムはSSOシングルサインオン機能を備えたクラウドログインIDプロバイダーになることができます(詳細については{link}を参照してください)。",
       "saml_user_extra_1": "有効にすると、システムのSAML情報が自動的にクラウドに同期され、システムはSSOシングルサインオン機能を備えたクラウドログインIDプロバイダーになることができます。",
       "saml_user_link": "ID プロバイダー"
     },
     "sidepage": {
       "tab": {
-        "samluser": "パスワードなしのログオン ユーザー"
+        "samluser": "統一ログインユーザー"
       }
     }
   },
@@ -647,7 +647,7 @@
   "cloudenv.text_570": "新しいキャッシュ リストを作成する",
   "cloudenv.text_571": "優遇率は実際の請求データに影響を与えず、プラットフォームの最小優遇率は、10%、つまり優遇率=元の価格*(1-10%)の後の価格など、新しいリソースを作成する際のコスト見積もりにのみ使用されます。",
   "samluser": {
-    "create_title": "パスワードなしのログオン ユーザーを作成する",
+    "create_title": "統一ログインユーザーを作成する",
     "create_cloudgroup_extra": "対応するクラウドユーザーグループは、権限のコレクションです"
   },
   "cloudenv.environment": "アカウントの種類",
@@ -681,10 +681,10 @@
   "cloudenv.create_apsara_cloud_account": "{0}#新建阿里飞天云",
   "cloudenv.text_574": "{0} ASAPI エンドポイントを取得する方法",
   "cloudenv.text_575": "公式ウェブサイトのドキュメント",
-  "cloudaccount.tooltip.already_enable_sso": "Alibaba Cloud アカウントでパスワードなしの認証が有効になっている",
-  "cloudaccount.tooltip.not_support_sso": "{0} パスワードレス認証はサポートされていません",
-  "cloudenv.text_576": "パスワード不要モード",
-  "table.title.sso_status": "パスワード不要の認証",
+  "cloudaccount.tooltip.already_enable_sso": "クラウドアカウントで統一ログインが有効になっています",
+  "cloudaccount.tooltip.not_support_sso": "{0} は統一ログインに対応していません",
+  "cloudenv.text_576": "統一ログインを有効にする",
+  "table.title.sso_status": "統一ログイン",
   "cloudenv.res_servers": "仮想マシン",
   "cloudenv.res_loadbalancer": "LB インスタンス",
   "cloudenv.res_rds": "RDS",
@@ -919,15 +919,15 @@
   "cloudenv.private_key.upload_pem_file": ".pem ファイルのみをアップロードできます",
   "cloudenv.private_pem_message": "秘密鍵をアップロードしてください",
   "cloudenv.ksyun_bucket_url": "{0}#金山クラウド請求書ストレージバレルurlを取得する方法",
-  "cloudenv.ssh_authentication": "機密解除されたログイン",
+  "cloudenv.ssh_authentication": "統一ログイン",
   "cloudenv.turn_on": "オープン",
   "cloudenv.turn_off": "閉じる",
-  "cloudenv.setup_ssh_authentication": "非機密ログインの設定",
+  "cloudenv.setup_ssh_authentication": "統一ログインを設定",
   "cloudenv.saml_provider": "アイデンティティプロバイダ",
   "cloudenv.entity_id": "エンティティID",
   "cloudenv.auth_url": "認証アドレス",
   "cloudenv.s3.sign_alg_version": "署名アルゴリズムのバージョン",
-  "cloudenv.smal_provider_tips": "クラウドアカウントが非機密ログインをオンにすると、クラウド管理の認証情報がクラウド上に同期され、非機密SSO方式でジャンプログインできるようになります。",
+  "cloudenv.smal_provider_tips": "クラウドアカウントで統一ログインを有効にすると、プラットフォームの認証情報がクラウドに同期され、Cloud SSO でクラウドコンソールにサインインできます。",
   "cloudenv.check_mon_host": "正しいMon Hostフォーマットを入力してください",
   "cloudenv.mon_host_extra": "フォーマット：IP：ポート、例：192.168.1.1：80、複数のアドレスは英語のカンマで区切られる",
   "cloudenv.enable_mfa": "MFAを有効にする",
