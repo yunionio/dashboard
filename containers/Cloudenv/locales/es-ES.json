@@ -562,14 +562,14 @@
       "disable_set_discount": "Las cuentas que no son de @:dictionary.public_env no permiten establecer porcentajes de descuento"
     },
     "create_form": {
-      "saml_user_label": "Activar inicio de sesión SSO",
+      "saml_user_label": "Activar Cloud SSO",
       "saml_user_extra": "Al activarlo, la información SAML de este sistema se sincronizará automáticamente con la nube y este sistema podrá actuar como proveedor de identidad para iniciar sesión en la nube, con inicio de sesión único (SSO). Consulta {link}",
       "saml_user_extra_1": "Al activarlo, la información SAML de este sistema se sincronizará automáticamente con la nube y este sistema podrá actuar como proveedor de identidad para iniciar sesión en la nube, con inicio de sesión único (SSO).",
       "saml_user_link": "Proveedor de identidad"
     },
     "sidepage": {
       "tab": {
-        "samluser": "Usuarios SAML"
+        "samluser": "Usuarios de Cloud SSO"
       }
     }
   },
@@ -648,7 +648,7 @@
   "cloudenv.text_570": "Crear lista de caché",
   "cloudenv.text_571": "El porcentaje de descuento no afecta a los datos de facturación reales; solo se usa el descuento más bajo de la plataforma para estimar el coste al crear recursos. P. ej., si introduces 10 %, el coste con descuento = precio original * (1-10%)",
   "samluser": {
-    "create_title": "Crear usuario SAML",
+    "create_title": "Crear usuario de Cloud SSO",
     "create_cloudgroup_extra": "Corresponde al grupo de usuarios de la nube, un conjunto de permisos"
   },
   "cloudenv.environment": "Tipo de cuenta",
@@ -683,10 +683,10 @@
   "cloudenv.create_apsara_cloud_account": "{0}#create-apsara-accounts",
   "cloudenv.text_574": "Cómo obtener el endpoint ASAPI de {0}",
   "cloudenv.text_575": "Documentación oficial",
-  "cloudaccount.tooltip.already_enable_sso": "La cuenta ya tiene activado el SSO",
-  "cloudaccount.tooltip.not_support_sso": "{0} no admite SSO",
-  "cloudenv.text_576": "Activar SSO",
-  "table.title.sso_status": "Estado de SSO",
+  "cloudaccount.tooltip.already_enable_sso": "La cuenta ya tiene activado Cloud SSO",
+  "cloudaccount.tooltip.not_support_sso": "{0} no admite Cloud SSO",
+  "cloudenv.text_576": "Activar Cloud SSO",
+  "table.title.sso_status": "Cloud SSO",
   "cloudenv.res_servers": "Máquinas virtuales",
   "cloudenv.res_loadbalancer": "Instancias de LB",
   "cloudenv.res_rds": "Instancias de RDS",
@@ -922,15 +922,15 @@
   "cloudenv.private_key.upload_pem_file": "Solo se pueden subir archivos .pem",
   "cloudenv.private_pem_message": "Sube la clave privada",
   "cloudenv.ksyun_bucket_url": "{0}#how-to-obtain-the-URL-of-Kingsoft-Cloud-billing-storage-bucket",
-  "cloudenv.ssh_authentication": "Autenticación SSH",
+  "cloudenv.ssh_authentication": "Cloud SSO",
   "cloudenv.turn_on": "Activar",
   "cloudenv.turn_off": "Desactivar",
-  "cloudenv.setup_ssh_authentication": "Configurar autenticación SSH",
+  "cloudenv.setup_ssh_authentication": "Configurar Cloud SSO",
   "cloudenv.saml_provider": "Proveedor SAML",
   "cloudenv.entity_id": "ID de entidad",
   "cloudenv.auth_url": "URL de autenticación",
   "cloudenv.s3.sign_alg_version": "Versión del algoritmo de firma",
-  "cloudenv.smal_provider_tips": "Después de activar el inicio de sesión sin contraseña en la cuenta de nube, la información de autenticación de la gestión de nube se sincronizará con la nube, de modo que se pueda redirigir el inicio de sesión mediante SSO sin contraseña.",
+  "cloudenv.smal_provider_tips": "Tras activar Cloud SSO en la cuenta de nube, la información de autenticación de la plataforma se sincroniza con la nube para iniciar sesión en la consola mediante Cloud SSO.",
   "cloudenv.check_mon_host": "Introduce un formato de Mon Host válido",
   "cloudenv.mon_host_extra": "El formato es IP: puerto, p. ej. 192.168.1.1:80; separa varias direcciones con comas",
   "cloudenv.enable_mfa": "Activar MFA",

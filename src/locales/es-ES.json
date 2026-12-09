@@ -3300,7 +3300,7 @@
     "strategydefinition": "Definición de políticas",
     "scopedpolicybindings": "Asignación de políticas",
     "scopedpolicies": "Definición de políticas",
-    "samluser": "Usuario SAML",
+    "samluser": "Usuario de Cloud SSO",
     "guestsecgroup": "Grupo de seguridad de máquina virtual",
     "scalinggroupguest": "Grupo de escalado de máquinas virtuales",
     "hoststorage": "Almacenamiento del host",
@@ -3460,8 +3460,8 @@
     "scopedpolicybindings": "Asignaciones de políticas",
     "scopedpolicy": "Política con ámbito",
     "scopedpolicies": "Políticas con ámbito",
-    "samluser": "Usuario SAML",
-    "samlusers": "Usuarios SAML",
+    "samluser": "Usuario de Cloud SSO",
+    "samlusers": "Usuarios de Cloud SSO",
     "dbinstance": "@:dictionary.rds",
     "elasticcache": "@:dictionary.redis",
     "shield_bills": "Configuración de facturas",
@@ -3555,7 +3555,7 @@
       "modify": "Modificar",
       "set_tag": "Configurar etiquetas",
       "clone": "Clonar",
-      "smal_login": "Inicio de sesión SSO",
+      "smal_login": "Cloud SSO"
       "export": "Exportar"
     },
     "validate": {
@@ -5677,11 +5677,11 @@
   "common.all_process": "Todos",
   "personal_user_tab": {
     "cloud": "Usuario con inicio de sesión por cuenta",
-    "saml": "Usuario con inicio de sesión SSO"
+    "saml": "Usuario de Cloud SSO"
   },
   "smal_login_message": {
-    "loading": "Inicio de sesión SSO en curso, espera",
-    "fail": "Error en el inicio de sesión SSO",
+    "loading": "Cloud SSO en curso, espera",
+    "fail": "Error en Cloud SSO",
     "success": "Sesión iniciada correctamente",
     "no_login_url": "La dirección está vacía; ponte en contacto con el administrador"
   },
@@ -5719,7 +5719,7 @@
   "common.workflow_priority_fatal": "Crítico",
   "common.reason": "Motivo",
   "common.copy_and_login": "Copiar e iniciar sesión",
-  "common.saml_login_tips": "Debes introducir los datos de tu cuenta para iniciar sesión sin contraseña en la plataforma Azure. Los datos concretos son los siguientes:",
+  "common.saml_login_tips": "Cloud SSO a la plataforma Azure requiere los datos de tu cuenta. Los detalles son los siguientes:",
   "common.saml_login_accout": "Cuenta",
   "common.currency_cny": "CNY",
   "common.currency_usd": "USD",
@@ -6826,7 +6826,7 @@
   "common.chrome_browser": "Chrome",
   "common.mobile_end": "App móvil",
   "common.refer_nington": "Miniprograma CloudUnion OneCloud (recomendado) o DKEY Token",
-  "common.product_service": "Productos y servicios",
+  "common.product_service": "Productos",
   "common.star_menu": "Mi menú",
   "common.function_search": "Búsqueda de funciones",
   "common.search_result_num": "Se han encontrado {0} funciones relacionadas",

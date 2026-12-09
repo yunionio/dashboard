@@ -3265,7 +3265,7 @@
     "strategydefinition": "ポリシー定義",
     "scopedpolicybindings": "ポリシーの割り当て",
     "scopedpolicies": "ポリシー定義",
-    "samluser": "パスワードなしのログオン ユーザー",
+    "samluser": "統一ログインユーザー",
     "guestsecgroup": "仮想マシンのセキュリティ グループ",
     "scalinggroupguest": "仮想マシンの自動スケーリング グループ",
     "hoststorage": "ホストストレージ",
@@ -3517,7 +3517,7 @@
       "modify": "修正",
       "set_tag": "ラベルを編集する",
       "clone": "クローン",
-      "smal_login": "パスワードなしのログイン",
+      "smal_login": "統一ログイン",
       "export": "輸出"
     },
     "validate": {
@@ -5635,11 +5635,11 @@
   "common.all_process": "すべての",
   "personal_user_tab": {
     "cloud": "アカウントログインユーザー",
-    "saml": "パスワードなしのログオン ユーザー"
+    "saml": "統一ログインユーザー"
   },
   "smal_login_message": {
-    "loading": "パスワードなしのログインが進行中です。しばらくお待ちください",
-    "fail": "パスワードなしのログインに失敗しました",
+    "loading": "統一ログインを実行しています。しばらくお待ちください",
+    "fail": "統一ログインに失敗しました",
     "success": "ログインに成功しました",
     "no_login_url": "アドレスが空です。管理者に連絡してください"
   },
@@ -5678,7 +5678,7 @@
   "common.workflow_priority_fatal": "非常に深刻です",
   "common.reason": "原因",
   "common.copy_and_login": "コピーしてログインする",
-  "common.saml_login_tips": "パスワードなしでAzureプラットフォームにログインするには、アカウント情報を入力する必要がありますが、具体的な情報は次のとおりです。",
+  "common.saml_login_tips": "Cloud SSO で Azure プラットフォームにアクセスするには、アカウント情報の入力が必要です。具体的な情報は次のとおりです。",
   "common.saml_login_accout": "アカウント",
   "common.currency_cny": "人民元",
   "common.currency_usd": "ドル",
