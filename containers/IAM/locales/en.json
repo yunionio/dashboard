@@ -852,11 +852,11 @@
     }
   },
   "user": {
-    "create_samluser": "Create SAML User",
+    "create_samluser": "Create Cloud SSO user",
     "create_samluser_cloudgroup_extra": "Corresponding to the user/group on the cloud, a collection of permissions",
     "sidepage": {
       "tab": {
-        "samluser": "SAML Users"
+        "samluser": "Cloud SSO users"
       }
     }
   },
