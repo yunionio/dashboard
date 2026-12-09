@@ -54,6 +54,7 @@ import ServerRecoveryList from '@Compute/views/server-recovery/components/List'
 import DiskRecoveryList from '@Compute/views/disk-recovery/components/List'
 import ImageRecoveryList from '@Compute/views/image-recovery/components/List'
 import VPCList from '@Network/views/vpc/components/List'
+import WireList from '@Network/views/wire/components/List'
 import BlockStorageList from '@Storage/views/blockstorage/components/List'
 import BucketStorageList from '@Storage/views/bucket/components/List'
 import NatList from '@Network/views/nats/components/List'
@@ -98,6 +99,7 @@ export default {
     DiskRecoveryList,
     ImageRecoveryList,
     VPCList,
+    WireList,
     BlockStorageList,
     BucketStorageList,
     IDPList,
