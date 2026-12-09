@@ -562,14 +562,14 @@
       "disable_set_discount": "非@:dictionary.public_env账号不支持设置优惠率"
     },
     "create_form": {
-      "saml_user_label": "开启免密登录",
+      "saml_user_label": "开启统一登录",
       "saml_user_extra": "开启后，会自动同步本系统SAML信息至云上，本系统即可成为云上登录身份提供商，具有SSO单点登录能力，详见{link}",
       "saml_user_extra_1": "开启后，会自动同步本系统SAML信息至云上，本系统即可成为云上登录身份提供商，具有SSO单点登录能力。",
       "saml_user_link": "身份提供商"
     },
     "sidepage": {
       "tab": {
-        "samluser": "免密登录用户"
+        "samluser": "统一登录用户"
       }
     }
   },
@@ -648,7 +648,7 @@
   "cloudenv.text_570": "新建缓存列表",
   "cloudenv.text_571": "优惠率不会影响实际账单数据，只在新建资源时使用该平台的最低优惠率进行费用估算，如填写10%，即优惠率后费用=原价*(1-10%)",
   "samluser": {
-    "create_title": "新建免密登录用户",
+    "create_title": "新建统一登录用户",
     "create_cloudgroup_extra": "对应云上用户组，是权限的集合"
   },
   "cloudenv.environment": "账号类型",
@@ -682,10 +682,10 @@
   "cloudenv.create_apsara_cloud_account": "{0}#新建阿里飞天云",
   "cloudenv.text_574": "如何获取 {0} ASAPI endpoint",
   "cloudenv.text_575": "官网文档",
-  "cloudaccount.tooltip.already_enable_sso": "云账号已开启免密认证",
-  "cloudaccount.tooltip.not_support_sso": "{0} 不支持免密认证",
-  "cloudenv.text_576": "开启免密登录",
-  "table.title.sso_status": "免密认证",
+  "cloudaccount.tooltip.already_enable_sso": "云账号已开启统一登录",
+  "cloudaccount.tooltip.not_support_sso": "{0} 不支持统一登录",
+  "cloudenv.text_576": "开启统一登录",
+  "table.title.sso_status": "统一登录",
   "cloudenv.res_servers": "虚拟机",
   "cloudenv.res_loadbalancer": "LB实例",
   "cloudenv.res_rds": "RDS实例",
@@ -921,15 +921,15 @@
   "cloudenv.private_key.upload_pem_file": "只能上传.pem文件",
   "cloudenv.private_pem_message": "请上传私有密钥",
   "cloudenv.ksyun_bucket_url": "{0}#如何获取金山云账单存储桶url",
-  "cloudenv.ssh_authentication": "免密登录",
+  "cloudenv.ssh_authentication": "统一登录",
   "cloudenv.turn_on": "开启",
   "cloudenv.turn_off": "关闭",
-  "cloudenv.setup_ssh_authentication": "设置免密登录",
+  "cloudenv.setup_ssh_authentication": "设置统一登录",
   "cloudenv.saml_provider": "身份提供商",
   "cloudenv.entity_id": "实体ID",
   "cloudenv.auth_url": "认证地址",
   "cloudenv.s3.sign_alg_version": "签名算法版本",
-  "cloudenv.smal_provider_tips": "云账号开启免密登录后，会将云管的认证信息同步到云上，以便可通过免密SSO方式跳转登录。",
+  "cloudenv.smal_provider_tips": "云账号开启统一登录后，会将云管的认证信息同步到云上，以便可通过多云统一登录（Cloud SSO）跳转登录云上控制台。",
   "cloudenv.check_mon_host": "请输入正确的 Mon Host 格式",
   "cloudenv.mon_host_extra": "格式为：IP:Port，如：192.168.1.1:80, 多个地址用英文逗号分隔",
   "cloudenv.enable_mfa": "启用MFA",
