@@ -3252,7 +3252,7 @@
     "strategydefinition": "StrategyDefinition",
     "scopedpolicybindings": "Scoped Policy Bindings",
     "scopedpolicies": "Scoped Policies",
-    "samluser": "SAML user",
+    "samluser": "Cloud SSO user",
     "guestsecgroup": "Server SecGroup",
     "scalinggroupguest": "Server Scaling",
     "hoststorage": "Host Storage",
@@ -3408,8 +3408,8 @@
     "scopedpolicybindings": "Scoped policy bindings",
     "scopedpolicy": "Scoped policy",
     "scopedpolicies": "Scoped policies",
-    "samluser": "SAML user",
-    "samlusers": "SAML users",
+    "samluser": "Cloud SSO user",
+    "samlusers": "Cloud SSO users",
     "dbinstance": "@:dictionary.rds",
     "elasticcache": "@:dictionary.redis",
     "shield_bills": "Billing Config",
@@ -3503,7 +3503,7 @@
       "modify": "Modify",
       "set_tag": "Set Tags",
       "clone": "Clone",
-      "smal_login": "SSO login",
+      "smal_login": "Cloud SSO",
       "export": "Export"
     },
     "validate": {
@@ -5622,11 +5622,11 @@
   "common.all_process": "All",
   "personal_user_tab": {
     "cloud": "Account login user",
-    "saml": "SSO login user"
+    "saml": "Cloud SSO user"
   },
   "smal_login_message": {
-    "loading": "SSO login is in progress, please wait",
-    "fail": "SSO login failed",
+    "loading": "Cloud SSO sign-in is in progress, please wait",
+    "fail": "Cloud SSO sign-in failed",
     "success": "Login successful",
     "no_login_url": "The address is empty, please contact the administrator"
   },
@@ -5665,7 +5665,7 @@
   "common.workflow_priority_fatal": "Fatal",
   "common.reason": "Reason",
   "common.copy_and_login": "Copy and log in",
-  "common.saml_login_tips": "You need to enter your account information for password-free login to the Azure platform. The specific information is as follows:",
+  "common.saml_login_tips": "Cloud SSO to the Azure platform requires your account information. The details are as follows:",
   "common.saml_login_accout": "Account",
   "common.currency_cny": "CNY",
   "common.currency_usd": "USD",
@@ -6766,7 +6766,7 @@
   "common.chrome_browser": "Chrome",
   "common.mobile_end": "Mobile APP",
   "common.refer_nington": "CloudUnion OneCloud Mini Program (Recommended) or DKEY Token",
-  "common.product_service": "Products and Services",
+  "common.product_service": "Products",
   "common.star_menu": "My Menu",
   "common.function_search": "Function search",
   "common.search_result_num": "Found {0} related features in total",
