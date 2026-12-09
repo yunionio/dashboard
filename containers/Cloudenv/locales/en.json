@@ -562,14 +562,14 @@
       "disable_set_discount": "Non-@:dictionary.public_env accounts do not support setting discount rates"
     },
     "create_form": {
-      "saml_user_label": "Enable SSO Login",
+      "saml_user_label": "Enable Cloud SSO",
       "saml_user_extra": "After it is turned on, the SAML information of this system will be automatically synchronized to the cloud, and this system can become an identity provider for cloud login, with SSO single sign-on capability, see {link}",
       "saml_user_extra_1": "After it is turned on, the SAML information of this system will be automatically synchronized to the cloud, and this system can become an identity provider for cloud login, with SSO single sign-on capability.",
       "saml_user_link": "Identity Provider"
     },
     "sidepage": {
       "tab": {
-        "samluser": "SAML Users"
+        "samluser": "Cloud SSO users"
       }
     }
   },
@@ -648,7 +648,7 @@
   "cloudenv.text_570": "Creat Cache List",
   "cloudenv.text_571": "The discount rate will not affect the actual billing data, and only use the lowest discount rate of the platform for cost estimation when creating new resources. E.g, fill in 10%, that is, the discount rate after the cost = original price * (1-10%)",
   "samluser": {
-    "create_title": "Create SAML User",
+    "create_title": "Create Cloud SSO user",
     "create_cloudgroup_extra": "Corresponding to the user group on the cloud, a collection of permissions"
   },
   "cloudenv.environment": "Account Type",
@@ -683,10 +683,10 @@
   "cloudenv.create_apsara_cloud_account": "{0}#create-apsara-accounts",
   "cloudenv.text_574": "How to get {0} ASAPI endpoint",
   "cloudenv.text_575": "Offical Docs",
-  "cloudaccount.tooltip.already_enable_sso": "Account has already enabled SSO",
-  "cloudaccount.tooltip.not_support_sso": "{0} does not support SSO",
-  "cloudenv.text_576": "Enable SSO",
-  "table.title.sso_status": "SSO status",
+  "cloudaccount.tooltip.already_enable_sso": "Cloud SSO is already enabled for this account",
+  "cloudaccount.tooltip.not_support_sso": "{0} does not support Cloud SSO",
+  "cloudenv.text_576": "Enable Cloud SSO",
+  "table.title.sso_status": "Cloud SSO",
   "cloudenv.res_servers": "Servers",
   "cloudenv.res_loadbalancer": "LB Instances",
   "cloudenv.res_rds": "RDS Instances",
@@ -919,15 +919,15 @@
   "cloudenv.private_key.upload_pem_file": "Only .pem files can be uploaded",
   "cloudenv.private_pem_message": "Please upload the private key",
   "cloudenv.ksyun_bucket_url": "{0}#how-to-obtain-the-URL-of-Kingsoft-Cloud-billing-storage-bucket",
-  "cloudenv.ssh_authentication": "SSH Authentication",
+  "cloudenv.ssh_authentication": "Cloud SSO",
   "cloudenv.turn_on": "Turn on",
   "cloudenv.turn_off": "Turn off",
-  "cloudenv.setup_ssh_authentication": "Setup SSH Authentication",
+  "cloudenv.setup_ssh_authentication": "Configure Cloud SSO",
   "cloudenv.saml_provider": "SAML Provider",
   "cloudenv.entity_id": "Entity ID",
   "cloudenv.auth_url": "Auth URL",
   "cloudenv.s3.sign_alg_version": "Signing Algorithm Version",
-  "cloudenv.smal_provider_tips": "After enabling password free login for the cloud account, the authentication information of the cloud management will be synchronized to the cloud, so that login can be redirected through password free SSO.",
+  "cloudenv.smal_provider_tips": "After Cloud SSO is enabled for the cloud account, platform authentication information is synchronized to the cloud so you can sign in to the cloud console through Cloud SSO.",
   "cloudenv.check_mon_host": "Please enter the correct Mon Host format",
   "cloudenv.mon_host_extra": "The format is IP: Port, such as 192.168.1.1:80, with multiple addresses separated by commas in English",
   "cloudenv.enable_mfa": "Enable MFA",
