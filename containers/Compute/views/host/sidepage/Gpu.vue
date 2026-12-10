@@ -8,6 +8,7 @@
 import * as R from 'ramda'
 import WindowsMixin from '@/mixins/windows'
 import { sizestr } from '@/utils/utils'
+import { formatGPUDriverRuntime } from '@Compute/views/gpu/utils/columns'
 
 const DEVICE_MAP = {
   '10de': 'nvidia',
@@ -65,6 +66,13 @@ export default {
           },
         },
         {
+          field: 'driver_version',
+          title: this.$t('compute.gpu.driver_runtime.title'),
+          width: 180,
+          showOverflow: 'ellipsis',
+          formatter: ({ row }) => formatGPUDriverRuntime(row),
+        },
+        {
           field: 'guest_id',
           title: this.$t('compute.text_232'),
           formatter: ({ cellValue, row }) => {
@@ -102,6 +110,7 @@ export default {
     getParam () {
       const ret = {
         ...(R.is(Function, this.getParams) ? this.getParams() : this.getParams),
+        details: true,
         host_id: this.resId,
       }
       return ret

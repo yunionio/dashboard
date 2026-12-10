@@ -1,6 +1,7 @@
 {
   "compute.pci.passthrough_device": "透明伝送装置",
   "compute.pci.passthrough_device_type": "透過的なデバイスの種類",
+  "compute.pci.gpu_device_type": "GPUタイプ",
   "compute.pci.dev_type": "デバイスの種類",
   "compute.pci.dev_type.placeholder": "GPU、NPU、USB などのデバイスの種類を入力してください",
   "compute.pci.model": "デバイスモデル",
