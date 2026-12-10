@@ -10,16 +10,21 @@
 <script>
 import WindowsMixin from '@/mixins/windows'
 import ListMixin from '@/mixins/list'
+import { acceleratorDevTypeFilter } from '@Compute/constants'
 import ColumnsMixin from '../mixins/columns'
 import SingleActionsMixin from '../mixins/singleActions'
 
 export default {
   name: 'PciList',
   mixins: [WindowsMixin, ListMixin, ColumnsMixin, SingleActionsMixin],
+  props: {
+    id: String,
+    deviceScope: String,
+  },
   data () {
     return {
       list: this.$list.createList(this, {
-        id: 'pciList',
+        id: this.id || 'pciList',
         resource: 'isolated_device_models',
         getParams: this.getParam,
         filterOptions: {
@@ -85,7 +90,7 @@ export default {
               data: this.list.selectedItems,
               columns: this.columns,
               title: this.$t('table.action.delete'),
-              name: this.$t('compute.pci.passthrough_device_type'),
+              name: this.deviceScope === 'gpu' ? this.$t('compute.pci.gpu_device_type') : this.$t('compute.pci.passthrough_device_type'),
               onManager: this.onManager,
             })
           },
@@ -110,6 +115,9 @@ export default {
       const ret = {
         with_meta: true,
         details: true,
+      }
+      if (this.deviceScope === 'gpu' || this.deviceScope === 'passthrough') {
+        ret.filter = acceleratorDevTypeFilter(this.deviceScope === 'gpu')
       }
       return ret
     },

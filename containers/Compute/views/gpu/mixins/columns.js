@@ -12,6 +12,8 @@ import {
   getVirtualNumColumn,
   getMemoryAllocatedColumn,
   getAllocatedCountColumn,
+  getForeignOccupiedColumn,
+  formatGPUDriverRuntime,
 } from '../utils/columns'
 
 function getGuestList (row) {
@@ -122,6 +124,7 @@ export default {
         title: i18n.t('compute.gpu.gpu_arch.title'),
         width: 100,
         showOverflow: 'ellipsis',
+        hidden: () => this.deviceScope !== 'gpu',
         formatter: ({ row }) => row.gpu_arch || '-',
       },
       {
@@ -129,6 +132,7 @@ export default {
         title: i18n.t('compute.gpu.tdp_w.title'),
         width: 100,
         showOverflow: 'ellipsis',
+        hidden: () => this.deviceScope !== 'gpu',
         formatter: ({ row }) => row.tdp_w || '-',
       },
       {
@@ -136,7 +140,16 @@ export default {
         title: i18n.t('compute.gpu.fp16_tflops.title'),
         width: 100,
         showOverflow: 'ellipsis',
+        hidden: () => this.deviceScope !== 'gpu',
         formatter: ({ row }) => row.fp16_tflops || '-',
+      },
+      {
+        field: 'driver_version',
+        title: i18n.t('compute.gpu.driver_runtime.title'),
+        width: 180,
+        showOverflow: 'ellipsis',
+        hidden: () => this.deviceScope === 'passthrough',
+        formatter: ({ row }) => formatGPUDriverRuntime(row),
       },
       {
         field: 'addr',
@@ -215,6 +228,10 @@ export default {
           return guests.length ? guests.map(guest => guest.name).join(', ') : '-'
         },
       },
+      {
+        ...getForeignOccupiedColumn(),
+        hidden: () => this.deviceScope === 'passthrough',
+      },
       getCopyWithContentTableColumn({
         field: 'host',
         title: this.showBaremetalIsolatedDevices ? i18n.t('compute.text_112') : i18n.t('compute.text_484'),
@@ -228,8 +245,14 @@ export default {
         ...getReserveResourceColumn(),
         hidden: () => this.showBaremetalIsolatedDevices,
       },
-      getSharingModeColumn(),
-      getMemorySizeColumn(),
+      {
+        ...getSharingModeColumn(),
+        hidden: () => this.deviceScope !== 'gpu',
+      },
+      {
+        ...getMemorySizeColumn(),
+        hidden: () => this.deviceScope !== 'gpu',
+      },
       {
         ...getMemoryAllocatedColumn(),
         hidden: () => !this.gpuResource,
