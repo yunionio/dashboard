@@ -1,6 +1,7 @@
 {
   "compute.pci.passthrough_device": "透传设备",
   "compute.pci.passthrough_device_type": "透传设备类型",
+  "compute.pci.gpu_device_type": "GPU类型",
   "compute.pci.dev_type": "设备类型",
   "compute.pci.dev_type.placeholder": "请输入设备类型，如GPU、NPU、USB等",
   "compute.pci.model": "设备型号",

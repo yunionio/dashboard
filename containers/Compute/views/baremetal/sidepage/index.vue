@@ -13,6 +13,7 @@
     </template>
     <component
       :is="params.windowData.currentTab"
+      :key="params.windowData.currentTab"
       :data="componentData"
       :id="listId"
       :res-id="data.id"
@@ -20,6 +21,9 @@
       :on-manager="onManager"
       :columns="columns"
       :isPageDestroyed="isPageDestroyed"
+      gpuResource="guestisolateddevices"
+      :device-scope="deviceScopeForTab"
+      :show-baremetal-isolated-devices="isDeviceTab"
       taskResource="compute-tasks"
       @side-page-trigger-handle="sidePageTriggerHandle"
       @init-side-page-tab="initSidePageTab"
@@ -30,6 +34,7 @@
 </template>
 
 <script>
+import GpuList from '@Compute/views/gpu/components/List'
 import SidePageMixin from '@/mixins/sidePage'
 import WindowsMixin from '@/mixins/windows'
 import Actions from '@/components/PageList/Actions'
@@ -37,7 +42,6 @@ import BaremetalDetail from './Detail'
 import NetworkListForBaremetalSidepage from './Network'
 import DiskListForBaremetalSidepage from './Disk'
 import BaremetalMonitorSidepage from './Monitor'
-import GpuList from './Gpu'
 import SingleActionsMixin from '../mixins/singleActions'
 import ColumnsMixin from '../mixins/columns'
 // import BaremetalAlertSidepage from './Alert'
@@ -50,7 +54,8 @@ export default {
     DiskListForBaremetalSidepage,
     // BaremetalAlertSidepage,
     BaremetalMonitorSidepage,
-    GpuList,
+    'gpu-device-list': GpuList,
+    'passthrough-device-list': GpuList,
   },
   mixins: [SidePageMixin, WindowsMixin, ColumnsMixin, SingleActionsMixin],
   data () {
@@ -59,7 +64,8 @@ export default {
         { label: this.$t('compute.text_238'), key: 'baremetal-detail' },
         { label: this.$t('compute.text_104'), key: 'network-list-for-baremetal-sidepage' },
         { label: this.$t('compute.text_376'), key: 'disk-list-for-baremetal-sidepage' },
-        { label: this.$t('compute.text_607'), key: 'gpu-list' },
+        { label: this.$t('compute.host.gpu_models.title'), key: 'gpu-device-list' },
+        { label: this.$t('compute.text_113'), key: 'passthrough-device-list' },
         { label: this.$t('compute.text_608'), key: 'baremetal-monitor-sidepage' },
         { label: this.$t('table.title.task'), key: 'task-drawer' },
         // { label: '报警', key: 'baremetal-alert-sidepage' },
@@ -86,20 +92,32 @@ export default {
           with_meta: true,
         }
       }
-      if (this.params.windowData.currentTab === 'gpu-list') {
+      if (this.isDeviceTab) {
         return {
-          guest_id: this.data.id,
+          guest_id: this.id || this.detailData.id,
           show_baremetal_isolated_devices: true,
         }
       }
       return null
     },
+    isDeviceTab () {
+      const tab = this.params.windowData.currentTab
+      return tab === 'gpu-device-list' || tab === 'passthrough-device-list'
+    },
+    deviceScopeForTab () {
+      const tab = this.params.windowData.currentTab
+      if (tab === 'gpu-device-list') return 'gpu'
+      if (tab === 'passthrough-device-list') return 'passthrough'
+      return undefined
+    },
     listId () {
       switch (this.params.windowData.currentTab) {
         case 'event-drawer':
           return 'EventListForBaremetalSidepage'
-        case 'gpu-list':
-          return 'GpuListForBaremetalSidepage'
+        case 'gpu-device-list':
+          return 'GpuDeviceListForBaremetalSidepage'
+        case 'passthrough-device-list':
+          return 'PassthroughDeviceListForBaremetalSidepage'
         default:
           return ''
       }

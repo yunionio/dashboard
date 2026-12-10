@@ -8,6 +8,7 @@
 
 <script>
 import WindowsMixin from '@/mixins/windows'
+import { isAcceleratorDevType } from '@Compute/constants'
 import {
   getReserveResourceColumn,
   getSharingModeColumn,
@@ -15,6 +16,9 @@ import {
   getVirtualNumColumn,
   getAllocatedCountColumn,
   getMemoryAllocatedColumn,
+  formatForeignHolders,
+  formatGPUDriverRuntime,
+  showsGpuForeignOccupancy,
 } from '../utils/columns'
 
 export default {
@@ -113,6 +117,12 @@ export default {
           title: this.$t('compute.isolated_devices.vendor_device_id.title'),
         },
         {
+          field: 'driver_version',
+          title: this.$t('compute.gpu.driver_runtime.title'),
+          hidden: (row) => !isAcceleratorDevType(row.dev_type),
+          formatter: ({ row }) => formatGPUDriverRuntime(row),
+        },
+        {
           field: 'host',
           title: this.$t('compute.text_484'),
           slots: {
@@ -130,9 +140,31 @@ export default {
             return (row.guest || []).join(',')
           },
         },
+        {
+          field: 'foreign_occupied',
+          title: this.$t('compute.gpu.foreign_occupied.title'),
+          hidden: (row) => !showsGpuForeignOccupancy(row),
+          formatter: ({ row }) => {
+            return row.foreign_occupied === true
+              ? this.$t('compute.gpu.foreign_occupied.yes')
+              : this.$t('compute.gpu.foreign_occupied.no')
+          },
+        },
+        {
+          field: 'foreign_processes',
+          title: this.$t('compute.gpu.foreign_processes.title'),
+          hidden: (row) => !showsGpuForeignOccupancy(row) || row.foreign_occupied !== true,
+          formatter: ({ row }) => formatForeignHolders(row.foreign_processes) || '-',
+        },
         getReserveResourceColumn(),
-        getSharingModeColumn(),
-        getMemorySizeColumn(),
+        {
+          ...getSharingModeColumn(),
+          hidden: (row) => !isAcceleratorDevType(row.dev_type),
+        },
+        {
+          ...getMemorySizeColumn(),
+          hidden: (row) => !isAcceleratorDevType(row.dev_type),
+        },
         {
           ...getMemoryAllocatedColumn(),
           hidden: (row) => row.sharing_mode !== 'HAMI',

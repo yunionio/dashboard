@@ -7,6 +7,117 @@ import {
   getDeviceGpuType,
 } from '@Compute/constants'
 
+export function formatForeignHolders (processes) {
+  let list = processes
+  if (typeof list === 'string') {
+    try {
+      list = JSON.parse(list)
+    } catch (e) {
+      return ''
+    }
+  }
+  if (!Array.isArray(list)) return ''
+  return list.map(item => {
+    if (!item) return ''
+    const pid = Number(item.pid)
+    const name = item.name || (pid > 0 ? 'process' : '')
+    if (!name && !(pid > 0)) return ''
+    const shown = name || 'process'
+    const memory = Number(item.memory_mb)
+    if (memory > 0) return `${shown}(pid=${pid}, ${memory}MiB)`
+    return `${shown}(pid=${pid})`
+  }).filter(Boolean).join(', ')
+}
+
+export function formatGPURuntime (row) {
+  const name = ((row && row.runtime_name) || '').trim()
+  const version = ((row && row.runtime_version) || '').trim()
+  if (!name && !version) return '-'
+  const label = name ? name.toUpperCase() : ''
+  if (label && version) return `${label} ${version}`
+  return label || version
+}
+
+export function formatGPUDriverRuntime (row) {
+  const driver = ((row && row.driver_version) || '').trim()
+  const runtime = formatGPURuntime(row)
+  const runtimeText = runtime === '-' ? '' : runtime
+  if (driver && runtimeText) return `${driver} / ${runtimeText}`
+  return driver || runtimeText || '-'
+}
+
+export function formatHostGPUModels (row) {
+  const models = row && row.gpu_models
+  if (!Array.isArray(models) || !models.length) return '-'
+  const parts = models.map(item => {
+    if (!item) return ''
+    const model = (item.model || '').trim()
+    const count = Number(item.count) || 0
+    if (!model || count <= 0) return ''
+    return `${model} x${count}`
+  }).filter(Boolean)
+  return parts.length ? parts.join(', ') : '-'
+}
+
+export function formatHostGPUDriverRuntimes (row) {
+  const runtimes = row && row.gpu_runtimes
+  if (!Array.isArray(runtimes) || !runtimes.length) return '-'
+  const parts = runtimes.map(item => {
+    if (!item) return ''
+    const text = formatGPUDriverRuntime(item)
+    if (!text || text === '-') return ''
+    const vendor = (item.vendor || '').trim()
+    if (runtimes.length > 1 && vendor) {
+      return `${vendor}: ${text}`
+    }
+    return text
+  }).filter(Boolean)
+  return parts.length ? parts.join(', ') : '-'
+}
+
+export function formatHostGPU (row) {
+  const models = formatHostGPUModels(row)
+  const runtimes = formatHostGPUDriverRuntimes(row)
+  if (models === '-' && runtimes === '-') return '-'
+  if (models === '-') return runtimes
+  if (runtimes === '-') return models
+  return `${models}\n${runtimes}`
+}
+
+export function showsGpuForeignOccupancy (row) {
+  const devType = row && row.dev_type
+  return devType === 'GPU' || devType === 'GPU-HPC' || devType === 'GPU-VGA'
+}
+
+export function foreignOccupiedText (row) {
+  if (!showsGpuForeignOccupancy(row)) return '-'
+  const occupied = row && row.foreign_occupied === true
+  const label = occupied
+    ? i18n.t('compute.gpu.foreign_occupied.yes')
+    : i18n.t('compute.gpu.foreign_occupied.no')
+  if (!occupied) return label
+  const holders = formatForeignHolders(row.foreign_processes)
+  return holders ? `${label} ${holders}` : label
+}
+
+export const getForeignOccupiedColumn = () => {
+  return {
+    field: 'foreign_occupied',
+    title: i18n.t('compute.gpu.foreign_occupied.title'),
+    minWidth: 180,
+    showOverflow: 'title',
+    slots: {
+      default: ({ row }, h) => {
+        const text = foreignOccupiedText(row)
+        return [
+          <div class="text-truncate" title={text}>{ text }</div>,
+        ]
+      },
+    },
+    formatter: ({ row }) => foreignOccupiedText(row),
+  }
+}
+
 export const getReserveResourceColumn = () => {
   return {
     field: 'reserved_memory',
