@@ -1759,6 +1759,18 @@ export const ISOLATED_DEVICE_DEV_TYPE_LIST = [
 
 export const ISOLATED_DEVICE_DEV_TYPE_OPTION_MAP = arrayToObj(ISOLATED_DEVICE_DEV_TYPE_LIST, 'value')
 
+// GPU 菜单列出这些类型，透传设备菜单排除它们。
+export const ACCELERATOR_DEV_TYPES = ['GPU', 'NPU', 'GPU-HPC', 'GPU-VGA', 'SRIOV-VGPU', 'LEGACY-VGPU']
+
+export function acceleratorDevTypeFilter (include) {
+  const list = ACCELERATOR_DEV_TYPES.join(',')
+  return include ? `dev_type.in(${list})` : `dev_type.notin(${list})`
+}
+
+export function isAcceleratorDevType (devType) {
+  return ACCELERATOR_DEV_TYPES.indexOf(devType) !== -1
+}
+
 // GPU 应用类型/使用模式
 export const GPU_TYPE_LIST = [
   { label: i18n.t('compute.hpc_gpu'), value: 'HPC' },

@@ -1,6 +1,7 @@
 {
   "compute.pci.passthrough_device": "passthrough device",
   "compute.pci.passthrough_device_type": "passthrough device type",
+  "compute.pci.gpu_device_type": "GPU type",
   "compute.pci.dev_type": "Device Type",
   "compute.pci.dev_type.placeholder": "Please enter the device type, such as GPU, NPU, USB, etc.",
   "compute.pci.model": "Device model",

@@ -9,6 +9,7 @@ import * as R from 'ramda'
 import WindowsMixin from '@/mixins/windows'
 import {
   getSharingModeColumn,
+  formatGPUDriverRuntime,
 } from '@Compute/views/gpu/utils/columns'
 
 const DEVICE_MAP = {
@@ -96,6 +97,13 @@ export default {
           width: 100,
           showOverflow: 'ellipsis',
           formatter: ({ row }) => row.fp16_tflops || '-',
+        },
+        {
+          field: 'driver_version',
+          title: this.$t('compute.gpu.driver_runtime.title'),
+          width: 180,
+          showOverflow: 'ellipsis',
+          formatter: ({ row }) => formatGPUDriverRuntime(row),
         },
         {
           field: 'host',

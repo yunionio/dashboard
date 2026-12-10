@@ -963,6 +963,33 @@ export default {
           ],
         },
         {
+          path: '/gpu-device',
+          meta: {
+            label: 'GPU',
+            permission: 'isolated_devices_list',
+            hidden: (userInfo, menu) => {
+              if (isScopedPolicyMenuHidden('sub_hidden_menus.gpu_device')) {
+                return true
+              }
+              if (!(store.getters.isAdminMode || store.getters.isDomainMode)) {
+                return true
+              }
+              return featureMenuHiddenCheck(menu)
+            },
+          },
+          component: Layout,
+          children: [
+            {
+              name: 'GpuDevice',
+              path: '',
+              meta: {
+                deviceScope: 'gpu',
+              },
+              component: GPU,
+            },
+          ],
+        },
+        {
           path: '/gpu',
           meta: {
             label: i18n.t('compute.text_113'),
@@ -991,6 +1018,9 @@ export default {
             {
               name: 'GPU',
               path: '',
+              meta: {
+                deviceScope: 'passthrough',
+              },
               component: GPU,
             },
           ],
