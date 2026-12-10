@@ -13,6 +13,7 @@
     </template>
     <component
       :is="params.windowData.currentTab"
+      :key="params.windowData.currentTab"
       :res-id="data.id"
       :id="listId"
       :data="detailData"
@@ -21,6 +22,7 @@
       :on-manager="onManager"
       :refresh="refresh"
       :getParams="getParams"
+      :device-scope="deviceScopeForTab"
       :probeHostDevices="probeHostDevices"
       taskResource="compute-tasks"
       @tab-change="handleTabChange" />
@@ -54,7 +56,8 @@ export default {
     VminstanceList,
     NetworkList,
     StorageList,
-    GpuList,
+    'gpu-device-list': GpuList,
+    'passthrough-device-list': GpuList,
     ServerRecovery,
     Actions,
     Monitor,
@@ -76,7 +79,8 @@ export default {
         { label: vmListText, key: 'vminstance-list' },
         { label: this.$t('compute.text_104'), key: 'network-list' },
         { label: this.$t('compute.text_99'), key: 'storage-list' },
-        { label: this.$t('compute.text_113'), key: 'gpu-list' },
+        { label: this.$t('compute.host.gpu_models.title'), key: 'gpu-device-list' },
+        { label: this.$t('compute.text_113'), key: 'passthrough-device-list' },
         { label: this.$t('compute.text_114'), key: 'server-recovery' },
         { label: this.$t('compute.text_608'), key: 'monitor' },
         { label: this.$t('dictionary.alertrecord'), key: 'host-alert-history' },
@@ -101,6 +105,12 @@ export default {
     probeHostDevices () {
       return this.data && this.data.data && (this.data.data.host_type === 'hypervisor' || this.data.data.host_type === 'container')
     },
+    deviceScopeForTab () {
+      const tab = this.params.windowData.currentTab
+      if (tab === 'gpu-device-list') return 'gpu'
+      if (tab === 'passthrough-device-list') return 'passthrough'
+      return undefined
+    },
     getParams () {
       if (this.params.windowData.currentTab === 'vminstance-list') {
         return {
@@ -117,10 +127,12 @@ export default {
         return {
           host: this.data.id,
         }
-      } else if (this.params.windowData.currentTab === 'gpu-list') {
+      } else if (
+        this.params.windowData.currentTab === 'gpu-device-list' ||
+        this.params.windowData.currentTab === 'passthrough-device-list'
+      ) {
         return {
-          host: this.data.id,
-          // gpu: true,
+          host: this.id || this.detailData.id,
         }
       } else if (this.params.windowData.currentTab === 'bmc-log') {
         return {
@@ -139,8 +151,10 @@ export default {
           return 'VminstanceListForHostSidePage'
         case 'storage-list':
           return 'StorageListForHostSidePage'
-        case 'gpu-list':
-          return 'GpuListForHostSidePage'
+        case 'gpu-device-list':
+          return 'GpuDeviceListForHostSidePage'
+        case 'passthrough-device-list':
+          return 'PassthroughDeviceListForHostSidePage'
         case 'server-recovery':
           return 'ServerRecoveryListForHostSidePage'
         default:

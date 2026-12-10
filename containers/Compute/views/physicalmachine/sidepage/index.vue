@@ -14,6 +14,7 @@
     <component
       source="physicalmachine"
       :is="params.windowData.currentTab"
+      :key="params.windowData.currentTab"
       :id="listId"
       :res-id="data.id"
       :data="detailData"
@@ -23,6 +24,8 @@
       :columns="columns"
       :force-kvm="true"
       :guest_id="detailData.server_id || ''"
+      :device-scope="deviceScopeForTab"
+      :show-baremetal-isolated-devices="isDeviceTab"
       cloud-env="baremetal"
       taskResource="compute-tasks"
       @tab-change="handleTabChange" />
@@ -31,6 +34,7 @@
 
 <script>
 import * as R from 'ramda'
+import GpuList from '@Compute/views/gpu/components/List'
 import SidePageMixin from '@/mixins/sidePage'
 import WindowsMixin from '@/mixins/windows'
 import Actions from '@/components/PageList/Actions'
@@ -40,7 +44,6 @@ import PhysicalmachineDetail from './Detail'
 import NetworkList from './Network'
 import BmcLog from './BMCLog'
 import StorageList from '../../host/sidepage/Storage'
-import GpuList from '../../host/sidepage/Gpu'
 import Monitor from '../../baremetal/sidepage/Monitor'
 import SingleActionsMixin from '../mixins/singleActions'
 import ColumnsMixin from '../mixins/columns'
@@ -51,7 +54,8 @@ export default {
     BaremetalList,
     NetworkList,
     StorageList,
-    GpuList,
+    'gpu-device-list': GpuList,
+    'passthrough-device-list': GpuList,
     BmcLog,
     Monitor,
     Actions,
@@ -64,7 +68,8 @@ export default {
         { label: this.$t('compute.text_864'), key: 'baremetal-list' },
         { label: this.$t('compute.text_104'), key: 'network-list' },
         { label: this.$t('compute.text_99'), key: 'storage-list' },
-        { label: this.$t('compute.text_607'), key: 'gpu-list' },
+        { label: this.$t('compute.host.gpu_models.title'), key: 'gpu-device-list' },
+        { label: this.$t('compute.text_113'), key: 'passthrough-device-list' },
         { label: this.$t('compute.text_608'), key: 'monitor' },
         { label: this.$t('compute.text_865'), key: 'bmc-log' },
         { label: this.$t('table.title.task'), key: 'task-drawer' },
@@ -87,8 +92,9 @@ export default {
           limit: 20,
           host_id: this.data.id,
         }
-      } else if (this.params.windowData.currentTab === 'gpu-list') {
+      } else if (this.isDeviceTab) {
         return {
+          host_id: this.id || this.detailData.id,
           show_baremetal_isolated_devices: true,
         }
       } else if (this.params.windowData.currentTab === 'bmc-log') {
@@ -97,6 +103,16 @@ export default {
         }
       }
       return null
+    },
+    isDeviceTab () {
+      const tab = this.params.windowData.currentTab
+      return tab === 'gpu-device-list' || tab === 'passthrough-device-list'
+    },
+    deviceScopeForTab () {
+      const tab = this.params.windowData.currentTab
+      if (tab === 'gpu-device-list') return 'gpu'
+      if (tab === 'passthrough-device-list') return 'passthrough'
+      return undefined
     },
     listId () {
       switch (this.params.windowData.currentTab) {
@@ -108,8 +124,10 @@ export default {
           return 'NetworkListForPhysicalmachineSidePage'
         case 'storage-list':
           return 'StorageListForPhysicalmachineSidePage'
-        case 'gpu-list':
-          return 'GpuListForPhysicalmachineSidePage'
+        case 'gpu-device-list':
+          return 'GpuDeviceListForPhysicalmachineSidePage'
+        case 'passthrough-device-list':
+          return 'PassthroughDeviceListForPhysicalmachineSidePage'
         default:
           return ''
       }
