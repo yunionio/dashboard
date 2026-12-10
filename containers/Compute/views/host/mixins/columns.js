@@ -17,6 +17,7 @@ import {
 import { sizestr, bytesPerSecondStr } from '@/utils/utils'
 import i18n from '@/locales'
 import { getHostSpecInfo } from '../utils/index'
+import { getHostGPUColumn } from '../utils/columns'
 
 export default {
   created () {
@@ -471,6 +472,7 @@ export default {
           return ret
         },
       },
+      getHostGPUColumn(),
       {
         field: 'schedtags',
         title: i18n.t('compute.text_541'),
