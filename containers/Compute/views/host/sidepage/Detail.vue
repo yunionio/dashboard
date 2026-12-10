@@ -18,6 +18,7 @@ import WindowsMixin from '@/mixins/windows'
 import { getEnabledTableColumn, getBrandTableColumn, getCopyWithContentTableColumn, getStatusTableColumn, getPublicScopeTableColumn, getOsArch } from '@/utils/common/tableColumn'
 import { sizestr } from '@/utils/utils'
 import i18n from '@/locales'
+import { formatHostGPU } from '@Compute/views/gpu/utils/columns'
 
 const storageType = {
   rotate: i18n.t('compute.text_47'),
@@ -244,7 +245,22 @@ export default {
         slots: {
           default: ({ row }, h) => {
             return [
-              <a onClick={ () => this.$emit('tab-change', 'gpu-list') }>{row.isolated_device_count || 0}</a>,
+              <a onClick={ () => this.$emit('tab-change', 'passthrough-device-list') }>{row.isolated_device_count || 0}</a>,
+            ]
+          },
+        },
+      },
+      {
+        field: 'gpu_models',
+        title: this.$t('compute.host.gpu_models.title'),
+        slots: {
+          default: ({ row }, h) => {
+            const text = formatHostGPU(row)
+            if (text === '-') return text
+            return [
+              <a
+                style="white-space: pre-line; line-height: 1.4; display: inline-block"
+                onClick={ () => this.$emit('tab-change', 'gpu-device-list') }>{text}</a>,
             ]
           },
         },
@@ -461,7 +477,7 @@ export default {
                   const cpu = row.reserved_resource_for_gpu && row.reserved_resource_for_gpu.reserved_cpu
                   if (cpu) {
                     return [
-                      <a onClick={ () => this.$emit('tab-change', 'gpu-list') }>{this.$t('compute.text_120', [cpu])}</a>,
+                      <a onClick={ () => this.$emit('tab-change', 'gpu-device-list') }>{this.$t('compute.text_120', [cpu])}</a>,
                     ]
                   }
                   return '-'
@@ -535,7 +551,7 @@ export default {
                   const memory = row.reserved_resource_for_gpu && row.reserved_resource_for_gpu.reserved_memory
                   if (memory) {
                     return [
-                      <a onClick={ () => this.$emit('tab-change', 'gpu-list') }>{ sizestr(memory, 'M', 1024) }</a>,
+                      <a onClick={ () => this.$emit('tab-change', 'gpu-device-list') }>{ sizestr(memory, 'M', 1024) }</a>,
                     ]
                   }
                   return '-'
@@ -626,7 +642,7 @@ export default {
                   const storage = row.reserved_resource_for_gpu && row.reserved_resource_for_gpu.reserved_storage
                   if (storage) {
                     return [
-                      <a onClick={ () => this.$emit('tab-change', 'gpu-list') }>{ sizestr(storage, 'M', 1024) }</a>,
+                      <a onClick={ () => this.$emit('tab-change', 'gpu-device-list') }>{ sizestr(storage, 'M', 1024) }</a>,
                     ]
                   }
                   return '-'
