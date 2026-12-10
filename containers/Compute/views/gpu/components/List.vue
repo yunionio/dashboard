@@ -24,6 +24,7 @@ import WindowsMixin from '@/mixins/windows'
 import ListMixin from '@/mixins/list'
 import GlobalSearchMixin from '@/mixins/globalSearch'
 import ResTemplateListMixin from '@/mixins/resTemplateList'
+import { acceleratorDevTypeFilter } from '@Compute/constants'
 import { getServerGpuBinds } from '../utils/index'
 import SingleActionsMixin from '../mixins/singleActions'
 import ColumnsMixin from '../mixins/columns'
@@ -42,6 +43,7 @@ export default {
     probeHostDevices: Boolean,
     hiddenActionKeys: Array,
     showBaremetalIsolatedDevices: Boolean,
+    deviceScope: String,
     /** 虚拟机详情-透传设备列表：保留「更新GPU模式」为行首操作 */
     guestVmPassthroughListActions: {
       type: Boolean,
@@ -156,6 +158,15 @@ export default {
             formatter: val => {
               return `servers.id(guest_id).name.contains("${val}")`
             },
+          },
+          foreign_occupied: {
+            label: this.$t('compute.gpu.foreign_occupied.title'),
+            dropdown: true,
+            hidden: () => this.deviceScope === 'passthrough',
+            items: [
+              { label: this.$t('compute.gpu.foreign_occupied.yes'), key: 'true' },
+              { label: this.$t('compute.gpu.foreign_occupied.no'), key: 'false' },
+            ],
           },
           is_associated: {
             label: this.$t('network.is_associated'),
@@ -366,6 +377,7 @@ export default {
       return !this.isTemplate && !this.isProjectMode && !this.showBaremetalIsolatedDevices
     },
     gpuTableOverviewIndexs () {
+      if (this.deviceScope !== 'gpu') return []
       const totals = this.list?.totals || {}
       const items = []
       if (totals.total_fp16_tflops !== undefined && totals.total_fp16_tflops !== null) {
@@ -407,26 +419,78 @@ export default {
   },
   methods: {
     getParam () {
+      const fromProp = R.is(Function, this.getParams) ? (this.getParams() || {}) : (this.getParams || {})
+      const fromParent = this.sidePageDeviceParams()
+      const showBaremetal = this.showBaremetalIsolatedDevices || fromProp.show_baremetal_isolated_devices || fromParent.show_baremetal_isolated_devices
       const ret = {
-        ...(R.is(Function, this.getParams) ? this.getParams() : this.getParams),
+        ...fromParent,
+        ...fromProp,
         with_meta: true,
         details: true,
-        show_baremetal_isolated_devices: !!this.showBaremetalIsolatedDevices,
+        show_baremetal_isolated_devices: !!showBaremetal,
+      }
+      if (this.gpuResource === 'guestisolateddevices' && !ret.guest_id) {
+        const guestId = this.resId || this.sidePageResourceId()
+        if (guestId) ret.guest_id = guestId
+      }
+      const scope = this.resolveDeviceScope()
+      if (scope !== 'gpu' && scope !== 'passthrough') return ret
+      const expr = acceleratorDevTypeFilter(scope === 'gpu')
+      // guestisolateddevices has no dev_type column; push the condition onto isolated_devices.
+      if (this.gpuResource === 'guestisolateddevices') {
+        this.appendJointFilter(ret, `isolated_devices.id(isolated_device_id).${expr}`)
+        return ret
+      }
+      if (!ret.filter) {
+        ret.filter = expr
+      } else if (ret.filter !== expr && !(Array.isArray(ret.filter) && ret.filter.includes(expr))) {
+        ret.filter = [ret.filter, expr]
       }
       return ret
     },
-    genBaremetalParams (params) {
-      if (!this.showBaremetalIsolatedDevices) return params
+    appendJointFilter (params, expr) {
       const existing = params.joint_filter
       const jointFilters = existing ? (Array.isArray(existing) ? existing.slice() : [existing]) : []
-      const baremetalFilter = 'hosts.id(host_id).host_type.equals("baremetal")'
-      if (!jointFilters.includes(baremetalFilter)) {
-        jointFilters.push(baremetalFilter)
+      if (!jointFilters.includes(expr)) {
+        jointFilters.push(expr)
       }
-      return {
-        ...params,
-        joint_filter: jointFilters,
+      params.joint_filter = jointFilters
+      return params
+    },
+    resolveDeviceScope () {
+      if (this.deviceScope === 'gpu' || this.deviceScope === 'passthrough') return this.deviceScope
+      const tag = this.$vnode && this.$vnode.componentOptions && this.$vnode.componentOptions.tag
+      const key = this.$vnode && this.$vnode.key
+      const tokens = [tag, key, this.sidePageCurrentTab()]
+      for (let i = 0; i < tokens.length; i++) {
+        if (tokens[i] === 'gpu' || tokens[i] === 'gpu-device-list') return 'gpu'
+        if (tokens[i] === 'passthrough' || tokens[i] === 'passthrough-device-list') return 'passthrough'
       }
+      return ''
+    },
+    sidePageCurrentTab () {
+      const parent = this.$parent
+      const windowData = parent && parent.params && parent.params.windowData
+      return windowData && windowData.currentTab
+    },
+    sidePageDeviceParams () {
+      const tab = this.sidePageCurrentTab()
+      if (tab !== 'gpu-device-list' && tab !== 'passthrough-device-list') return {}
+      const parent = this.$parent
+      const raw = parent && (parent.componentParams || parent.getParams)
+      if (!raw || typeof raw !== 'object') return {}
+      return { ...raw }
+    },
+    sidePageResourceId () {
+      const parent = this.$parent
+      if (!parent) return ''
+      return parent.id || (parent.detailData && parent.detailData.id) || ''
+    },
+    genBaremetalParams (params) {
+      if (!this.showBaremetalIsolatedDevices && !params.show_baremetal_isolated_devices) return params
+      // guestisolateddevices has no host_id; baremetal scope is show_baremetal_isolated_devices.
+      if (this.gpuResource === 'guestisolateddevices') return params
+      return this.appendJointFilter({ ...params }, 'hosts.id(host_id).host_type.equals("baremetal")')
     },
     handleOpenSidepage (row, tab) {
       this.initSidePageTab(tab)

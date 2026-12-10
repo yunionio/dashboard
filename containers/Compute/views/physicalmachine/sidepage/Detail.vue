@@ -200,7 +200,7 @@ export default {
           slots: {
             default: ({ row }, h) => {
               return [
-                <a onClick={ () => this.$emit('tab-change', 'gpu-list') }>{row.isolated_device_count || 0}</a>,
+                <a onClick={ () => this.$emit('tab-change', 'passthrough-device-list') }>{row.isolated_device_count || 0}</a>,
               ]
             },
           },

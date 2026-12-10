@@ -19,6 +19,7 @@
     <component
       v-bind="listActives"
       :is="params.windowData.currentTab"
+      :key="params.windowData.currentTab"
       :data="componentData"
       :serverColumns="columns"
       :res-id="data.id"
@@ -28,6 +29,7 @@
       :on-manager="onManager"
       :show-create-action="false"
       :isPageDestroyed="isPageDestroyed"
+      :device-scope="deviceScopeForTab"
       taskResource="compute-tasks"
       gpuResource="guestisolateddevices"
       @refresh="refresh"
@@ -37,7 +39,6 @@
 </template>
 
 <script>
-import * as R from 'ramda'
 import GpuList from '@Compute/views/gpu/components/List'
 import ContainerList from '@Compute/views/pod-container/components/List'
 import SidePageMixin from '@/mixins/sidePage'
@@ -62,7 +63,8 @@ export default {
     DiskList,
     SecgroupList,
     Monitor,
-    GpuList,
+    'gpu-device-list': GpuList,
+    'passthrough-device-list': GpuList,
     // Alert,
     // Terminal,
   },
@@ -74,7 +76,8 @@ export default {
       { label: this.$t('compute.text_105'), key: 'secgroup-list' },
       { label: this.$t('compute.text_104'), key: 'network-list' },
       { label: this.$t('compute.text_376'), key: 'disk-list' },
-      { label: this.$t('compute.text_113'), key: 'gpu-list' },
+      { label: this.$t('compute.host.gpu_models.title'), key: 'gpu-device-list' },
+      { label: this.$t('compute.text_113'), key: 'passthrough-device-list' },
       { label: this.$t('compute.text_608'), key: 'monitor' },
       // { label: this.$t('compute.text_1301'), key: 'alert' },
       { label: this.$t('table.title.task'), key: 'task-drawer' },
@@ -115,9 +118,9 @@ export default {
           detail: true,
         }
       }
-      if (this.params.windowData.currentTab === 'gpu-list') {
+      if (this.isDeviceTab) {
         return {
-          guest_id: this.data.id,
+          guest_id: this.id || this.detailData.id,
         }
       }
       return null
@@ -162,6 +165,16 @@ export default {
       }
       return _[this.params.windowData.currentTab] || {}
     },
+    isDeviceTab () {
+      const tab = this.params.windowData.currentTab
+      return tab === 'gpu-device-list' || tab === 'passthrough-device-list'
+    },
+    deviceScopeForTab () {
+      const tab = this.params.windowData.currentTab
+      if (tab === 'gpu-device-list') return 'gpu'
+      if (tab === 'passthrough-device-list') return 'passthrough'
+      return undefined
+    },
     listId () {
       switch (this.params.windowData.currentTab) {
         case 'network-list':
@@ -172,8 +185,10 @@ export default {
           return 'SecgroupLiskForVmContainerInstanceSidePage'
         case 'event-drawer':
           return 'EventListForVmContainerInstanceSidePage'
-        case 'gpu-list':
-          return 'GpuListForVmContainerInstanceSidePage'
+        case 'gpu-device-list':
+          return 'GpuDeviceListForVmContainerInstanceSidePage'
+        case 'passthrough-device-list':
+          return 'PassthroughDeviceListForVmContainerInstanceSidePage'
         case 'container-list':
           return 'ContainerListForVmContainerInstanceSidePage'
         default:
@@ -227,7 +242,7 @@ export default {
   methods: {
     initHiddenTab () {
       if (this.listRowData.brand !== 'OneCloud') {
-        this.detailTabs = R.remove(R.findIndex(R.propEq('key', 'gpu-list'))(this.detailTabs), 1, this.detailTabs)
+        this.detailTabs = this.detailTabs.filter(item => item.key !== 'gpu-device-list' && item.key !== 'passthrough-device-list')
       }
     },
     initChangeTab () {
