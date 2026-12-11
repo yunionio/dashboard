@@ -46,7 +46,7 @@
         </a-radio-group>
         <a-label v-else-if="isEditMode || isCatalogMode">{{ llmTypeName }}</a-label>
       </a-form-item>
-      <a-form-item :label="$t('aice.llm_sku.categories')">
+      <a-form-item v-if="showModelCategories" :label="$t('aice.llm_sku.categories')">
         <a-select
           v-decorator="decorators.categories"
           mode="multiple"
@@ -680,11 +680,15 @@ export default {
       : null
     const isCatalogImport = !!getCatalogSpecId(this.catalogSpec) && this.catalogSubmitType === 'import'
     const isLocalPathImport = this.importMode === 'local_path'
-    // Category seed: existing SKU value > catalog spec categories > ['llm'].
-    const initialCategories = normalizeAiModelCategoryList(
-      (Array.isArray(data.categories) && data.categories.length ? data.categories : null) ||
-      (this.catalogSpec ? resolveImportCategories(this.catalogSpec, this.catalogSet) : null),
-    )
+    // Desktop and agent templates have no serving category. Do not seed ['llm'],
+    // which the form would show as 对话 and submit on create.
+    const showModelCategories = !isApplyType && !isDesktopType
+    const initialCategories = showModelCategories
+      ? normalizeAiModelCategoryList(
+        (Array.isArray(data.categories) && data.categories.length ? data.categories : null) ||
+        (this.catalogSpec ? resolveImportCategories(this.catalogSpec, this.catalogSet) : null),
+      )
+      : undefined
     const deviceRowsInit = aggregateDevicesToRows(devices)
     const deviceFieldInit = (LLM_TYPE_FORM_CONFIG[initialLlmTypeForSpec] || []).find(f => f.fieldKey === 'device')
     const isLocalPathSkuInit = isLocalPathImport || (this.mode === 'edit' && String(data?.source || '').trim() === 'local_path')
@@ -762,6 +766,7 @@ export default {
       llmRouteCtx,
       isApplyType,
       isDesktopType,
+      showModelCategories,
       llmTypeOptions: llmTypeOptions.map(opt => ({ id: opt.id, name: this.$t(opt.name) })),
       dict,
       portMappings,
@@ -815,9 +820,11 @@ export default {
           'categories',
           {
             initialValue: initialCategories,
-            rules: [
-              { required: true, message: this.$t('common.tips.select', [this.$t('aice.llm_sku.categories')]) },
-            ],
+            rules: showModelCategories
+              ? [
+                { required: true, message: this.$t('common.tips.select', [this.$t('aice.llm_sku.categories')]) },
+              ]
+              : [],
           },
         ],
         local_path: [
@@ -1817,7 +1824,9 @@ export default {
         enable_cgroup_cpu: !!enable_cgroup_cpu,
         enable_cgroup_memory: !!enable_cgroup_memory,
         volumes,
-        categories: normalizeAiModelCategoryList(values.categories || this.form?.fd?.categories),
+      }
+      if (this.showModelCategories) {
+        data.categories = normalizeAiModelCategoryList(values.categories || this.form?.fd?.categories)
       }
       if (hasVolume) {
         data.disk_size = sizeMb
@@ -1961,7 +1970,12 @@ export default {
         const catTypeSpec = hfImport.llm_spec?.[llmType]
         const payload = { ...data, ...hfImport }
         // The form lets users adjust categories; do not let the catalog default win.
-        payload.categories = data.categories || hfImport.categories
+        // Desktop and agent templates do not carry a model category.
+        if (this.showModelCategories) {
+          payload.categories = data.categories || hfImport.categories
+        } else {
+          delete payload.categories
+        }
         if (catTypeSpec || formTypeSpec) {
           payload.llm_spec = {
             [llmType]: {
@@ -2015,14 +2029,13 @@ export default {
         : buildLocalPathHostPaths(localPath, llmType)
       const formTypeSpec = data.llm_spec?.[llmType] || {}
       const preferHosts = normalizePreferHosts(mergedValues.prefer_hosts)
-      return {
+      const payload = {
         ...data,
         llm_type: llmType,
         source: 'local_path',
         local_path: localPath,
         prefer_hosts: preferHosts,
         host_paths: hostPaths,
-        categories: normalizeAiModelCategoryList(mergedValues.categories || data.categories),
         generate_name: data.name,
         llm_spec: {
           [llmType]: {
@@ -2031,6 +2044,12 @@ export default {
           },
         },
       }
+      if (this.showModelCategories) {
+        payload.categories = normalizeAiModelCategoryList(mergedValues.categories || data.categories)
+      } else {
+        delete payload.categories
+      }
+      return payload
     },
     async handleLocalPathImport () {
       this.loading = true
