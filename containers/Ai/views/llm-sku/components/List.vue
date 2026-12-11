@@ -54,6 +54,11 @@ export default {
     },
   },
   data () {
+    const routeCtx = parseLlmRoute(this.$route.path)
+    const listFilterOptions = { ...filterOptions }
+    if (routeCtx.isApplyType || routeCtx.isDesktopType) {
+      delete listFilterOptions.categories
+    }
     return {
       listContainerHeight: MIN_LIST_HEIGHT,
       heightTimers: [],
@@ -61,7 +66,7 @@ export default {
         id: this.id,
         resource: 'llm_skus',
         getParams: this.getParam,
-        filterOptions,
+        filterOptions: listFilterOptions,
         hiddenColumns: [],
         steadyStatus: {
           status: getLlmSkuListSteadyStatuses(),
