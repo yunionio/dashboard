@@ -45,7 +45,7 @@ export default {
     },
   },
   data () {
-    const { isDesktopType } = parseLlmRoute(this.$route.path)
+    const { isDesktopType, isApplyType } = parseLlmRoute(this.$route.path)
     return {
       isDesktopType,
       credentialNamesMap: {},
@@ -71,7 +71,7 @@ export default {
           ? []
           : [
             getLlmModelNameTableColumn({ vm: this }),
-            getLlmSkuCategoriesTableColumn(),
+            ...(isApplyType ? [] : [getLlmSkuCategoriesTableColumn()]),
             getSourceTableColumn(),
             {
               field: 'backend_parameters',
