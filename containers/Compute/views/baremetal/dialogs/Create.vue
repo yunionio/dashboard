@@ -329,6 +329,12 @@ export default {
             step: 2,
           },
           {
+            value: 'raid5',
+            label: 'Raid5',
+            min: 3,
+            step: 1,
+          },
+          {
             value: 'raid10',
             label: 'Raid10',
             min: 4,
