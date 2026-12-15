@@ -1479,8 +1479,8 @@ export default {
     },
   },
   mounted () {
+    this.$store.dispatch('auth/getCapabilities').catch(() => {})
     if (this.isCatalogMode) {
-      this.$store.dispatch('auth/getCapabilities').catch(() => {})
       this.$nextTick(() => this.applyCatalogSpec())
       if (this.isCatalogImportMode) {
         this.initCatalogImportSources()

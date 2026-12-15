@@ -3,9 +3,10 @@
     <monitor-signal-cards
       v-if="llmId"
       :llm-id="llmId"
+      :is-lmcache="isLmcache"
       :scrape-capable="scrapeCapable" />
     <a-tabs :activeKey="activeTab" @change="handleTabChange">
-      <a-tab-pane key="engine" :tab="$t('aice.llm.monitor.tab.engine')">
+      <a-tab-pane key="engine" :tab="isLmcache ? $t('aice.llm.monitor.tab.cache') : $t('aice.llm.monitor.tab.engine')">
         <dashboard-cards
           v-if="llmId"
           ref="engineCards"
@@ -30,7 +31,7 @@ import DashboardCards from '@Monitor/components/MonitorCard/DashboardCards'
 import { buildPanelName } from '@Monitor/utils'
 import WindowsMixin from '@/mixins/windows'
 import MonitorSignalCards from '../components/MonitorSignalCards'
-import { LLM_ENGINE_MONITOR, POD_MONITOR } from '../constants'
+import { LLM_CACHE_MONITOR, LLM_ENGINE_MONITOR, POD_MONITOR } from '../constants'
 
 export default {
   name: 'LlmMonitorSidepage',
@@ -64,14 +65,28 @@ export default {
     llmId () {
       return this.resId || this.data?.id || ''
     },
+    backend () {
+      return (this.data?.llm_type || this.data?.backend || '').toLowerCase()
+    },
+    isLmcache () {
+      return this.backend === 'lmcache' || this.data?.owner_kind === 'llm_cache_service'
+    },
+    lmcacheRole () {
+      return (this.data?.lmcache_role || this.data?.llm_spec?.lmcache?.role || '').toLowerCase()
+    },
     scrapeCapable () {
+      if (this.isLmcache) {
+        // Coordinator pods have no Prometheus metrics endpoint.
+        return this.lmcacheRole !== 'coordinator'
+      }
       const backend = (this.data?.llm_type || this.data?.backend || '').toLowerCase()
       if (backend === 'ollama') return false
       if (this.data?.dist_role === 'follower') return false
       return true
     },
     enginePanels () {
-      return LLM_ENGINE_MONITOR.map(item => ({
+      const panels = this.isLmcache ? LLM_CACHE_MONITOR : LLM_ENGINE_MONITOR
+      return panels.map(item => ({
         panel_name: buildPanelName(item.label, item.metric, item.fromItem, item.seleteItem),
         constants: item,
         queryData: this.genQueryData(item, 'llm_id', this.llmId),
