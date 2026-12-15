@@ -214,6 +214,21 @@ export default {
       ...(expectStatus.llmDeployment?.danger || []),
     ],
   },
+  LlmCacheServiceSidePage: {
+    resource: 'llm_cache_services',
+    getParams: () => ({ details: true }),
+    steadyStatus: {
+      cache_status: [
+        ...(expectStatus.llmCache?.success || []),
+        ...(expectStatus.llmCache?.warning || []),
+        ...(expectStatus.llmCache?.danger || []),
+      ],
+      version_probe_status: [
+        ...(expectStatus.llmCacheVersionProbe?.success || []),
+        ...(expectStatus.llmCacheVersionProbe?.danger || []),
+      ],
+    },
+  },
   LlmBenchmarkSidePage: {
     resource: 'llm_benchmarks',
     steadyStatus: {

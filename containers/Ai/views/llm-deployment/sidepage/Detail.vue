@@ -109,6 +109,16 @@ export default {
           },
         },
         {
+          field: 'extended_kv_cache',
+          title: this.$t('aice.llm_deployment.extended_kv_cache'),
+          formatter: ({ row }) => {
+            const cfg = row.extended_kv_cache
+            if (!cfg || !cfg.enabled) return this.$t('common.false')
+            const id = cfg.cache_service_id || '-'
+            return `${this.$t('common.true')} (${id})`
+          },
+        },
+        {
           field: 'distributed_inference',
           title: this.$t('aice.llm_deployment.distributed_inference'),
           formatter: ({ row }) => {
