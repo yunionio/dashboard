@@ -19,6 +19,8 @@ const LlmDeployment = () => import(/* webpackChunkName: "k8s" */ /* webpackPrefe
 const LlmDeploymentCreate = () => import(/* webpackChunkName: "k8s" */ /* webpackPrefetch: true */ '@Ai/views/llm-deployment/create')
 const LlmDeploymentDeployFromModelSets = () => import(/* webpackChunkName: "k8s" */ /* webpackPrefetch: true */ '@Ai/views/llm-deployment/deploy-from-model-sets')
 const LlmDeploymentDeployFromHuggingFace = () => import(/* webpackChunkName: "k8s" */ /* webpackPrefetch: true */ '@Ai/views/llm-deployment/deploy-from-huggingface')
+const LlmCacheService = () => import(/* webpackChunkName: "k8s" */ /* webpackPrefetch: true */ '@Ai/views/llm-cache-service')
+const LlmCacheServiceCreate = () => import(/* webpackChunkName: "k8s" */ /* webpackPrefetch: true */ '@Ai/views/llm-cache-service/create')
 const AppLlm = () => import(/* webpackChunkName: "k8s" */ '@Application/views/app-llm')
 const AppLlmSku = () => import(/* webpackChunkName: "k8s" */ '@Application/views/app-llm-sku')
 const AgentLlmImage = () => import(/* webpackChunkName: "k8s" */ '@Ai/views/agent-llm-image')
@@ -284,6 +286,32 @@ export default {
               name: 'LlmImageList',
               path: '',
               component: LlmImage,
+            },
+          ],
+        },
+        {
+          path: '/llm-cache-service',
+          meta: {
+            label: i18n.t('aice.llm_cache_service'),
+            permission: 'llm_cache_services_list',
+            hidden: (userInfo, menu) => {
+              if (isScopedPolicyMenuHidden('sub_hidden_menus.llm_cache_service')) {
+                return true
+              }
+              return featureMenuHiddenCheck(menu)
+            },
+          },
+          component: Layout,
+          children: [
+            {
+              name: 'LlmCacheServiceList',
+              path: '',
+              component: LlmCacheService,
+            },
+            {
+              name: 'LlmCacheServiceCreate',
+              path: 'create',
+              component: LlmCacheServiceCreate,
             },
           ],
         },
