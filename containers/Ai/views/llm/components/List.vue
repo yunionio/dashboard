@@ -202,6 +202,7 @@ export default {
     },
     getParam () {
       const ret = {
+        exclude_cache_pods: true,
         ...this.getParams,
         llm_types: this.llmRouteCtx.llmTypes,
         details: true,

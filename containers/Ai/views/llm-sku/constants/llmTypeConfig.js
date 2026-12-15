@@ -13,6 +13,7 @@ export const LLM_TYPE_OPTIONS = [
   { id: 'vllm', name: 'aice.llm_type.vllm' },
   { id: 'comfyui', name: 'aice.llm_type.comfyui' },
   { id: 'sglang', name: 'aice.llm_type.sglang' },
+  { id: 'lmcache', name: 'aice.llm_type.lmcache' },
 ]
 
 /**

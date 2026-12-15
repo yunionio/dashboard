@@ -91,6 +91,10 @@ export default {
       if ((this.isApplyType || this.isDesktopType) && this.childPageData?.llm_type !== 'comfyui') {
         return ret.filter(item => item.key !== 'model')
       }
+      // Cache server/coordinator pods do not mount models; hide the model tab.
+      if (this.childPageData?.owner_kind === 'llm_cache_service') {
+        return ret.filter(item => item.key !== 'model')
+      }
       return ret
     },
     getParams () {
