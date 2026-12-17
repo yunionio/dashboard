@@ -20,6 +20,22 @@ export default {
       getEnabledTableColumn(),
       getDeploymentCategoriesTableColumn(),
       { field: 'model_key', title: this.$t('aice.aiproxy.model_key'), minWidth: 140 },
+      {
+        field: 'router_enabled',
+        title: this.$t('aice.aiproxy.router_enabled'),
+        width: 100,
+        formatter: ({ row }) => row.router_enabled ? this.$t('status.enabled.true') : this.$t('status.enabled.false'),
+      },
+      {
+        field: 'router_backend',
+        title: this.$t('aice.aiproxy.router_backend'),
+        width: 120,
+        formatter: ({ row }) => {
+          if (!row.router_enabled) return '-'
+          const key = `aice.aiproxy.router_backend.${row.router_backend || 'systemone'}`
+          return this.$te(key) ? this.$t(key) : (row.router_backend || '-')
+        },
+      },
       { field: 'priority', title: this.$t('aice.aiproxy.priority'), width: 90 },
       getAiProxyNodeLinkColumn(this),
       getProjectTableColumn(),
