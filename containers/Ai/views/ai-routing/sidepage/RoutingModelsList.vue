@@ -80,6 +80,18 @@ export default {
           },
         },
         { field: 'priority', title: this.$t('aice.aiproxy.priority'), width: 90 },
+        {
+          field: 'cost_tier',
+          title: this.$t('aice.aiproxy.cost_tier'),
+          width: 100,
+          formatter: ({ row }) => this.tierLabel(row.cost_tier),
+        },
+        {
+          field: 'capability_tier',
+          title: this.$t('aice.aiproxy.capability_tier'),
+          width: 100,
+          formatter: ({ row }) => this.tierLabel(row.capability_tier),
+        },
         getEnabledTableColumn(),
       ],
       groupActions: [
@@ -212,6 +224,11 @@ export default {
           response.data.total = rows.length
         }
       }
+    },
+    tierLabel (tier) {
+      if (!tier) return this.$t('aice.aiproxy.tier_auto')
+      const key = `aice.aiproxy.tier.${tier}`
+      return this.$te(key) ? this.$t(key) : tier
     },
     async enrichRowsWithProviderKind (response) {
       const rows = response?.data?.data
