@@ -13,6 +13,19 @@
             :icon-size="18" />
         </a-form-model-item>
         <a-form-model-item v-if="connectivityTested" :label="$t('aice.aiproxy.model_key')" required>
+          <div class="d-flex mb-2" style="gap: 8px">
+            <a-input
+              v-model="manualModelInput"
+              allow-clear
+              :placeholder="$t('aice.aiproxy.manual_model_placeholder')"
+              @pressEnter="handleAddManualModel" />
+            <a-button @click="handleAddManualModel">{{ $t('aice.aiproxy.manual_model_add') }}</a-button>
+          </div>
+          <a-alert
+            type="info"
+            show-icon
+            :message="$t('aice.aiproxy.manual_model_hint')"
+            class="mb-2" />
           <a-input
             v-model="modelSearch"
             allow-clear
@@ -61,6 +74,7 @@ import TestButton from '@/sections/TestButton'
 import AiproxyProviderLabel from '@Ai/components/AiproxyProviderLabel'
 import { fetchProviderModelKeyOptions } from '@Ai/utils/aiModelNames'
 import { aiModelCategoryOptions, isChatCategory } from '@Ai/constants/aiModelCategory'
+import providerConnectivityModels from '@Ai/mixins/providerConnectivityModels'
 
 function defaultMeta (model = {}) {
   return {
@@ -73,7 +87,7 @@ function defaultMeta (model = {}) {
 export default {
   name: 'AiProviderSetModelsDialog',
   components: { AiproxyProviderLabel, TestButton },
-  mixins: [DialogMixin, WindowsMixin],
+  mixins: [DialogMixin, WindowsMixin, providerConnectivityModels],
   data () {
     return {
       loading: false,
@@ -225,6 +239,8 @@ export default {
         }
       })
       this.modelMeta = nextMeta
+      this.mergeManualModelsIntoAvailable()
+      this.ensureDecisionModelSuggestion(this.provider.config?.base_url)
       const keys = this.availableModels.map(item => item.model_key)
       if (preserveSelection && this.selectedModelKeys.length) {
         const kept = this.selectedModelKeys.filter(key => keys.includes(key))
