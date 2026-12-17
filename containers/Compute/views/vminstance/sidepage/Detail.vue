@@ -18,7 +18,7 @@ import * as R from 'ramda'
 import { ALL_STORAGE, SERVER_TYPE } from '@Compute/constants/index'
 import PasswordFetcher from '@Compute/sections/PasswordFetcher'
 import { formatCpuNumaPin } from '@Compute/views/vminstance/utils'
-import { formatServerSecgroupText, getNetworkTags, renderNetworkTagNodes } from '@Compute/utils/secgroupDisplay'
+import { formatServerSecgroupText, getNetworkTags, getUnmatchedNetworkTags, renderServerSecgroupNodes } from '@Compute/utils/secgroupDisplay'
 import { getPortMappingDetailColumn } from '@Compute/utils/portMappingDisplay'
 import { getIsolatedDeviceDetailColumns } from '@Compute/views/gpu/utils/columns'
 import {
@@ -389,7 +389,23 @@ export default {
                 default: ({ row }) => {
                   const networkTags = getNetworkTags(row)
                   if (networkTags.length) {
-                    return renderNetworkTagNodes(networkTags)
+                    const nodes = []
+                    if (row.secgroups?.length) {
+                      row.secgroups.forEach((item) => {
+                        nodes.push(
+                          <list-body-cell-wrap copy hideField={true} field='name' row={item} message={item.name}>
+                            <side-page-trigger permission='secgroups_get' name='SecGroupSidePage' id={item.id} vm={this}>{item.name}</side-page-trigger>
+                          </list-body-cell-wrap>,
+                        )
+                      })
+                    }
+                    const unmatchedNodes = renderServerSecgroupNodes({
+                      ...row,
+                      secgroups: [],
+                      network_tags: getUnmatchedNetworkTags(row),
+                    })
+                    if (unmatchedNodes) nodes.push(...unmatchedNodes)
+                    return nodes.length ? nodes : '-'
                   }
                   if (!row.secgroups?.length) return '-'
                   return row.secgroups.map((item) => {
