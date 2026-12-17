@@ -5,9 +5,15 @@
       <a-alert class="mb-2" type="warning" :message="message" />
       <dialog-selected-tips :name="$t('dictionary.server')" :count="params.data.length" :action="$t('compute.text_1116')" />
       <dialog-table v-if="params.columns && params.columns.length > 0" :data="params.data" :columns="(params.columns || []).slice(0, 3)" />
-      <loader loading v-if="!(bindedSecgroupsLoaded && secgroupsInitLoaded)" />
-      <a-form :form="form.fc" hideRequiredMark v-show="bindedSecgroupsLoaded && secgroupsInitLoaded" v-bind="formItemLayout">
-        <a-form-item v-if="params.type === 'vminstance'" :label="$t('compute.nic')" :extra="$t('compute.nic_empty_secgroups_tip')">
+      <loader loading v-if="!(bindedSecgroupsLoaded && formReady)" />
+      <a-form :form="form.fc" hideRequiredMark v-show="bindedSecgroupsLoaded && formReady" v-bind="formItemLayout">
+        <a-form-item v-if="isGoogle" :label="$t('compute.text_175')">
+          <a-radio-group v-decorator="decorators.secgroup_type" @change="handleTypeChange">
+            <a-radio-button :value="secgroupTypeBind">{{ $t('compute.text_36') }}</a-radio-button>
+            <a-radio-button :value="secgroupTypeNetworkTag">{{ $t('compute.network_tag') }}</a-radio-button>
+          </a-radio-group>
+        </a-form-item>
+        <a-form-item v-if="params.type === 'vminstance' && !isNetworkTagMode" :label="$t('compute.nic')" :extra="$t('compute.nic_empty_secgroups_tip')">
           <base-select
             class="w-100"
             v-decorator="decorators.nic"
@@ -15,8 +21,8 @@
             :select-props="{ allowClear: true, placeholder: $t('compute.text_193') }"
             @change="handleNicChange" />
         </a-form-item>
-        <a-form-item :label="$t('compute.text_105')">
-          <div slot="extra">{{$t('compute.text_1242', [max])}}<!-- <help-link :href="href">{{$t('compute.text_189')}}</help-link> -->
+        <a-form-item v-if="!isNetworkTagMode" :label="$t('compute.text_105')">
+          <div slot="extra">{{$t('compute.text_1242', [max])}}
             <dialog-trigger :vm="params.vm" :extParams="{ tenant, domain }" :name="$t('compute.text_189')" value="CreateSecgroupDialog" resource="secgroups" @success="successCallback" />
           </div>
           <base-select
@@ -32,6 +38,17 @@
             :init-loaded.sync="secgroupsInitLoaded"
             :select-props="{ allowClear: true, placeholder: $t('compute.text_190'), mode: 'multiple' }" />
         </a-form-item>
+        <a-form-item v-else :label="$t('compute.network_tag')">
+          <div slot="extra">{{ $t('validator.secgroupNetworkTag') }}</div>
+          <a-select
+            class="w-100"
+            v-decorator="decorators.network_tags"
+            mode="tags"
+            allow-clear
+            :show-arrow="false"
+            :placeholder="$t('compute.network_tag_placeholder')"
+            :token-separators="[',']" />
+        </a-form-item>
       </a-form>
     </div>
     <div slot="footer">
@@ -43,27 +60,49 @@
 <script>
 import { mapGetters } from 'vuex'
 import * as R from 'ramda'
+import { SECGROUP_OPTIONS_MAP } from '@Compute/constants'
+import { getNetworkTags, isServerNetworkTagMode } from '@Compute/utils/secgroupDisplay'
 import DialogMixin from '@/mixins/dialog'
 import WindowsMixin from '@/mixins/windows'
 import { HYPERVISORS_MAP, isUcloudLikeProvider } from '@/constants'
 import { SECGROUP_LIST_FOR_VMINSTANCE_SIDEPAGE_REFRESH } from '@/constants/event-bus'
+import { validate } from '@/utils/validate'
 
 export default {
   name: 'VmSetSecgroupDialog',
   mixins: [DialogMixin, WindowsMixin],
   data () {
+    const server = this.params.data[0] || {}
+    const initialType = (server.hypervisor === HYPERVISORS_MAP.google.key && isServerNetworkTagMode(server))
+      ? SECGROUP_OPTIONS_MAP.networkTag.key
+      : SECGROUP_OPTIONS_MAP.bind.key
     const validateSecgroups = (rule, value, callback) => {
+      if (this.isNetworkTagMode) {
+        return callback()
+      }
       const maxError = this.isBindOne ? this.$t('compute.text_1243') : this.$t('compute.text_1244')
       const minError = this.$t('compute.text_192')
       const max = this.isBindOne ? 1 : 5
-      if (value.length > max) {
+      const list = value || []
+      if (list.length > max) {
         return callback(maxError)
       }
       if (this.params.type === 'vminstance' && this.form.fd.nic) {
         return callback()
       }
-      if (value.length < 1) {
+      if (list.length < 1) {
         return callback(minError)
+      }
+      return callback()
+    }
+    const validateNetworkTags = (rule, value, callback) => {
+      if (!this.isNetworkTagMode) {
+        return callback()
+      }
+      const tags = (value || []).map(t => String(t).trim()).filter(Boolean)
+      const invalidTag = tags.find(tag => validate(tag, 'secgroupNetworkTag') !== true)
+      if (invalidTag) {
+        return callback(this.$t('validator.secgroupNetworkTag'))
       }
       return callback()
     }
@@ -80,9 +119,16 @@ export default {
         }),
         fd: {
           nic: null,
+          secgroup_type: initialType,
         },
       },
       decorators: {
+        secgroup_type: [
+          'secgroup_type',
+          {
+            initialValue: initialType,
+          },
+        ],
         nic: [
           'nic',
           {
@@ -95,10 +141,19 @@ export default {
         secgroups: [
           'secgroups',
           {
-            initialValue: this.params.data[0].secgroups && this.params.data[0].secgroups.map(item => item.id),
+            initialValue: server.secgroups && server.secgroups.map(item => item.id),
             validateFirst: true,
             rules: [
               { validator: validateSecgroups, trigger: 'change' },
+            ],
+          },
+        ],
+        network_tags: [
+          'network_tags',
+          {
+            initialValue: getNetworkTags(server),
+            rules: [
+              { validator: validateNetworkTags, trigger: 'change' },
             ],
           },
         ],
@@ -116,6 +171,8 @@ export default {
       bindedSecgroupsLoaded: false,
       secgroupOptions: [],
       nicOptions: [],
+      secgroupTypeBind: SECGROUP_OPTIONS_MAP.bind.key,
+      secgroupTypeNetworkTag: SECGROUP_OPTIONS_MAP.networkTag.key,
     }
   },
   computed: {
@@ -124,6 +181,16 @@ export default {
       return this.nicOptions.find(item => item.value === this.form.fd.nic)
     },
     ...mapGetters(['isAdminMode', 'scope']),
+    isGoogle () {
+      return this.params.data[0].hypervisor === HYPERVISORS_MAP.google.key ||
+        this.params.data[0].provider === HYPERVISORS_MAP.google.provider
+    },
+    isNetworkTagMode () {
+      return this.isGoogle && this.form.fd.secgroup_type === SECGROUP_OPTIONS_MAP.networkTag.key
+    },
+    formReady () {
+      return this.isNetworkTagMode || this.secgroupsInitLoaded
+    },
     isAzure () {
       return this.params.data[0].provider === HYPERVISORS_MAP.azure.provider
     },
@@ -137,6 +204,9 @@ export default {
       return this.isAzure || this.isUCloud || this.isZStack
     },
     message () {
+      if (this.isNetworkTagMode) {
+        return this.$t('compute.network_tag_set_tip')
+      }
       let str = this.$t('compute.text_1245')
       if (this.isBindOne) {
         str = this.$t('compute.text_1246')
@@ -177,6 +247,12 @@ export default {
     this.fetchBindedSecgroups()
   },
   methods: {
+    handleTypeChange (e) {
+      this.form.fd.secgroup_type = e.target.value
+      this.$nextTick(() => {
+        this.form.fc.validateFields(['secgroups', 'network_tags'])
+      })
+    },
     initNicOptions () {
       const nics = this.params.data[0].nics || []
       this.nicOptions = nics.map(nic => {
@@ -189,28 +265,20 @@ export default {
       })
     },
     async handleNicChange (value) {
-      // 更新 fd.nic
       this.form.fd.nic = value
-      // 先清空当前选中的安全组
       this.form.fc.setFieldsValue({ secgroups: [] })
-      // 等待安全组选择器更新
       await this.$nextTick()
-      // 加载安全组数据
       await this.fetchBindedSecgroups()
-      // 确保安全组选择器已加载选项
       if (this.$refs.secgroupRef) {
         await this.$refs.secgroupRef.loadOpts()
       }
-      // 设置安全组
       await this.$nextTick()
       if (this.selectedNic) {
-        // 如果选择了网卡，使用网卡绑定的安全组
         const bindedSecgroupIds = this.getBindedSecgroupIds()
         if (bindedSecgroupIds.length > 0) {
           this.form.fc.setFieldsValue({ secgroups: bindedSecgroupIds })
         }
       } else {
-        // 如果清空了网卡，使用默认的虚拟机安全组
         const defaultSecgroupIds = this.params.data[0].secgroups && this.params.data[0].secgroups.map(item => item.id)
         if (defaultSecgroupIds && defaultSecgroupIds.length > 0) {
           this.form.fc.setFieldsValue({ secgroups: defaultSecgroupIds })
@@ -222,7 +290,6 @@ export default {
         return []
       }
       const selectedMac = this.selectedNic.value
-      // 从数据中获取已绑定的安全组
       const networkSecgroups = this.params.data[0].network_secgroups || []
       const currentNicSecgroup = networkSecgroups.find(item => item.mac === selectedMac)
       if (currentNicSecgroup && currentNicSecgroup.secgroups) {
@@ -238,14 +305,11 @@ export default {
     async fetchBindedSecgroups () {
       let bindedSecgroupIds = []
       if (this.selectedNic) {
-        // 如果选择了网卡，获取网卡绑定的安全组
         bindedSecgroupIds = this.getBindedSecgroupIds()
       } else {
-        // 如果没有选择网卡，使用虚拟机级别的安全组
         bindedSecgroupIds = this.params.data[0].secgroups ? this.params.data[0].secgroups.map(item => item.id) : []
       }
 
-      // 获取安全组详情
       if (bindedSecgroupIds.length > 0) {
         const manager = new this.$Manager('secgroups')
         try {
@@ -266,12 +330,14 @@ export default {
 
       this.decorators.secgroups[1].initialValue = bindedSecgroupIds
       this.bindedSecgroupsLoaded = true
+      if (this.isNetworkTagMode) {
+        this.secgroupsInitLoaded = true
+      }
     },
     async handleConfirm () {
       this.loading = true
       try {
         const values = await this.form.fc.validateFields()
-        // 如果选择了网卡，使用 set-network-secgroup 操作
         const manager = new this.$Manager('servers')
         if (this.selectedNic) {
           const data = {
@@ -285,11 +351,10 @@ export default {
             data,
           })
         } else {
-          // 如果没有选择网卡，使用原来的 set-secgroup 操作
           const ids = this.params.data.map(item => item.id)
-          const data = {
-            secgroup_ids: values.secgroups,
-          }
+          const data = this.isNetworkTagMode
+            ? { network_tags: values.network_tags || [] }
+            : { secgroup_ids: values.secgroups }
           await manager.batchPerformAction({
             ids,
             action: 'set-secgroup',
@@ -306,7 +371,7 @@ export default {
     },
     async successCallback () {
       await this.$refs.secgroupRef.loadOpts()
-      const secgroups = this.form.fc.getFieldValue('secgroups')
+      const secgroups = this.form.fc.getFieldValue('secgroups') || []
       const newSecgroup = this.secgroupOptions[0]
       secgroups.push(newSecgroup.id)
       this.form.fc.setFieldsValue({ secgroups: secgroups })
