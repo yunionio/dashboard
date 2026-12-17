@@ -1409,6 +1409,17 @@
       "partial": "Partially Synced",
       "failed": "Sync Failed"
     },
+    "llmCache": {
+      "pending": "Starting",
+      "ready": "Ready",
+      "degraded": "Degraded",
+      "failed": "Failed"
+    },
+    "llmCacheVersionProbe": {
+      "pending": "Probing",
+      "ready": "Probed",
+      "failed": "Probe Failed"
+    },
     "llmSku": {
       "unknown": "Unknown",
       "ready": "Ready",

@@ -1435,6 +1435,17 @@
       "partial": "Sincronizado parcialmente",
       "failed": "Error de sincronización"
     },
+    "llmCache": {
+      "pending": "Iniciando",
+      "ready": "Listo",
+      "degraded": "Degradado",
+      "failed": "Fallido"
+    },
+    "llmCacheVersionProbe": {
+      "pending": "Sondeando",
+      "ready": "Sondeado",
+      "failed": "Sondeo fallido"
+    },
     "llmSku": {
       "unknown": "Desconocido",
       "ready": "Normal",
