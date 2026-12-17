@@ -51,6 +51,8 @@ export default {
         ai_provider_id: '',
         ai_model_id: '',
         priority: 0,
+        cost_tier: undefined,
+        capability_tier: undefined,
       }
     },
     async loadRoutingModels () {
@@ -91,6 +93,8 @@ export default {
           ai_provider_id: m.ai_provider_id,
           ai_model_id: m.ai_model_id,
           priority: m.priority || 0,
+          cost_tier: m.cost_tier || undefined,
+          capability_tier: m.capability_tier || undefined,
         }))
     },
     async handleConfirm () {
