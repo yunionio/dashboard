@@ -1,6 +1,6 @@
 import PasswordFetcher from '@Compute/sections/PasswordFetcher'
 import { SERVER_TYPE } from '@Compute/constants'
-import { formatServerSecgroupText, getNetworkTags, renderNetworkTagNodes } from '@Compute/utils/secgroupDisplay'
+import { formatServerSecgroupText, renderServerSecgroupNodes } from '@Compute/utils/secgroupDisplay'
 import {
   getProjectTableColumn,
   getRegionTableColumn,
@@ -440,10 +440,9 @@ export default {
         slots: {
           default: ({ row }) => {
             if (this.isPreLoad && !row.secgroups && !row.network_tags?.length) return [<data-loading />]
-            const networkTags = getNetworkTags(row)
-            if (networkTags.length) return renderNetworkTagNodes(networkTags)
-            const text = formatServerSecgroupText(row)
-            return text || '-'
+            const nodes = renderServerSecgroupNodes(row)
+            if (nodes) return nodes
+            return formatServerSecgroupText(row) || '-'
           },
         },
         formatter: ({ row }) => {
