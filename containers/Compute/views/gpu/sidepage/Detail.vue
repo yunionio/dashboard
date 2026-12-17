@@ -1,14 +1,20 @@
 <template>
-  <detail
-    :on-manager="onManager"
-    :data="data"
-    :base-info="baseInfo"
-    :extra-info="extraInfo" />
+  <div>
+    <gpu-memory-distribution
+      v-if="showMonitor && isAcceleratorData"
+      :data="data" />
+    <detail
+      :on-manager="onManager"
+      :data="data"
+      :base-info="baseInfo"
+      :extra-info="extraInfo" />
+  </div>
 </template>
 
 <script>
 import WindowsMixin from '@/mixins/windows'
 import { isAcceleratorDevType } from '@Compute/constants'
+import GpuMemoryDistribution from './GpuMemoryDistribution'
 import {
   getReserveResourceColumn,
   getSharingModeColumn,
@@ -23,6 +29,9 @@ import {
 
 export default {
   name: 'GpuDetail',
+  components: {
+    GpuMemoryDistribution,
+  },
   mixins: [WindowsMixin],
   props: {
     data: {
@@ -32,6 +41,10 @@ export default {
     onManager: {
       type: Function,
       required: true,
+    },
+    showMonitor: {
+      type: Boolean,
+      default: false,
     },
   },
   data () {
@@ -117,6 +130,34 @@ export default {
           title: this.$t('compute.isolated_devices.vendor_device_id.title'),
         },
         {
+          field: 'index',
+          title: this.$t('compute.gpu.index.title'),
+          hidden: (row) => !isAcceleratorDevType(row.dev_type),
+          formatter: ({ row }) => (Number(row.index) >= 0 ? row.index : '-'),
+        },
+        {
+          field: 'addr',
+          title: this.$t('compute.gpu.pci_addr.title'),
+          formatter: ({ row }) => row.addr || '-',
+        },
+        {
+          field: 'device_path',
+          title: this.$t('compute.isolated_devices.device_path.title'),
+          formatter: ({ row }) => row.device_path || '-',
+        },
+        {
+          field: 'card_path',
+          title: this.$t('compute.gpu.card_path.title'),
+          hidden: (row) => !row.card_path,
+          formatter: ({ row }) => row.card_path,
+        },
+        {
+          field: 'render_path',
+          title: this.$t('compute.gpu.render_path.title'),
+          hidden: (row) => !row.render_path,
+          formatter: ({ row }) => row.render_path,
+        },
+        {
           field: 'driver_version',
           title: this.$t('compute.gpu.driver_runtime.title'),
           hidden: (row) => !isAcceleratorDevType(row.dev_type),
@@ -177,19 +218,18 @@ export default {
           hidden: (row) => row.sharing_mode === 'HAMI',
         },
       ],
-      extraInfo: [
-        {
+      extraInfo: gpuExtraInfo.length
+        ? [{
           title: this.$t('compute.text_497'),
-          items: [
-            {
-              field: 'addr',
-              title: 'PCI_BUS_ID',
-            },
-            ...gpuExtraInfo,
-          ],
-        },
-      ],
+          items: gpuExtraInfo,
+        }]
+        : null,
     }
+  },
+  computed: {
+    isAcceleratorData () {
+      return isAcceleratorDevType(this.data.dev_type)
+    },
   },
   methods: {
     handleOpenSidepage (row) {

@@ -2,8 +2,8 @@
   <base-side-page
     ref="sidePage"
     @cancel="cancelSidePage"
-    :title="$t('compute.text_113')"
-    icon="passthrough"
+    :title="pageTitle"
+    :icon="pageIcon"
     :res-name="detailData.name"
     :actions="params.actions"
     :current-tab="params.windowData.currentTab"
@@ -29,9 +29,11 @@
 import { mapGetters } from 'vuex'
 import SidePageMixin from '@/mixins/sidePage'
 import WindowsMixin from '@/mixins/windows'
+import { isAcceleratorDevType } from '@Compute/constants'
 import Actions from '@/components/PageList/Actions'
 import AssociatedInstances from './AssociatedInstances'
 import GpuDetail from './Detail'
+import Monitor from './Monitor'
 import SingleActionsMixin from '../mixins/singleActions'
 import ColumnsMixin from '../mixins/columns'
 export default {
@@ -40,20 +42,50 @@ export default {
     GpuDetail,
     Actions,
     AssociatedInstances,
+    GpuMonitor: Monitor,
   },
   mixins: [SidePageMixin, WindowsMixin, ColumnsMixin, SingleActionsMixin],
   data () {
     return {
       columns: [],
-      detailTabs: [
-        { label: this.$t('compute.text_238'), key: 'gpu-detail' },
-        { label: this.$t('compute.associated_instances'), key: 'associated-instances' },
-        { label: this.$t('compute.text_240'), key: 'event-drawer' },
-      ],
     }
   },
   computed: {
     ...mapGetters(['isProjectMode']),
+    showMonitor () {
+      const options = this.params && this.params.options
+      if (options && options.showMonitor !== undefined) return !!options.showMonitor
+      const matched = (this.$route && this.$route.matched) || []
+      for (let i = matched.length - 1; i >= 0; i--) {
+        const scope = matched[i].meta && matched[i].meta.deviceScope
+        if (scope) return scope === 'gpu'
+      }
+      return false
+    },
+    isKvmHost () {
+      const hostType = String(this.deviceHostType || '').toLowerCase()
+      return hostType === 'kvm' || hostType === 'hypervisor'
+    },
+    showGpuMonitor () {
+      return this.showMonitor && !this.isKvmHost
+    },
+    pageTitle () {
+      return this.showMonitor ? 'GPU' : this.$t('compute.text_113')
+    },
+    pageIcon () {
+      return this.showMonitor ? 'gpu' : 'passthrough'
+    },
+    detailTabs () {
+      const tabs = [
+        { label: this.$t('compute.text_238'), key: 'gpu-detail' },
+        { label: this.$t('compute.associated_instances'), key: 'associated-instances' },
+      ]
+      if (this.showGpuMonitor && isAcceleratorDevType(this.detailData.dev_type)) {
+        tabs.push({ label: this.$t('compute.monitor.gpu'), key: 'gpu-monitor' })
+      }
+      tabs.push({ label: this.$t('compute.text_240'), key: 'event-drawer' })
+      return tabs
+    },
     showSidePageActions () {
       return !this.isProjectMode && !this.params.options?.hideActions
     },
@@ -61,8 +93,11 @@ export default {
       return this.detailData.host_type || this.listRowData.host_type || ''
     },
     tabExtraProps () {
-      if (this.params.windowData.currentTab !== 'associated-instances') return {}
-      return { hostType: this.deviceHostType }
+      const props = { showMonitor: this.showMonitor }
+      if (this.params.windowData.currentTab === 'associated-instances') {
+        props.hostType = this.deviceHostType
+      }
+      return props
     },
     getParams () {
       if (this.params.windowData.currentTab === 'servers-list') {
