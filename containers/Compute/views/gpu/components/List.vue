@@ -492,12 +492,20 @@ export default {
       if (this.gpuResource === 'guestisolateddevices') return params
       return this.appendJointFilter({ ...params }, 'hosts.id(host_id).host_type.equals("baremetal")')
     },
+    getSidePageDetailParams () {
+      return {
+        details: true,
+        with_meta: true,
+        show_baremetal_isolated_devices: !!this.showBaremetalIsolatedDevices,
+      }
+    },
     handleOpenSidepage (row, tab) {
       this.initSidePageTab(tab)
       this.sidePageTriggerHandle(this, 'GpuSidePage', {
         id: row.id,
         resource: 'isolated_devices',
-        getParams: this.getParam,
+        getParams: this.getSidePageDetailParams,
+        showMonitor: this.resolveDeviceScope() !== 'passthrough',
         currentTab: 'servers-list',
         hideActions: this.showBaremetalIsolatedDevices,
       }, {
