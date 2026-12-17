@@ -211,7 +211,7 @@ export default {
       }
     },
     innerRows () {
-      return this.resolveRows(this.value)
+      return this.canonicalRows(this.value)
     },
     canRemoveRow () {
       return this.allowEmpty ? this.innerRows.length >= 1 : this.innerRows.length > 1
@@ -224,24 +224,18 @@ export default {
     value: {
       immediate: true,
       handler (val) {
-        const rows = this.resolveRows(val)
+        const rows = this.canonicalRows(val)
         while (this.rowKeys.length < rows.length) {
           this.rowKeys.push(uuid())
         }
         while (this.rowKeys.length > rows.length) {
           this.rowKeys.pop()
         }
-        this.maybeAutoFillVendors(rows)
-        this.maybeCoerceSharingModes(rows)
-        this.maybeClearOffBucketMemory(rows)
-        this.maybeClampMthreadsCount(rows)
+        this.syncRowsWithCapability(val)
       },
     },
     podPciModels () {
-      this.maybeCoerceSharingModes(this.innerRows)
-      this.maybeAutoFillVendors(this.innerRows)
-      this.maybeClearOffBucketMemory(this.innerRows)
-      this.maybeClampMthreadsCount(this.innerRows)
+      this.syncRowsWithCapability(this.value)
     },
   },
   methods: {
@@ -266,19 +260,15 @@ export default {
         return next
       })
     },
-    maybeCoerceSharingModes (rows) {
-      if (!Array.isArray(rows) || rows.length === 0) return
-      let changed = false
-      const next = rows.map((row) => {
-        const sharingMode = this.coerceSharingMode(row.sharing_mode)
-        if (sharingMode === row.sharing_mode) {
-          if (sharingMode === 'HAMI' || !row.memory_mb) return row
-          changed = true
-          const coerced = { ...row }
-          delete coerced.memory_mb
-          return coerced
-        }
-        changed = true
+    canonicalRows (rawRows) {
+      if (this.allowEmpty && (!Array.isArray(rawRows) || rawRows.length === 0)) {
+        return []
+      }
+      const base = Array.isArray(rawRows) && rawRows.length ? rawRows : [this.emptyRow()]
+      let rows = base.map((row) => {
+        const rawMode = resolveSharingMode(row?.sharing_mode)
+        const sharingMode = this.coerceSharingMode(rawMode)
+        if (sharingMode === rawMode) return row
         // Capability dropped this mode: reset mode and clear model selection.
         const coerced = { ...row, sharing_mode: sharingMode, model: undefined }
         delete coerced.memory_mb
@@ -289,14 +279,8 @@ export default {
         }
         return coerced
       })
-      if (changed) {
-        this.emitRows(next)
-      }
-    },
-    maybeAutoFillVendors (rows) {
-      if (!Array.isArray(rows) || rows.length === 0) return
-      let changed = false
-      const next = rows.map((row) => {
+      rows = this.resolveRows(rows)
+      rows = rows.map((row) => {
         if (String(row?.vendor || '').trim()) return row
         const sharingMode = resolveSharingMode(row?.sharing_mode)
         const model = String(row?.model || '').trim()
@@ -304,14 +288,35 @@ export default {
           model: model || undefined,
         })
         if (vendors.length === 1) {
-          changed = true
           return { ...row, vendor: vendors[0] }
         }
         return row
       })
-      if (changed) {
-        this.emitRows(next)
-      }
+      rows = rows.map((row) => {
+        if (!this.isRowMthreadsHami(row)) return row
+        const normalized = this.mthreadsMemoryValue(row)
+        const raw = parseInt(row?.memory_mb, 10)
+        const current = raw > 0 ? raw : undefined
+        if (current === normalized) return row
+        const copy = { ...row }
+        if (normalized) {
+          copy.memory_mb = normalized
+        } else {
+          delete copy.memory_mb
+        }
+        return copy
+      })
+      rows = rows.map((row) => {
+        if (!this.isRowMthreadsHami(row) || Number(row.count) <= 1) return row
+        return { ...row, count: 1 }
+      })
+      return this.resolveRows(rows)
+    },
+    syncRowsWithCapability (rawRows) {
+      const normalized = this.canonicalRows(rawRows)
+      if (JSON.stringify(normalized) === JSON.stringify(rawRows || [])) return
+      this.$emit('input', normalized)
+      this.$emit('change', normalized)
     },
     vendorOptionsForRow (row) {
       const sharingMode = resolveSharingMode(row?.sharing_mode)
@@ -428,36 +433,6 @@ export default {
     },
     mthreadsMemoryValue (row) {
       return normalizeMthreadsSgpuMemory(row?.memory_mb, mthreadsHamiMemoryMaxMb(row, this.podPciModels))
-    },
-    maybeClearOffBucketMemory (rows) {
-      if (!Array.isArray(rows) || rows.length === 0) return
-      let changed = false
-      const next = rows.map((row) => {
-        if (!this.isRowMthreadsHami(row)) return row
-        const normalized = this.mthreadsMemoryValue(row)
-        const raw = parseInt(row?.memory_mb, 10)
-        const current = raw > 0 ? raw : undefined
-        if (current === normalized) return row
-        changed = true
-        const copy = { ...row }
-        if (normalized) {
-          copy.memory_mb = normalized
-        } else {
-          delete copy.memory_mb
-        }
-        return copy
-      })
-      if (changed) this.emitRows(next)
-    },
-    maybeClampMthreadsCount (rows) {
-      if (!Array.isArray(rows) || rows.length === 0) return
-      let changed = false
-      const next = rows.map((row) => {
-        if (!this.isRowMthreadsHami(row) || Number(row.count) <= 1) return row
-        changed = true
-        return { ...row, count: 1 }
-      })
-      if (changed) this.emitRows(next)
     },
     onMemoryMbChange (index, memoryMb) {
       const rows = this.innerRows.map((row, i) => {

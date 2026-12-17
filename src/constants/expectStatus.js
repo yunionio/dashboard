@@ -694,6 +694,15 @@ export default {
     success: ['synced', 'disabled'],
     danger: ['failed'],
   },
+  llmCache: {
+    success: ['ready'],
+    warning: ['degraded'],
+    danger: ['failed'],
+  },
+  llmCacheVersionProbe: {
+    success: ['ready'],
+    danger: ['failed'],
+  },
   analysisAlarm: {
     success: ['available'],
     info: ['unknown'],

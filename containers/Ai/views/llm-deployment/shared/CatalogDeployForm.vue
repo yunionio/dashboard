@@ -78,6 +78,11 @@
       :llm-type="llmType"
       :manual="deployForm.placement_mode === 'manual'"
       @input="onPdChange" />
+
+    <extended-kv-cache-section
+      :value="deployForm.extended_kv_cache"
+      :llm-type="llmType"
+      @input="onExtendedKvChange" />
   </a-form-model>
 </template>
 
@@ -89,7 +94,9 @@ import { getParamsForType } from '@Ai/views/llm-sku/constants/llmTypeConfig'
 import { isValidDeviceRows, deviceRowNeedsVendor, isMultiCardMthreadsHamiRow, isOffBucketMthreadsHamiMemory } from '@Ai/utils/deviceFormUtils'
 import { categoriesNeedOmniImage, llmImageHasOmniCapability } from '@Ai/constants/aiModelCategory'
 import { createDefaultPdForm, isPdSupportedBackend } from '../utils/pdConfig'
+import { createDefaultExtendedKvForm } from '../utils/extendedKvCache'
 import PdDisaggregationSection from '../components/PdDisaggregationSection'
+import ExtendedKvCacheSection from '../components/ExtendedKvCacheSection'
 import ManualPlacementFields from '../components/ManualPlacementFields'
 
 export default {
@@ -99,6 +106,7 @@ export default {
     LlmGpuDevicesEditor,
     NameRepeated,
     PdDisaggregationSection,
+    ExtendedKvCacheSection,
     ManualPlacementFields,
   },
   props: {
@@ -197,9 +205,9 @@ export default {
     llmType (type) {
       this.$nextTick(() => this.ensureOmniImageSelected())
       if (!isPdSupportedBackend(type) && this.deployForm?.pd?.enabled) {
-        this.$set(this.deployForm, 'pd', createDefaultPdForm())
+        this.$set(this.deployForm, 'pd', createDefaultPdForm()); this.$set(this.deployForm, 'extended_kv_cache', this.deployForm.extended_kv_cache || createDefaultExtendedKvForm())
       } else if (!this.deployForm.pd) {
-        this.$set(this.deployForm, 'pd', createDefaultPdForm())
+        this.$set(this.deployForm, 'pd', createDefaultPdForm()); this.$set(this.deployForm, 'extended_kv_cache', this.deployForm.extended_kv_cache || createDefaultExtendedKvForm())
       }
     },
     'deployForm.llm_image_id' (id) {

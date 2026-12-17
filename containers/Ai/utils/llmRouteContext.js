@@ -1,4 +1,5 @@
 const INFERENCE_LLM_TYPES = ['vllm', 'sglang', 'ollama']
+const INFERENCE_IMAGE_LLM_TYPES = ['vllm', 'sglang', 'ollama', 'lmcache']
 const APP_LLM_TYPES = ['hermes-agent', 'openclaw', 'comfyui', 'dify']
 const DESKTOP_LLM_TYPES = ['desktop']
 
@@ -26,7 +27,7 @@ export function getLlmImageTypeFilter (path = '') {
   if (isAgentImageRoute) {
     return 'llm_type.notin(vllm,ollama,sglang,desktop)'
   }
-  return 'llm_type.in(vllm,ollama,sglang)'
+  return 'llm_type.in(vllm,ollama,sglang,lmcache)'
 }
 
 export function getAllowedImageLlmTypes (path = '') {
@@ -43,7 +44,7 @@ export function getAllowedImageLlmTypes (path = '') {
   if (isAgentImageRoute) {
     return [...APP_LLM_TYPES]
   }
-  return [...INFERENCE_LLM_TYPES]
+  return [...INFERENCE_IMAGE_LLM_TYPES]
 }
 
 export function isLlmImageMenuPath (path = '') {

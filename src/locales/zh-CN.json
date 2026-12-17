@@ -1431,6 +1431,17 @@
       "partial": "部分同步",
       "failed": "同步失败"
     },
+    "llmCache": {
+      "pending": "启动中",
+      "ready": "就绪",
+      "degraded": "部分就绪",
+      "failed": "失败"
+    },
+    "llmCacheVersionProbe": {
+      "pending": "探测中",
+      "ready": "已探测",
+      "failed": "探测失败"
+    },
     "llmSku": {
       "unknown": "未知",
       "ready": "就绪",
