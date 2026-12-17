@@ -7,6 +7,7 @@ import { getDefaultPortMappingsForType, getDefaultSkuSpecForType } from '@Ai/vie
 import { normalizeCatalogBackendParameters } from '@Ai/utils/backendParameters'
 import { createEmptyDeviceRow, expandRowsToDevices } from '@Ai/utils/deviceFormUtils'
 import { buildPdConfigPayload, buildManualUnitsPayload, blankManualUnit, createDefaultPdForm, isPdSupportedBackend } from '@Ai/views/llm-deployment/utils/pdConfig'
+import { buildExtendedKvCachePayload, createDefaultExtendedKvForm } from '@Ai/views/llm-deployment/utils/extendedKvCache'
 
 export const CATALOG_IMPORT_STORAGE_KEY = 'llm_catalog_import_context'
 
@@ -25,6 +26,7 @@ export function createDefaultDeployForm () {
     memory: 8192,
     disk_size: 20480,
     pd: createDefaultPdForm(),
+    extended_kv_cache: createDefaultExtendedKvForm(),
   }
 }
 
@@ -100,6 +102,8 @@ export function buildCatalogDeploymentPayload (deployForm, spec, llmType, pciMod
     const pdConfig = buildPdConfigPayload({ ...deployForm.pd, manual })
     if (pdConfig) payload.pd_config = pdConfig
   }
+  const extendedKv = buildExtendedKvCachePayload(deployForm.extended_kv_cache)
+  if (extendedKv) payload.extended_kv_cache = extendedKv
   const modelSpec = buildModelSpec(spec, llmType)
   if (modelSpec) payload.model_spec = modelSpec
   return payload
