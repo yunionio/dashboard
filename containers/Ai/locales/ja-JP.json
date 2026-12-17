@@ -609,6 +609,8 @@
   "aice.llm_deployment.parallel_mode.sglang_no_dp": "SGLang は DP に対応していません",
   "aice.llm_deployment.topology_badge": "トポロジー",
   "aice.llm_deployment.dist_role": "分散ロール",
+  "aice.llm_deployment.dist_role.leader_option": "リーダー",
+  "aice.llm_deployment.dist_role.follower_option": "フォロワー",
   "aice.llm_deployment.dist_role.single": "単一ホスト",
   "aice.llm_deployment.dist_role.leader": "リーダー ({0}/{1})",
   "aice.llm_deployment.dist_role.follower": "フォロワー ({0}/{1})",
