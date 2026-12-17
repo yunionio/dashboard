@@ -140,6 +140,11 @@
             </a-tab-pane>
           </a-tabs>
         </a-form-item>
+
+        <a-divider orientation="left">{{ $t('aice.llm_deployment.extended_kv_cache') }}</a-divider>
+        <extended-kv-cache-section
+          v-model="extendedKvForm"
+          :llm-type="selectedSkuDetail && selectedSkuDetail.llm_type" />
       </a-form>
     </page-body>
     <page-footer>
@@ -168,13 +173,15 @@ import { uuid } from '@/utils/utils'
 import validateForm from '@/utils/validate'
 import TopologyPreviewCard from '../components/TopologyPreviewCard'
 import PdDisaggregationSection from '../components/PdDisaggregationSection'
+import ExtendedKvCacheSection from '../components/ExtendedKvCacheSection'
 import ManualPlacementFields from '../components/ManualPlacementFields'
 import { createDefaultPdForm, buildPdConfigPayload, buildManualUnitsPayload, blankManualUnit, isPdSupportedBackend } from '../utils/pdConfig'
+import { createDefaultExtendedKvForm, buildExtendedKvCachePayload } from '../utils/extendedKvCache'
 import { getParallelModeOptions, PARALLEL_MODES } from '../utils/topology'
 
 export default {
   name: 'LlmDeploymentCreate',
-  components: { LlmSkuSelect, ServerNetwork, NameRepeated, SideErrors, TopologyPreviewCard, PdDisaggregationSection, ManualPlacementFields },
+  components: { LlmSkuSelect, ServerNetwork, NameRepeated, SideErrors, TopologyPreviewCard, PdDisaggregationSection, ExtendedKvCacheSection, ManualPlacementFields },
   provide () {
     return {
       form: this.form,
@@ -187,6 +194,7 @@ export default {
       // standard | distributed | pd — exclusive mode via tabs
       deployMode: 'standard',
       pdForm: createDefaultPdForm(),
+      extendedKvForm: createDefaultExtendedKvForm(),
       manualUnits: [blankManualUnit()],
       errors: {},
       form: {
@@ -524,6 +532,12 @@ export default {
       }
       if (pdConfig) {
         payload.pd_config = pdConfig
+      }
+      const extendedKv = this.extendedKvForm && this.extendedKvForm.enabled
+        ? buildExtendedKvCachePayload(this.extendedKvForm)
+        : undefined
+      if (extendedKv) {
+        payload.extended_kv_cache = extendedKv
       }
       if (distributedInference && values.nnodes != null && Number(values.nnodes) > 0) {
         payload.nnodes = Number(values.nnodes)

@@ -1424,6 +1424,17 @@
       "partial": "一部同期",
       "failed": "同期失敗"
     },
+    "llmCache": {
+      "pending": "起動中",
+      "ready": "準備完了",
+      "degraded": "一部準備完了",
+      "failed": "失敗"
+    },
+    "llmCacheVersionProbe": {
+      "pending": "検出中",
+      "ready": "検出済み",
+      "failed": "検出失敗"
+    },
     "llmSku": {
       "unknown": "不明",
       "ready": "準備完了",

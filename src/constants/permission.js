@@ -1636,6 +1636,14 @@ export const PERMISSION = {
   llm_deployments_perform_start: ['llm', 'llm_deployments', 'perform', 'start'],
   llm_deployments_perform_stop: ['llm', 'llm_deployments', 'perform', 'stop'],
 
+  llm_cache_services_list: ['llm', 'llm_cache_services', 'list'],
+  llm_cache_services_get: ['llm', 'llm_cache_services', 'get'],
+  llm_cache_services_create: ['llm', 'llm_cache_services', 'create'],
+  llm_cache_services_update: ['llm', 'llm_cache_services', 'update'],
+  llm_cache_services_delete: ['llm', 'llm_cache_services', 'delete'],
+  llm_cache_services_perform_syncstatus: ['llm', 'llm_cache_services', 'perform', 'syncstatus'],
+  llm_cache_services_perform_change_owner: ['llm', 'llm_cache_services', 'perform', 'change-owner'],
+
   llm_benchmarks_list: ['llm', 'llm_benchmarks', 'list'],
   llm_benchmarks_get: ['llm', 'llm_benchmarks', 'get'],
   llm_benchmarks_create: ['llm', 'llm_benchmarks', 'create'],

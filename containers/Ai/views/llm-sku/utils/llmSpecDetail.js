@@ -317,6 +317,20 @@ function renderSkuProvidersBlock (vm, h) {
   ])
 }
 
+/** Placement/membership is instance topology, not user-facing backend config. */
+function stripPlacementSections (spec) {
+  if (!spec || typeof spec !== 'object') return spec
+  const out = JSON.parse(JSON.stringify(spec))
+  ;['vllm', 'sglang'].forEach(type => {
+    const backend = out[type]
+    if (backend && typeof backend === 'object') {
+      delete backend.dist
+      delete backend.pd
+    }
+  })
+  return out
+}
+
 /**
  * 按 llm_type 渲染 llm_spec 内容（供 Detail 的 slot 调用）
  * @param {Object} row - 详情 data，含 llm_type、llm_spec
@@ -337,9 +351,13 @@ function renderLlmSpecContent (row, vm, h) {
     const difyData = spec.dify != null ? spec.dify : spec
     return renderDifySpec(difyData, vm, h)
   }
-  // ollama / vllm / comfyui 等：通用 JSON 展示
+  // ollama / vllm / comfyui 等：通用 JSON 展示（隐藏实例拓扑字段）
   try {
-    const text = typeof spec === 'string' ? spec : JSON.stringify(spec, null, 2)
+    const displaySpec = stripPlacementSections(spec)
+    if (displaySpec && typeof displaySpec === 'object' && Object.keys(displaySpec).length === 0) {
+      return h('div', { class: 'text-secondary' }, '-')
+    }
+    const text = typeof displaySpec === 'string' ? displaySpec : JSON.stringify(displaySpec, null, 2)
     return h('div', {
       class: 'mb-0 w-100',
       style: {
