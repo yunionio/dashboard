@@ -63,6 +63,7 @@ export default {
               meta: () => ({ validate: this.list.allowDelete() }),
             },
           ],
+          meta: () => ({ validate: this.list.selectedItems.length > 0 }),
         },
       ],
     }
