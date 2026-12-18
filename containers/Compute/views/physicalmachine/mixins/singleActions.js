@@ -457,11 +457,6 @@ export default {
               },
               meta: () => {
                 if (noIpmi) return noIpmi
-                if (obj.server) {
-                  return {
-                    validate: false,
-                  }
-                }
                 if (!obj.is_baremetal) {
                   return {
                     validate: false,
