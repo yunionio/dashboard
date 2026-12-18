@@ -67,6 +67,7 @@ export default {
               meta: () => this.$getDeleteResult(this.list.selectedItems),
             },
           ],
+          meta: () => ({ validate: this.list.selectedItems.length > 0 }),
         },
       ],
     }
