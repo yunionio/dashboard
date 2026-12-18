@@ -170,6 +170,7 @@ export default {
               },
             ]
           },
+          meta: () => ({ validate: this.list.selectedItems.length > 0 }),
         },
       ],
     }
