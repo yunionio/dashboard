@@ -29,6 +29,7 @@ export const priorityRuleMap = {
   google: {
     min: 0,
     max: 65535,
+    portSupportComma: true,
   },
   huawei: {
     min: 1,
