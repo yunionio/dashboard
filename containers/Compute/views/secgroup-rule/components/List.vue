@@ -10,7 +10,7 @@
 <script>
 import ListMixin from '@/mixins/list'
 import WindowsMixin from '@/mixins/windows'
-// import { getStatusTableColumn } from '@/utils/common/tableColumn'
+import { getStatusTableColumn } from '@/utils/common/tableColumn'
 import i18n from '@/locales'
 import regexp from '@/utils/regexp'
 import expectStatus from '@/constants/expectStatus'
@@ -172,7 +172,7 @@ export default {
             return cellValue === 'any' ? this.$t('compute.any_port.text') : !row.ports ? this.$t('compute.any_port.text') : row.ports
           },
         },
-        // getStatusTableColumn({ statusModule: 'common' }),
+        getStatusTableColumn({ statusModule: 'common' }),
         {
           field: 'action',
           title: this.$t('compute.text_694'),
