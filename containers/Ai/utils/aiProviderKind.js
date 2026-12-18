@@ -185,6 +185,8 @@ export async function buildRoutingModelBindings (rows, { vm, useCache = false, k
       ai_provider_id: m.ai_provider_id || '',
       ai_model_id: m.ai_model_id || '',
       priority: m.priority || 0,
+      cost_tier: m.cost_tier || undefined,
+      capability_tier: m.capability_tier || undefined,
     }
     const providerExtra = buildProviderExtraOpt(m.ai_provider_id, {
       name: meta.name || m.ai_provider_id,
