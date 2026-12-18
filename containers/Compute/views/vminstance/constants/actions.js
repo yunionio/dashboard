@@ -679,7 +679,7 @@ const getSingleActions = function (ctx) {
                 meta: () => {
                   const ret = {
                     validate: obj.status === 'kickstart_installing',
-                    tooltip: obj.status !== 'kickstart_installing' ? '' : i18n.t('compute.kickstart_complete_tip'),
+                    tooltip: obj.status === 'kickstart_installing' ? '' : i18n.t('compute.kickstart_complete_tip'),
                   }
                   return ret
                 },
