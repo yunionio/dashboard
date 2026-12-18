@@ -7,7 +7,7 @@
       <a-col :span="3">{{ $t('aice.aiproxy.priority') }}</a-col>
       <a-col :span="2" />
     </a-row>
-    <a-row :gutter="8" class="mb-2" type="flex" align="middle">
+    <a-row :gutter="8" class="mb-1" type="flex" align="middle">
       <a-col :span="5">
         <a-select
           v-model="item.provider_kind"
@@ -68,6 +68,26 @@
         <a-button shape="circle" icon="minus" size="small" @click="$emit('remove', index)" />
       </a-col>
     </a-row>
+    <a-row :gutter="8" class="mb-2" type="flex" align="middle">
+      <a-col :span="5" class="text-color-secondary routing-binding-labels">{{ $t('aice.aiproxy.cost_tier') }}</a-col>
+      <a-col :span="7">
+        <a-select
+          v-model="item.cost_tier"
+          allow-clear
+          :options="tierOptions"
+          :placeholder="$t('aice.aiproxy.tier_auto')"
+          style="width: 100%" />
+      </a-col>
+      <a-col :span="5" class="text-color-secondary routing-binding-labels">{{ $t('aice.aiproxy.capability_tier') }}</a-col>
+      <a-col :span="7">
+        <a-select
+          v-model="item.capability_tier"
+          allow-clear
+          :options="tierOptions"
+          :placeholder="$t('aice.aiproxy.tier_auto')"
+          style="width: 100%" />
+      </a-col>
+    </a-row>
   </div>
 </template>
 
@@ -92,6 +112,13 @@ export default {
   computed: {
     providerKindOptions () {
       return providerKindOptions(this)
+    },
+    tierOptions () {
+      return [
+        { value: 'low', label: this.$t('aice.aiproxy.tier.low') },
+        { value: 'medium', label: this.$t('aice.aiproxy.tier.medium') },
+        { value: 'high', label: this.$t('aice.aiproxy.tier.high') },
+      ]
     },
     providerFieldLabel () {
       return this.isDeploymentKind(this.item)
