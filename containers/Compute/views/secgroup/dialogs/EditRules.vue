@@ -257,7 +257,7 @@ export default {
       return this.$t('compute.text_1002')
     },
     portExtra () {
-      if (this.priorityItem.portSupportComma) {
+      if (!this.isEdit || this.priorityItem.portSupportComma) {
         return this.$t('compute.text_999')
       }
       return this.$t('compute.text_999_1')
@@ -363,7 +363,7 @@ export default {
         callback(new Error(this.$t('validator.ports')))
         return
       }
-      if (!this.priorityItem.portSupportComma && value.indexOf(',') !== -1) {
+      if (this.isEdit && !this.priorityItem.portSupportComma && value.indexOf(',') !== -1) {
         callback(new Error(this.$t('validator.ports')))
         return
       }
