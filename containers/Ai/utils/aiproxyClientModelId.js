@@ -113,6 +113,22 @@ export function buildRoutingClientModelOptions ({
   }
 
   const multiCatalog = uniqueClientFacingParts(routing, entries, catalogModelsById).size > 1
+  const decisionEnabled = !!routing.router_enabled
+
+  // Decision routing only exposes the flat model_key (e.g. auto) to clients.
+  if (decisionEnabled && routeKey) {
+    const firstEntry = entries[0] || {}
+    const catalog = catalogModelsById[firstEntry.ai_model_id] || {}
+    push({
+      id: routeKey,
+      kind: 'flat',
+      catalogKey: trim(catalog.model_key),
+      contextWindow: catalogContextWindow(catalog),
+      category: catalogCategory(catalog),
+      priority: -1,
+    })
+    return options
+  }
 
   if (routeKey && multiCatalog) {
     push({ id: routeKey, kind: 'flat', catalogKey: '', contextWindow: 0, priority: -1 })
