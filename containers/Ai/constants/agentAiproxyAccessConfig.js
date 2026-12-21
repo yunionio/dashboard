@@ -64,7 +64,7 @@ export function resolveAgentAccessFieldValue (valueKey, {
     case 'baseUrl':
       return protocol === 'anthropic' ? anthropicBaseUrl : baseUrl
     case 'apiKey':
-      return apiKey || '<API Key>'
+      return apiKey || '<YOUR_API_KEY>'
     case 'model':
       return model || 'your-model'
     default:
@@ -81,13 +81,12 @@ export const AIPROXY_ANTHROPIC_BLOCKED_PROVIDER_KEYS = new Set([
   // vllm / ollama / sglang use Anthropic→OpenAI translation and are supported
 ])
 
+const AIPROXY_AUTO_DUAL_PROVIDER_KEYS = new Set(['deepseek', 'moonshot', 'zhipu', 'opencode-go'])
+
 export function supportsAnthropicMessagesRoute (providerKey, providerConfig) {
   const key = String(providerKey || '').trim().toLowerCase()
   if (!key) return false
-  if (key === 'anthropic') return true
-  const mode = String(providerConfig?.api_mode || 'openai').trim().toLowerCase()
-  if (key === 'deepseek' && mode === 'anthropic') return true
-  if (key === 'zhipu' && mode === 'anthropic') return true
+  if (key === 'anthropic' || AIPROXY_AUTO_DUAL_PROVIDER_KEYS.has(key)) return true
   return !AIPROXY_ANTHROPIC_BLOCKED_PROVIDER_KEYS.has(key)
 }
 

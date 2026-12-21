@@ -89,25 +89,18 @@
       </div>
       <div class="mb-3">
         <div class="mb-1">{{ $t('aice.llm_deployment.aiproxy_access_select_vk') }}</div>
-        <div class="d-flex align-items-center">
-          <base-select
-            v-model="selectedVirtualKeyId"
-            resource="ai_virtual_keys"
-            :params="virtualKeySelectParams"
-            :extra-opts="virtualKeyExtraOpts"
-            filterable
-            version="v2"
-            allow-clear
-            class="virtual-key-select flex-fill"
-            @change="onVirtualKeyChange" />
-          <a-button
-            type="link"
-            size="small"
-            class="ml-2 flex-shrink-0"
-            @click="openPlayground">
-            {{ $t('aice.aiproxy.playground.open') }}
-          </a-button>
-        </div>
+        <base-select
+          v-model="selectedVirtualKeyId"
+          resource="ai_virtual_keys"
+          :params="virtualKeySelectParams"
+          :extra-opts="virtualKeyExtraOpts"
+          filterable
+          version="v2"
+          allow-clear
+          class="virtual-key-select"
+          :select-props="{ placeholder: $t('common.select'), loading: virtualKeyLoading }"
+          @change="onVirtualKeyChange" />
+        <div v-if="virtualKeyRevealError" class="text-color-danger mt-1">{{ virtualKeyRevealError }}</div>
       </div>
       <div v-if="showModelSelect" class="mb-3">
         <div class="mb-1">{{ $t('aice.aiproxy.client_model_select') }}</div>
@@ -120,12 +113,8 @@
             :key="opt.id"
             :value="opt.id">
             {{ opt.id }}
-            <span v-if="opt.kind === 'flat'" class="text-color-help ml-1">
-              ({{ $t('aice.aiproxy.client_model_flat') }})
-            </span>
           </a-select-option>
         </a-select>
-        <p class="text-color-help mt-1 mb-0">{{ $t('aice.aiproxy.hierarchical_model_hint') }}</p>
       </div>
       <aiproxy-client-access-detail
         :protocol="activeProtocol"
@@ -133,7 +122,7 @@
         :anthropic-base-url="anthropicBaseUrl"
         :openai-endpoint-url="endpointUrl"
         :anthropic-messages-url="anthropicMessagesUrl"
-        :virtual-key="selectedVirtualKey"
+        :virtual-key="selectedVirtualKey || '<YOUR_API_KEY>'"
         :virtual-key-ref="selectedVirtualKeyRef"
         :model="agentAccessModel"
         :client-model-options="clientModelOptions"
@@ -170,7 +159,6 @@ import {
   resolveAiproxyOpenAIBaseUrl,
 } from '@Ai/utils/aiproxyEndpoint'
 import { getLlmInstanceDisplayName } from '@Ai/utils/llmInstanceNames'
-import { categoryToPlaygroundKind } from '@Ai/utils/playgroundTargets'
 import {
   getRegisterAiproxyMeta,
   getUnregisterAiproxyMeta,
@@ -543,15 +531,6 @@ export default {
         clearInterval(this.pollTimer)
         this.pollTimer = null
       }
-    },
-    openPlayground () {
-      this.$bus.$emit('llmDeploymentOpenChatTest', {
-        deploymentId: this.data.id,
-        virtualKeyId: this.selectedVirtualKeyId,
-        virtualKey: this.selectedVirtualKey,
-        clientModel: this.agentAccessModel,
-        kind: categoryToPlaygroundKind(this.selectedModelCategory),
-      })
     },
   },
 }

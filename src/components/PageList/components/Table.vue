@@ -16,7 +16,7 @@
       :hiddenScrollbar="hiddenScrollbar">
       <div id="vxe-table">
         <vxe-grid
-          :class="enableVirtualScroll ? 'page-list-grid-virtual-scroll' : 'page-list-grid'"
+          :class="[enableVirtualScroll ? 'page-list-grid-virtual-scroll' : 'page-list-grid', { 'page-list-grid-clickable': rowClick }]"
           show-header-overflow
           show-overflow
           highlight-hover-row
@@ -129,6 +129,8 @@ export default {
     groupActions: Array,
     // 单行操作配置
     singleActions: Array,
+    // 整行点击回调
+    rowClick: Function,
     showSingleActions: {
       type: Boolean,
       default: true,
@@ -284,6 +286,9 @@ export default {
       }
       if (this.id) {
         ret['resizable-change'] = this.handleResizeableChange
+      }
+      if (this.rowClick) {
+        ret['cell-click'] = this.handleCellClick
       }
       ret['edit-closed'] = this.handleEditClosed
       return ret
@@ -784,6 +789,28 @@ export default {
         })
       })
     },
+    handleCellClick ({ row, $event } = {}) {
+      if (!row || !this.rowClick) return
+      const target = $event && $event.target
+      const interactiveSelector = [
+        'a',
+        'button',
+        'input',
+        'textarea',
+        'select',
+        'label',
+        '.ant-select',
+        '.ant-checkbox-wrapper',
+        '.ant-radio-wrapper',
+        '.vxe-cell--checkbox',
+        '.vxe-cell--radio',
+        '.vxe-cell--expand',
+        '.vxe-tree--btn-wrapper',
+        '[data-row-click-ignore]',
+      ].join(',')
+      if (target && typeof target.closest === 'function' && target.closest(interactiveSelector)) return
+      this.rowClick(row)
+    },
     handleProjectTagSelect (filter) {
       this.$emit('clear-selected')
       this.$emit('project-tag-filter-change', filter)
@@ -836,6 +863,13 @@ export default {
     }
     .vxe-table.is--empty .vxe-table--empty-block, .vxe-table.is--empty .vxe-table--empty-placeholder {
       height: auto !important;
+    }
+  }
+}
+.page-list-grid-clickable {
+  ::v-deep {
+    .vxe-body--row {
+      cursor: pointer;
     }
   }
 }
