@@ -227,6 +227,7 @@ export default {
               cloud_env: this.data.cloud_env,
               cloudregion_id: this.data.cloudregion_id,
               manager_id: this.data.manager_id,
+              vpc_id: this.data.vpc_id,
             })
           },
           meta: () => {
