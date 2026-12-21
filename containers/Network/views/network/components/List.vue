@@ -63,6 +63,10 @@ export default {
       type: Array,
       default: () => ([]),
     },
+    createQuery: {
+      type: [Object, Function],
+      default: () => ({}),
+    },
   },
   data () {
     const brandFilter = getBrandFilter('network_manage_brands')
@@ -173,10 +177,12 @@ export default {
           label: this.$t('network.text_26'),
           permission: 'networks_create',
           action: () => {
+            const extraQuery = R.is(Function, this.createQuery) ? (this.createQuery() || {}) : (this.createQuery || {})
             this.$router.push({
               name: 'NetworkCreate',
               query: {
                 type: this.cloudEnv,
+                ...extraQuery,
               },
             })
           },
