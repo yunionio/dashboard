@@ -6254,6 +6254,7 @@
   "common.whole_quarter": "Trimestre completo",
   "common.whole_year": "Año completo",
   "common.not_support_validate_tips": "{0} no admite esta operación",
+  "common.tips.input": "Introduzca {0}",
   "common.res_group_opts.vpcs.classic": "Clásica",
   "common.res_group_opts.vpcs.virtual": "Virtual",
   "common.workflow_detail": "Detalles del ticket",
