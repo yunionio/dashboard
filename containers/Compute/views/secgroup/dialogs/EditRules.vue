@@ -33,16 +33,15 @@
             :isDefaultSelect="true"
             :select-props="{ placeholder: $t('compute.secgroup.source.ip_set.placeholder') }" />
           <a-select v-else-if="targetType === 'cidr'"
-            mode="combobox"
+            mode="tags"
+            :token-separators="cidrTokenSeparators"
             option-filter-prop="children"
             :placeholder="$t('compute.secgroup.source.placeholder')"
-            v-decorator="decorators.source">
-            <a-select-opt-group>
-              <span slot="label">CIDR</span>
-              <a-select-option v-for="item in cidrOptions" :key="item.value" :value="item.value">
+            v-decorator="decorators.source"
+            @dropdownVisibleChange="onSourceDropdownVisibleChange">
+            <a-select-option v-for="item in cidrSelectOptions" :key="item.value" :value="item.value">
               {{item.label}}
-              </a-select-option>
-            </a-select-opt-group>
+            </a-select-option>
             <!-- <a-select-opt-group>
               <span slot="label">{{$t('dictionary.secgroup')}}</span>
               <a-select-option v-for="item in secgroupOpts" :key="item.id" :value="item.name">
@@ -94,6 +93,18 @@ import DialogMixin from '@/mixins/dialog'
 import WindowsMixin from '@/mixins/windows'
 import { priorityRuleMap } from '../constants'
 
+// 由 起始IP + 掩码 计算网段 CIDR，如 172.17.224.1 + 20 => 172.17.224.0/20
+function ipMaskToCidr (ip, mask) {
+  const parts = String(ip || '').split('.').map(Number)
+  if (parts.length !== 4 || parts.some(n => !Number.isInteger(n) || n < 0 || n > 255)) return ''
+  const m = Number(mask)
+  if (!Number.isInteger(m) || m < 0 || m > 32) return ''
+  const ipInt = ((parts[0] << 24) | (parts[1] << 16) | (parts[2] << 8) | parts[3]) >>> 0
+  const maskInt = m === 0 ? 0 : (0xFFFFFFFF << (32 - m)) >>> 0
+  const netInt = (ipInt & maskInt) >>> 0
+  return `${(netInt >>> 24) & 255}.${(netInt >>> 16) & 255}.${(netInt >>> 8) & 255}.${netInt & 255}/${m}`
+}
+
 export default {
   name: 'EditRulesDialog',
   mixins: [DialogMixin, WindowsMixin],
@@ -132,7 +143,10 @@ export default {
           'source',
           {
             validateFirst: true,
-            initialValue: selectItem.cidr || '0.0.0.0/0',
+            // tags 多选：值为 CIDR 数组；编辑时把已有规则的 cidr（可能逗号分隔）拆成多个 chip
+            initialValue: selectItem.cidr
+              ? String(selectItem.cidr).split(',').map(item => item.trim()).filter(item => item.length > 0)
+              : (JSON.stringify(selectItem) === '{}' ? ['0.0.0.0/0'] : []),
             rules: [
               { validator: this.validateCIDR, required: this.targetType === 'cidr' },
             ],
@@ -244,10 +258,36 @@ export default {
       isPrioritySupport: !item.priorityNoSupport,
       priorityItem: item,
       cloud_env,
+      // CIDR 候选项：本 VPC 网段、交换机网段、我的IP（首次展开下拉时懒加载）
+      vpcCidr: '',
+      networkCidrs: [],
+      myIp: '',
+      cidrSuggestionsLoaded: false,
+      cidrTokenSeparators: [',', '，', ';', '；'],
     }
   },
   computed: {
     ...mapGetters(['scope']),
+    // tags 多选下拉的候选项：任何位置 / 我的IP / 本VPC网段 / 交换机网段 + 常用 CIDR
+    cidrSelectOptions () {
+      const options = []
+      const seen = new Set()
+      const push = (value, desc) => {
+        if (!value || seen.has(value)) return
+        seen.add(value)
+        options.push({ label: desc ? `${value} (${desc})` : value, value })
+      }
+      push('0.0.0.0/0', this.$t('compute.secgroup.source.anywhere'))
+      if (this.myIp) {
+        push(this.myIp, this.$t('compute.secgroup.source.my_ip'))
+      }
+      if (this.vpcCidr) {
+        push(this.vpcCidr, this.$t('compute.secgroup.source.vpc'))
+      }
+      this.networkCidrs.forEach(cidr => push(cidr, this.$t('compute.secgroup.source.network')))
+      this.cidrOptions.forEach(opt => push(opt.value, ''))
+      return options
+    },
     priorityExtra () {
       if (this.priorityItem.priorityNoSupport) {
         return ''
@@ -386,25 +426,67 @@ export default {
       callback()
     },
     validateCIDR (rule, value, callback) {
-      if (!this.cidrCheckedShow && !value) {
+      const items = (Array.isArray(value) ? value : String(value || '').split(','))
+        .map(item => String(item).trim())
+        .filter(item => item.length > 0)
+      if (!this.cidrCheckedShow && items.length === 0) {
         return callback(new Error(this.$t('common.tips.input', [this.decLabel])))
       }
-      if (this.cidrChecked || !value) {
-        return callback()
-      }
-      if (value.indexOf(',') >= 0) {
-        const items = value.split(',').map(item => item.trim()).filter(item => item.length > 0)
-        for (const item of items) {
-          if (!REGEXP.IPv6.regexp.test(item) && !REGEXP.IPv4.regexp.test(item) && !REGEXP.cidr.regexp.test(item) && !REGEXP.cidr6.regexp.test(item)) {
-            return callback(new Error(this.$t('common.tips.input', ['IPv4/IPv6'])))
-          }
+      for (const item of items) {
+        if (!REGEXP.IPv6.regexp.test(item) && !REGEXP.IPv4.regexp.test(item) && !REGEXP.cidr.regexp.test(item) && !REGEXP.cidr6.regexp.test(item)) {
+          return callback(new Error(this.$t('common.tips.input', ['IPv4/IPv6'])))
         }
-        return callback()
-      }
-      if (!REGEXP.IPv6.regexp.test(value) && !REGEXP.IPv4.regexp.test(value) && !REGEXP.cidr.regexp.test(value) && !REGEXP.cidr6.regexp.test(value)) {
-        return callback(new Error(this.$t('common.tips.input', ['IPv4/IPv6'])))
       }
       return callback()
+    },
+    onSourceDropdownVisibleChange (visible) {
+      if (!visible || this.cidrSuggestionsLoaded) return
+      this.cidrSuggestionsLoaded = true
+      this.fetchCidrSuggestions()
+      this.fetchMyIp()
+    },
+    async fetchCidrSuggestions () {
+      const vpcId = this.params.vpc_id
+      if (!vpcId) return
+      try {
+        const { data: vpc } = await new this.$Manager('vpcs').get({ id: vpcId })
+        if (vpc && vpc.cidr_block) {
+          this.vpcCidr = vpc.cidr_block
+        }
+      } catch (e) {
+        // 拉取失败仅影响候选项展示
+      }
+      try {
+        const { data } = await new this.$Manager('networks').list({
+          params: {
+            vpc_id: vpcId,
+            scope: this.scope,
+          },
+        })
+        const cidrs = (data || [])
+          .map(item => ipMaskToCidr(item.guest_ip_start, item.guest_ip_mask))
+          .filter(cidr => cidr.length > 0)
+        this.networkCidrs = [...new Set(cidrs)]
+      } catch (e) {
+        // 拉取失败仅影响候选项展示
+      }
+    },
+    async fetchMyIp () {
+      // 浏览器侧获取公网出口 IP 作为「我的IP」候选项；无外网时失败则不展示该候选项
+      try {
+        const controller = new AbortController()
+        const timer = setTimeout(() => controller.abort(), 5000)
+        const res = await fetch('https://api.ipify.org?format=json', { signal: controller.signal })
+        clearTimeout(timer)
+        if (!res.ok) return
+        const json = await res.json()
+        const ip = json && json.ip
+        if (ip && REGEXP.IPv4.regexp.test(ip)) {
+          this.myIp = ip
+        }
+      } catch (e) {
+        // ignore
+      }
     },
     changeCidrChecked (bool) {
       this.cidrChecked = this.cidrCheckedShow ? bool : this.cidrCheckedShow
@@ -574,14 +656,25 @@ export default {
           values.cidr = ''
         } else if (this.targetType === 'cidr') {
           values.target_type = 'cidr'
-          values.cidr = values.source
+          values.cidr = (Array.isArray(values.source) ? values.source : String(values.source || '').split(','))
+            .map(item => String(item).trim())
+            .filter(item => item.length > 0)
+            .join(',')
         } else if (this.targetType === 'ip_set') {
           values.target_type = 'ip_set'
           values.cidr = values.ip_set_id
         }
         delete values.source
         delete values.ip_set_id
-        await this.saveEdit(values)
+        if (this.params.title === 'create' && this.targetType === 'cidr') {
+          // 创建时支持多个 CIDR：逐个 CIDR 各创建一条安全组规则
+          const cidrs = values.cidr ? values.cidr.split(',') : ['']
+          for (const cidr of cidrs) {
+            await this.saveEdit({ ...values, cidr })
+          }
+        } else {
+          await this.saveEdit(values)
+        }
         this.loading = false
         this.params.refresh && this.params.refresh()
         this.cancelDialog()
