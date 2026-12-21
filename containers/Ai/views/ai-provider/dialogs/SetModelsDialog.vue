@@ -1,6 +1,6 @@
 <template>
   <base-dialog :width="880" @cancel="cancelDialog">
-    <div slot="header">{{ $t('aice.aiproxy.set_models') }}</div>
+    <div slot="header">{{ $t('aice.aiproxy.add_model') }}</div>
     <div slot="body">
       <a-form-model :label-col="{ span: 4 }" :wrapper-col="{ span: 20 }">
         <a-form-model-item :label="$t('common.name')">
@@ -73,14 +73,20 @@ import WindowsMixin from '@/mixins/windows'
 import TestButton from '@/sections/TestButton'
 import AiproxyProviderLabel from '@Ai/components/AiproxyProviderLabel'
 import { fetchProviderModelKeyOptions } from '@Ai/utils/aiModelNames'
-import { aiModelCategoryOptions, isChatCategory } from '@Ai/constants/aiModelCategory'
+import { aiModelCategoryOptions, isChatCategory, normalizeAiModelCategory } from '@Ai/constants/aiModelCategory'
 import providerConnectivityModels from '@Ai/mixins/providerConnectivityModels'
+import { CONTEXT_WINDOW_PRESETS, formatContextWindow, isContextWindowPreset, unwrapAiproxyActionData } from '@Ai/utils/aiproxyFormat'
+import { fetchModelContextWindowSuggestion } from '@Ai/utils/aiproxyModelSuggestion'
 
 function defaultMeta (model = {}) {
+  const modalities = Array.isArray(model.input_modalities) ? model.input_modalities : []
+  const contextWindow = Number(model.context_window) > 0 ? Number(model.context_window) : undefined
   return {
-    category: 'llm',
-    context_window: model.context_window > 0 ? model.context_window : undefined,
-    vision: false,
+    category: normalizeAiModelCategory(model.category) || 'llm',
+    context_window: contextWindow,
+    context_window_auto: !!contextWindow,
+    context_window_custom: false,
+    vision: modalities.includes('image'),
   }
 }
 
@@ -98,6 +104,7 @@ export default {
       modelMeta: {},
       importedModelKeys: [],
       modelSearch: '',
+      contextSuggestionLoading: {},
     }
   },
   computed: {
@@ -142,31 +149,35 @@ export default {
         {
           title: this.$t('aice.aiproxy.context_window'),
           key: 'context_window',
-          width: 160,
+          width: 200,
           customRender: (text, row) => {
+            const meta = this.modelMeta[row.model_key] || {}
+            const choice = this.contextWindowChoice(row)
             return (
-              <a-input-number
-                value={this.modelMeta[row.model_key]?.context_window}
-                min={0}
-                step={1024}
-                style="width: 100%"
-                onChange={val => this.updateModelMeta(row.model_key, 'context_window', val)}
-              />
-            )
-          },
-        },
-        {
-          title: this.$t('aice.aiproxy.capability_vision'),
-          key: 'vision',
-          width: 100,
-          align: 'center',
-          customRender: (text, row) => {
-            return (
-              <a-checkbox
-                disabled={!this.isChatRow(row)}
-                checked={!!this.modelMeta[row.model_key]?.vision}
-                onChange={e => this.updateModelMeta(row.model_key, 'vision', e.target.checked)}
-              />
+              <div>
+                <a-select
+                  value={choice}
+                  options={this.contextWindowOptions}
+                  placeholder={this.$t('aice.aiproxy.context_window')}
+                  style="width: 100%"
+                  onChange={val => this.handleContextWindowChoice(row, val)}
+                />
+                {choice === 'custom' ? (
+                  <a-input-number
+                    value={meta.context_window}
+                    min={0}
+                    step={1024}
+                    style="width: 100%; margin-top: 4px"
+                    onChange={val => this.handleContextWindowCustom(row, val)}
+                  />
+                ) : null}
+                {meta.context_window > 0 ? (
+                  <div class="text-color-help" style="font-size: 12px; margin-top: 2px">
+                    {formatContextWindow(meta.context_window)}
+                    {meta.context_window_auto ? ` · ${this.$t('aice.aiproxy.context_window_auto')}` : ''}
+                  </div>
+                ) : null}
+              </div>
             )
           },
         },
@@ -174,6 +185,12 @@ export default {
     },
     categoryOptions () {
       return aiModelCategoryOptions(k => this.$t(k))
+    },
+    contextWindowOptions () {
+      return [
+        ...CONTEXT_WINDOW_PRESETS.map(item => ({ value: item.value, label: item.label })),
+        { value: 'custom', label: this.$t('aice.aiproxy.context_window_custom') },
+      ]
     },
     rowSelection () {
       return {
@@ -203,11 +220,65 @@ export default {
     providerManager () {
       return new this.$Manager('ai_providers')
     },
+    formatContextWindow,
     updateModelMeta (modelKey, field, value) {
       const prev = this.modelMeta[modelKey] || defaultMeta()
       this.$set(this.modelMeta, modelKey, {
         ...prev,
         [field]: value,
+      })
+    },
+    contextWindowChoice (row) {
+      const meta = this.modelMeta[row.model_key] || {}
+      if (meta.context_window_custom) return 'custom'
+      const value = Number(meta.context_window || 0)
+      if (value > 0 && isContextWindowPreset(value)) return value
+      return value > 0 ? 'custom' : ''
+    },
+    handleContextWindowChoice (row, value) {
+      const prev = this.modelMeta[row.model_key] || defaultMeta(row)
+      if (value === 'custom') {
+        this.$set(this.modelMeta, row.model_key, {
+          ...prev,
+          context_window_custom: true,
+          context_window_auto: false,
+        })
+        return
+      }
+      this.$set(this.modelMeta, row.model_key, {
+        ...prev,
+        context_window: Number(value),
+        context_window_custom: false,
+        context_window_auto: false,
+      })
+    },
+    handleContextWindowCustom (row, value) {
+      const prev = this.modelMeta[row.model_key] || defaultMeta(row)
+      this.$set(this.modelMeta, row.model_key, {
+        ...prev,
+        context_window: value,
+        context_window_custom: true,
+        context_window_auto: false,
+      })
+    },
+    async loadContextWindowSuggestionForKey (modelKey) {
+      const key = String(modelKey || '').trim()
+      if (!key) return
+      if (this.contextSuggestionLoading[key]) return
+      const meta = this.modelMeta[key]
+      if (meta && meta.context_window > 0) return
+      this.$set(this.contextSuggestionLoading, key, true)
+      const suggestion = await fetchModelContextWindowSuggestion(key, { vm: this })
+      this.$set(this.contextSuggestionLoading, key, false)
+      const value = suggestion && suggestion.context_window > 0 ? Number(suggestion.context_window) : 0
+      if (value <= 0) return
+      const current = this.modelMeta[key] || defaultMeta({ model_key: key })
+      if (current.context_window > 0) return
+      this.$set(this.modelMeta, key, {
+        ...current,
+        context_window: value,
+        context_window_custom: false,
+        context_window_auto: true,
       })
     },
     async loadImportedModelKeys () {
@@ -225,7 +296,11 @@ export default {
       this.modelsSource = data?.models_source || ''
       this.availableModels = models.map(item => ({
         model_key: String(item.model_key).trim(),
+        description: item.description || '',
+        category: normalizeAiModelCategory(item.category) || 'llm',
         context_window: item.context_window > 0 ? item.context_window : undefined,
+        input_modalities: Array.isArray(item.input_modalities) ? [...item.input_modalities] : [],
+        source: item.source || this.modelsSource || 'manual',
       }))
       const nextMeta = { ...this.modelMeta }
       this.availableModels.forEach(item => {
@@ -235,18 +310,24 @@ export default {
           nextMeta[item.model_key] = {
             ...nextMeta[item.model_key],
             context_window: item.context_window,
+            context_window_auto: true,
           }
         }
       })
       this.modelMeta = nextMeta
+      this.availableModels.forEach(item => {
+        const meta = this.modelMeta[item.model_key]
+        if (!meta || !(meta.context_window > 0)) {
+          this.loadContextWindowSuggestionForKey(item.model_key)
+        }
+      })
       this.mergeManualModelsIntoAvailable()
       this.ensureDecisionModelSuggestion(this.provider.config?.base_url)
       const keys = this.availableModels.map(item => item.model_key)
       if (preserveSelection && this.selectedModelKeys.length) {
-        const kept = this.selectedModelKeys.filter(key => keys.includes(key))
-        this.selectedModelKeys = kept.length ? kept : [...keys]
+        this.selectedModelKeys = this.selectedModelKeys.filter(key => keys.includes(key))
       } else {
-        this.selectedModelKeys = [...keys]
+        this.selectedModelKeys = []
       }
       this.connectivityTested = true
     },
@@ -254,7 +335,12 @@ export default {
       return {
         models: this.selectedModelKeys.map(key => {
           const meta = this.modelMeta[key] || defaultMeta()
-          const item = { model_key: key }
+          const model = this.availableModels.find(row => row.model_key === key) || {}
+          const item = {
+            model_key: key,
+            source: model.source || this.modelsSource || 'manual',
+          }
+          if (model.description) item.description = model.description
           if (meta.category) item.category = meta.category
           if (meta.context_window > 0) item.context_window = meta.context_window
           // Vision delegation is chat-only; never send modalities for
@@ -297,11 +383,24 @@ export default {
       this.loading = true
       try {
         await this.probeConnectivity({ preserveSelection: true })
-        await this.providerManager().performAction({
+        if (!this.selectedModelKeys.length) {
+          this.$message.warning(this.$t('aice.aiproxy.connectivity_models_required'))
+          return
+        }
+        const res = await this.providerManager().performAction({
           id: this.provider.id,
           action: 'set-models',
           data: this.buildSetModelsPayload(),
         })
+        const payload = unwrapAiproxyActionData(res, 'ai_provider') || {}
+        const added = Number(payload.added_count || (Array.isArray(payload.added) ? payload.added.length : 0))
+        const skipped = Number(payload.skipped_count || (Array.isArray(payload.skipped) ? payload.skipped.length : 0))
+        if ('added_count' in payload || Array.isArray(payload.added)) {
+          this.$notification.success({
+            message: this.$t('aice.aiproxy.add_model'),
+            description: this.$t('aice.aiproxy.set_models_result', [added, skipped]),
+          })
+        }
         this.cancelDialog()
         this.params.refresh && this.params.refresh()
       } finally {

@@ -2,6 +2,7 @@ import {
   DEFAULT_ANTHROPIC_MAX_TOKENS,
   buildAnthropicChatTestRequestConfig,
   buildChatTestRequestConfig,
+  isPlaceholderApiKey,
   resolveAnthropicMaxTokens,
 } from '../aiproxyEndpoint'
 
@@ -86,5 +87,13 @@ describe('buildChatTestRequestConfig', () => {
       virtualKey: 'sk-test',
     })
     expect(cfg.body.max_tokens).toBeUndefined()
+  })
+})
+
+describe('isPlaceholderApiKey', () => {
+  it('recognizes UI placeholder variants', () => {
+    expect(isPlaceholderApiKey('Bearer <YOUR_API_KEY>')).toBe(true)
+    expect(isPlaceholderApiKey('<API Key>')).toBe(true)
+    expect(isPlaceholderApiKey('Bearer sk-1234567890')).toBe(false)
   })
 })

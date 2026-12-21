@@ -44,9 +44,40 @@ export default {
             row.provider_key,
             row.config?.api_mode,
             row.config?.base_url,
+            row.config,
           )
           return url || '-'
         },
+      },
+      {
+        field: 'model_count',
+        title: this.$t('aice.aiproxy.provider_models_summary'),
+        minWidth: 140,
+        formatter: ({ row }) => `${row.enabled_model_count || 0}/${row.model_count || 0}`,
+      },
+      {
+        field: 'usable_key_count',
+        title: this.$t('aice.aiproxy.provider_keys_summary'),
+        minWidth: 140,
+        formatter: ({ row }) => `${row.usable_key_count || 0}/${row.key_count || 0}`,
+      },
+      {
+        field: 'incomplete',
+        title: this.$t('aice.aiproxy.provider_status'),
+        minWidth: 120,
+        slots: {
+          default: ({ row }) => {
+            const incomplete = !!row.incomplete
+            const color = incomplete ? 'orange' : 'green'
+            const label = incomplete
+              ? this.$t('aice.aiproxy.provider_status.incomplete')
+              : this.$t('aice.aiproxy.provider_status.complete')
+            return [this.$createElement('a-tag', { props: { color } }, [label])]
+          },
+        },
+        formatter: ({ row }) => (row.incomplete
+          ? this.$t('aice.aiproxy.provider_status.incomplete')
+          : this.$t('aice.aiproxy.provider_status.complete')),
       },
       getProjectTableColumn(),
       getTimeTableColumn(),

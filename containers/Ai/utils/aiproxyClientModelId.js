@@ -27,40 +27,8 @@ function trim (s) {
   return String(s || '').trim()
 }
 
-export function clientFacingModelId (routing, entry, catalogModel) {
-  if (entry) {
-    const mp = trim(entry.model_pattern)
-    if (mp && !mp.includes('*')) {
-      return mp
-    }
-  }
-  if (routing) {
-    const mp = trim(routing.model_pattern)
-    if (mp && !mp.includes('*')) {
-      return mp
-    }
-  }
-  if (catalogModel) {
-    return trim(catalogModel.model_key)
-  }
-  return ''
-}
-
-export function hierarchicalClientModelId (routing, entry, catalogModel) {
-  if (!routing) return ''
-  const routeKey = trim(routing.model_key)
-  if (!routeKey) return ''
-  const part = clientFacingModelId(routing, entry, catalogModel)
-  if (!part) return ''
-  return `${routeKey}/${part}`
-}
-
-export function listClientModelIdForEntry (routing, entry, catalogModel) {
-  const routeKey = trim(routing?.model_key)
-  if (routeKey) {
-    return hierarchicalClientModelId(routing, entry, catalogModel)
-  }
-  return clientFacingModelId(routing, entry, catalogModel)
+export function listClientModelIdForEntry (routing) {
+  return trim(routing?.model_key)
 }
 
 function catalogContextWindow (catalog) {
@@ -72,116 +40,31 @@ function catalogCategory (catalog) {
   return normalizeAiModelCategory(catalog?.config?.category)
 }
 
-function uniqueClientFacingParts (routing, entries, catalogModelsById) {
-  const parts = new Set()
-  for (const entry of entries) {
-    const catalog = catalogModelsById[entry.ai_model_id] || {}
-    const part = clientFacingModelId(routing, entry, catalog)
-    if (part) parts.add(part)
-  }
-  return parts
-}
-
 /**
- * Build selectable client model options for access panel.
- * Hierarchical ids are only emitted when the routing binds more than one unique catalog.
- * Replica rows that share the same catalog part still count as a single model.
- * @returns {{ id: string, kind: 'flat'|'hierarchical', catalogKey: string, contextWindow: number, priority: number }[]}
+ * Build client model options for a route. route.model_key is the single
+ * client-facing model id; capability metadata comes from the primary target.
+ * @returns {{ id: string, kind: 'flat', catalogKey: string, contextWindow: number, category: string, priority: number }[]}
  */
 export function buildRoutingClientModelOptions ({
   routing = {},
   routingModels = [],
   catalogModelsById = {},
 } = {}) {
+  const routeKey = trim(routing.model_key)
+  if (!routeKey) return []
   const entries = [...(routingModels || [])]
     .filter(e => e && e.enabled !== false)
     .sort((a, b) => (a.priority || 0) - (b.priority || 0))
-
-  if (!entries.length) {
-    const fallback = trim(routing.model_key)
-    return fallback ? [{ id: fallback, kind: 'flat', catalogKey: '', contextWindow: 0, priority: 0 }] : []
-  }
-
-  const routeKey = trim(routing.model_key)
-  const seen = new Set()
-  const options = []
-
-  const push = (opt) => {
-    if (!opt?.id || seen.has(opt.id)) return
-    seen.add(opt.id)
-    options.push(opt)
-  }
-
-  const multiCatalog = uniqueClientFacingParts(routing, entries, catalogModelsById).size > 1
-  const decisionEnabled = !!routing.router_enabled
-
-  // Decision routing only exposes the flat model_key (e.g. auto) to clients.
-  if (decisionEnabled && routeKey) {
-    const firstEntry = entries[0] || {}
-    const catalog = catalogModelsById[firstEntry.ai_model_id] || {}
-    push({
-      id: routeKey,
-      kind: 'flat',
-      catalogKey: trim(catalog.model_key),
-      contextWindow: catalogContextWindow(catalog),
-      category: catalogCategory(catalog),
-      priority: -1,
-    })
-    return options
-  }
-
-  if (routeKey && multiCatalog) {
-    push({ id: routeKey, kind: 'flat', catalogKey: '', contextWindow: 0, priority: -1 })
-  }
-
-  for (const entry of entries) {
-    const catalog = catalogModelsById[entry.ai_model_id] || {}
-    const catalogKey = trim(catalog.model_key)
-    const contextWindow = catalogContextWindow(catalog)
-    const category = catalogCategory(catalog)
-    if (routeKey && multiCatalog) {
-      const hierarchical = hierarchicalClientModelId(routing, entry, catalog)
-      if (hierarchical) {
-        push({
-          id: hierarchical,
-          kind: 'hierarchical',
-          catalogKey,
-          contextWindow,
-          category,
-          priority: entry.priority || 0,
-        })
-      }
-      continue
-    }
-    if (routeKey) {
-      push({
-        id: routeKey,
-        kind: 'flat',
-        catalogKey,
-        contextWindow,
-        category,
-        priority: entry.priority || 0,
-      })
-      continue
-    }
-    const flat = clientFacingModelId(routing, entry, catalog)
-    if (flat) {
-      push({
-        id: flat,
-        kind: 'flat',
-        catalogKey,
-        contextWindow,
-        category,
-        priority: entry.priority || 0,
-      })
-    }
-  }
-
-  if (!options.length && routeKey) {
-    push({ id: routeKey, kind: 'flat', catalogKey: '', contextWindow: 0, priority: 0 })
-  }
-
-  return options
+  const first = entries[0]
+  const catalog = first ? (catalogModelsById[first.ai_model_id] || {}) : {}
+  return [{
+    id: routeKey,
+    kind: 'flat',
+    catalogKey: trim(catalog.model_key),
+    contextWindow: catalogContextWindow(catalog),
+    category: catalogCategory(catalog),
+    priority: 0,
+  }]
 }
 
 export function defaultClientModelOption (options = []) {
@@ -369,38 +252,20 @@ export async function fetchRoutingClientModelOptions (routingId, routing, vm) {
   return { options, routing: routingData }
 }
 
-function findHierarchicalByKeyword (options, keyword) {
-  const kw = String(keyword || '').toLowerCase()
-  return options.find(o => o.kind === 'hierarchical' && String(o.catalogKey || '').toLowerCase().includes(kw))?.id || ''
-}
-
-/**
- * Map Claude Code env vars when routing has multiple catalog models.
- */
+/** Map Claude Code env vars to the route's single client-facing model_key. */
 export function buildClaudeCodeModelEnv ({
   options = [],
   selectedModel = '',
   routing = {},
 } = {}) {
   const flatId = trim(routing.model_key) || options.find(o => o.kind === 'flat')?.id || ''
-  const selected = trim(selectedModel) || defaultClientModelOption(options) || flatId || 'your-model'
-
-  const opus = findHierarchicalByKeyword(options, 'opus') || flatId || selected
-  const sonnet = findHierarchicalByKeyword(options, 'sonnet') || flatId || selected
-  const haiku = findHierarchicalByKeyword(options, 'haiku') || flatId || selected
-  const subagent = findHierarchicalByKeyword(options, 'subagent') ||
-    findHierarchicalByKeyword(options, 'haiku') ||
-    sonnet ||
-    selected
-
-  const mainModel = selected || sonnet || flatId || 'your-model'
-
+  const selected = trim(selectedModel) || flatId || 'your-model'
   return {
-    model: mainModel,
-    opusModel: opus,
-    sonnetModel: sonnet,
-    haikuModel: haiku,
-    subagentModel: subagent,
+    model: selected,
+    opusModel: selected,
+    sonnetModel: selected,
+    haikuModel: selected,
+    subagentModel: selected,
   }
 }
 

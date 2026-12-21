@@ -1,10 +1,18 @@
 <template>
-  <page-list
-    :list="list"
-    :columns="columns"
-    :group-actions="groupActions"
-    :single-actions="singleActions"
-    :export-data-options="exportDataOptions" />
+  <div>
+    <div v-if="isEmpty" class="provider-empty-state">
+      <a-empty :description="$t('aice.aiproxy.provider_empty_hint')">
+        <a-button type="primary" @click="createProvider">{{ $t('aice.aiproxy.add_provider') }}</a-button>
+      </a-empty>
+    </div>
+    <page-list
+      v-else
+      :list="list"
+      :columns="columns"
+      :group-actions="groupActions"
+      :single-actions="singleActions"
+      :export-data-options="exportDataOptions" />
+  </div>
 </template>
 
 <script>
@@ -24,6 +32,7 @@ export default {
   },
   data () {
     return {
+      emptyLoaded: false,
       list: this.$list.createList(this, {
         id: this.id,
         resource: 'ai_providers',
@@ -42,7 +51,7 @@ export default {
       },
       groupActions: [
         {
-          label: this.$t('common.create'),
+          label: this.$t('aice.aiproxy.add_provider'),
           permission: 'ai_providers_create',
           action: () => this.$router.push({ name: 'AiProviderCreate' }),
           meta: () => ({ buttonType: 'primary', validate: true }),
@@ -73,11 +82,25 @@ export default {
       ],
     }
   },
+  computed: {
+    isEmpty () {
+      return this.emptyLoaded && !this.list.loading && this.list.total === 0
+    },
+  },
   created () {
     this.initSidePageTab('detail')
-    this.list.fetchData()
+    this.list.fetchData().then(() => {
+      this.emptyLoaded = true
+      const id = this.$route.query.id
+      if (id) {
+        this.$nextTick(() => this.handleOpenSidepage({ id }, this.$route.query.tab))
+      }
+    })
   },
   methods: {
+    createProvider () {
+      this.$router.push({ name: 'AiProviderCreate' })
+    },
     getParam () {
       return {
         ...this.getParams,
@@ -86,6 +109,21 @@ export default {
         filter: ['llm_deployment_id.isnullorempty()'],
       }
     },
+    handleOpenSidepage (row, tab = '') {
+      this.sidePageTriggerHandle(this, 'AiProviderSidePage', {
+        id: row.id,
+        resource: 'ai_providers',
+        getParams: this.getParam,
+      }, { list: this.list, tab: tab || undefined })
+    },
   },
 }
 </script>
+
+<style lang="less" scoped>
+.provider-empty-state {
+  padding: 64px 16px;
+  background: #fff;
+  border-radius: 4px;
+}
+</style>
