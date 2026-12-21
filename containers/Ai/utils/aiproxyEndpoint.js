@@ -137,7 +137,7 @@ function contextWindowForClientModel (modelId, options = []) {
 
 export function buildClaudeCodeEnvExample ({
   anthropicBaseUrl,
-  virtualKey = '<API Key>',
+  virtualKey = '<YOUR_API_KEY>',
   model = 'your-model',
   opusModel,
   sonnetModel,
@@ -148,7 +148,7 @@ export function buildClaudeCodeEnvExample ({
   const base = anthropicBaseUrl
     ? `${normalizeBaseUrl(anthropicBaseUrl)}/`
     : '<endpoint>/ai/anthropic/'
-  const key = virtualKey || '<API Key>'
+  const key = virtualKey || '<YOUR_API_KEY>'
   const fallback = model || 'your-model'
   const withSuffix = (id) => withClaudeCode1MSuffix(id, {
     contextWindow: contextWindowForClientModel(id, clientModelOptions),
@@ -239,14 +239,14 @@ export function resolveAnthropicMaxTokens ({ contextWindow, requested } = {}) {
 export function buildAnthropicCurlExample ({
   endpoint,
   model,
-  virtualKey = '<API Key>',
+  virtualKey = '<YOUR_API_KEY>',
   maxTokens,
   contextWindow,
   clientModelOptions = [],
 } = {}) {
   const url = endpoint || '<endpoint>/ai/anthropic/v1/messages'
   const m = model || 'your-model'
-  const key = virtualKey || '<API Key>'
+  const key = virtualKey || '<YOUR_API_KEY>'
   const tokens = resolveAnthropicMaxTokens({
     contextWindow: contextWindow || contextWindowForClientModel(m, clientModelOptions),
     requested: maxTokens,
@@ -339,13 +339,14 @@ export function isPlaceholderApiKey (authHeader) {
   if (!value) return true
   const token = value.replace(/^Bearer\s+/i, '').trim()
   if (!token) return true
-  return /<\s*api\s*key\s*>/i.test(token) || /<\s*api\s*key\s*>/i.test(value)
+  const placeholderRe = /<\s*(?:your[\s_-]+)?api[\s_-]*key\s*>/i
+  return placeholderRe.test(token) || placeholderRe.test(value)
 }
 
-export function buildAiproxyCurlExample ({ endpoint, model, virtualKey = '<API Key>' } = {}) {
+export function buildAiproxyCurlExample ({ endpoint, model, virtualKey = '<YOUR_API_KEY>' } = {}) {
   const url = endpoint || '<endpoint>/ai/openai/v1/chat/completions'
   const m = model || 'your-model'
-  const key = virtualKey || '<API Key>'
+  const key = virtualKey || '<YOUR_API_KEY>'
   return [
     `curl -X POST '${url}' \\`,
     `  -H 'Authorization: Bearer ${key}' \\`,
@@ -399,10 +400,10 @@ function jsonBody (payload) {
 }
 
 /** curl for POST /embeddings. */
-export function buildEmbeddingsCurlExample ({ endpoint, model, virtualKey = '<API Key>', input } = {}) {
+export function buildEmbeddingsCurlExample ({ endpoint, model, virtualKey = '<YOUR_API_KEY>', input } = {}) {
   const url = endpoint || '<endpoint>/ai/openai/v1/embeddings'
   const m = model || 'your-model'
-  const key = virtualKey || '<API Key>'
+  const key = virtualKey || '<YOUR_API_KEY>'
   const texts = Array.isArray(input) && input.length ? input : ['hello world']
   return [
     `curl -X POST '${url}' \\`,
@@ -416,14 +417,14 @@ export function buildEmbeddingsCurlExample ({ endpoint, model, virtualKey = '<AP
 export function buildRerankCurlExample ({
   endpoint,
   model,
-  virtualKey = '<API Key>',
+  virtualKey = '<YOUR_API_KEY>',
   query = 'hello',
   documents,
   topN,
 } = {}) {
   const url = endpoint || '<endpoint>/ai/openai/v1/rerank'
   const m = model || 'your-model'
-  const key = virtualKey || '<API Key>'
+  const key = virtualKey || '<YOUR_API_KEY>'
   const docs = Array.isArray(documents) && documents.length ? documents : ['hello', 'world']
   const payload = { model: m, query, documents: docs }
   if (topN > 0) payload.top_n = topN
@@ -439,13 +440,13 @@ export function buildRerankCurlExample ({
 export function buildAudioSpeechCurlExample ({
   endpoint,
   model,
-  virtualKey = '<API Key>',
+  virtualKey = '<YOUR_API_KEY>',
   input = 'hello',
   voice = 'alloy',
 } = {}) {
   const url = endpoint || '<endpoint>/ai/openai/v1/audio/speech'
   const m = model || 'your-model'
-  const key = virtualKey || '<API Key>'
+  const key = virtualKey || '<YOUR_API_KEY>'
   return [
     `curl -X POST '${url}' \\`,
     `  -H 'Authorization: Bearer ${key}' \\`,
@@ -459,12 +460,12 @@ export function buildAudioSpeechCurlExample ({
 export function buildAudioTranscriptionsCurlExample ({
   endpoint,
   model,
-  virtualKey = '<API Key>',
+  virtualKey = '<YOUR_API_KEY>',
   file = './audio.wav',
 } = {}) {
   const url = endpoint || '<endpoint>/ai/openai/v1/audio/transcriptions'
   const m = model || 'your-model'
-  const key = virtualKey || '<API Key>'
+  const key = virtualKey || '<YOUR_API_KEY>'
   return [
     `curl -X POST '${url}' \\`,
     `  -H 'Authorization: Bearer ${key}' \\`,
@@ -477,12 +478,12 @@ export function buildAudioTranscriptionsCurlExample ({
 export function buildImagesGenerationsCurlExample ({
   endpoint,
   model,
-  virtualKey = '<API Key>',
+  virtualKey = '<YOUR_API_KEY>',
   prompt = 'a cat',
 } = {}) {
   const url = endpoint || '<endpoint>/ai/openai/v1/images/generations'
   const m = model || 'your-model'
-  const key = virtualKey || '<API Key>'
+  const key = virtualKey || '<YOUR_API_KEY>'
   return [
     `curl -X POST '${url}' \\`,
     `  -H 'Authorization: Bearer ${key}' \\`,
@@ -495,14 +496,14 @@ export function buildImagesGenerationsCurlExample ({
 export function buildImagesEditsCurlExample ({
   endpoint,
   model,
-  virtualKey = '<API Key>',
+  virtualKey = '<YOUR_API_KEY>',
   prompt = 'make it sunny',
   imageFile = 'image.png',
   maskFile = '',
 } = {}) {
   const url = endpoint || '<endpoint>/ai/openai/v1/images/edits'
   const m = model || 'your-model'
-  const key = virtualKey || '<API Key>'
+  const key = virtualKey || '<YOUR_API_KEY>'
   const lines = [
     `curl -X POST '${url}' \\`,
     `  -H 'Authorization: Bearer ${key}' \\`,
@@ -525,51 +526,6 @@ async function fetchServiceApiServer (vm) {
     const manager = new Manager('service_settings', 'v1')
     const { data } = await manager.list()
     return normalizeBaseUrl(data?.common?.api_server)
-  } catch (e) {
-    return ''
-  }
-}
-
-async function fetchProxyNodeAccessAddressOnly (vm, nodeId) {
-  if (!nodeId) return ''
-  try {
-    const manager = new Manager('ai_proxy_nodes')
-    const { data } = await manager.get({
-      id: nodeId,
-      params: { scope: getAiproxyResourceScope('ai_proxy_nodes', vm) },
-    })
-    return normalizeBaseUrl(data?.access_address)
-  } catch (e) {
-    return ''
-  }
-}
-
-async function fetchNodeAddress (vm, nodeId) {
-  if (!nodeId) return ''
-  try {
-    const manager = new Manager('ai_proxy_nodes')
-    const { data } = await manager.get({
-      id: nodeId,
-      params: { scope: getAiproxyResourceScope('ai_proxy_nodes', vm) },
-    })
-    return normalizeBaseUrl(data?.address)
-  } catch (e) {
-    return ''
-  }
-}
-
-async function fetchRoutingProxyNodeId (vm, routingId) {
-  if (!routingId) return ''
-  try {
-    const manager = new Manager('ai_routings')
-    const { data } = await manager.get({
-      id: routingId,
-      params: {
-        scope: getAiproxyResourceScope('ai_routings', vm),
-        details: true,
-      },
-    })
-    return String(data?.ai_proxy_node_id || '').trim()
   } catch (e) {
     return ''
   }
@@ -631,17 +587,9 @@ async function fetchPrimaryProxyNodeAddress (vm) {
   }
 }
 
-async function resolveAiproxyBaseUrlLegacy (vm, { routingId, nodeId } = {}) {
+async function resolveAiproxyBaseUrlLegacy (vm) {
   const fromServiceSettings = await fetchServiceApiServer(vm)
   if (fromServiceSettings) return fromServiceSettings
-
-  const rid = String(routingId || '').trim()
-  let boundNodeId = String(nodeId || '').trim()
-  if (rid && !boundNodeId) {
-    boundNodeId = await fetchRoutingProxyNodeId(vm, rid)
-  }
-  const fromNode = await fetchNodeAddress(vm, boundNodeId)
-  if (fromNode) return fromNode
 
   const fromEndpoint = await fetchPublicAiproxyEndpoint(vm)
   if (fromEndpoint) return fromEndpoint
@@ -649,21 +597,11 @@ async function resolveAiproxyBaseUrlLegacy (vm, { routingId, nodeId } = {}) {
   return fetchPrimaryProxyNodeAddress(vm)
 }
 
-/** Prefer routing-bound proxy node access_address; fall back to legacy resolution. */
-export async function resolveAiproxyBaseUrl (vm, { routingId } = {}) {
-  const rid = String(routingId || '').trim()
-  let nodeId = ''
-  if (rid) {
-    nodeId = await fetchRoutingProxyNodeId(vm, rid)
-    if (nodeId) {
-      const fromAccess = await fetchProxyNodeAccessAddressOnly(vm, nodeId)
-      if (fromAccess) return fromAccess
-    }
-  } else {
-    const fromPrimaryAccess = await fetchPrimaryProxyNodeAccessAddressOnly(vm)
-    if (fromPrimaryAccess) return fromPrimaryAccess
-  }
-  return resolveAiproxyBaseUrlLegacy(vm, { routingId: rid, nodeId })
+/** Prefer the default proxy node access_address, then service endpoint fallbacks. */
+export async function resolveAiproxyBaseUrl (vm) {
+  const fromPrimaryAccess = await fetchPrimaryProxyNodeAccessAddressOnly(vm)
+  if (fromPrimaryAccess) return fromPrimaryAccess
+  return resolveAiproxyBaseUrlLegacy(vm)
 }
 
 export async function resolveAiproxyChatCompletionsUrl (vm, { routingId } = {}) {

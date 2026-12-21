@@ -6,6 +6,7 @@ import {
 } from '@/utils/common/tableColumn'
 import { getAiProviderLinkColumn } from '@Ai/utils/aiproxyLlmLinkColumns'
 import { aiModelCategoryI18nKey, aiModelCategoryTagColor, normalizeAiModelCategory } from '@Ai/constants/aiModelCategory'
+import { formatContextWindow, formatMicros } from '@Ai/utils/aiproxyFormat'
 
 export const getAiModelCategoryTableColumn = (vm) => ({
   field: 'category',
@@ -26,6 +27,25 @@ export const getAiModelCategoryTableColumn = (vm) => ({
   },
 })
 
+export function formatModelPricingSummary (row = {}) {
+  const p = row.pricing || {}
+  const currency = p.currency || ''
+  const parts = []
+  if (p.input_per_million_micros) parts.push(`in ${formatMicros(p.input_per_million_micros, currency)}`)
+  if (p.output_per_million_micros) parts.push(`out ${formatMicros(p.output_per_million_micros, currency)}`)
+  if (p.cache_read_per_million_micros) parts.push(`cache-read ${formatMicros(p.cache_read_per_million_micros, currency)}`)
+  if (p.cache_write_per_million_micros) parts.push(`cache-write ${formatMicros(p.cache_write_per_million_micros, currency)}`)
+  if (p.reasoning_per_million_micros) parts.push(`reasoning ${formatMicros(p.reasoning_per_million_micros, currency)}`)
+  if (p.per_request_micros) parts.push(`request ${formatMicros(p.per_request_micros, currency)}`)
+  return parts.join(' / ')
+}
+
+export function tierLabel (vm, tier) {
+  if (!tier) return vm.$t('aice.aiproxy.tier_auto')
+  const key = `aice.aiproxy.tier.${tier}`
+  return vm.$te(key) ? vm.$t(key) : tier
+}
+
 export default {
   created () {
     this.columns = [
@@ -44,15 +64,7 @@ export default {
         field: 'context_window',
         title: this.$t('aice.aiproxy.context_window'),
         minWidth: 120,
-        formatter: ({ row }) => row.context_window || '-',
-      },
-      {
-        field: 'input_modalities',
-        title: this.$t('aice.aiproxy.capability_vision'),
-        minWidth: 100,
-        formatter: ({ row }) => (Array.isArray(row.input_modalities) && row.input_modalities.includes('image')
-          ? this.$t('status.enabled.true')
-          : this.$t('status.enabled.false')),
+        formatter: ({ row }) => formatContextWindow(row.context_window),
       },
       getProjectTableColumn(),
       getTimeTableColumn(),

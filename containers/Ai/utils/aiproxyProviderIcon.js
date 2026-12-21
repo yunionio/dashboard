@@ -29,6 +29,7 @@ const AIPROXY_PROVIDER_ICON_MAP = {
   ollama: resolveAssetUrl(require('@/assets/images/aiproxy-providers/ollama.svg')),
   openai: resolveAssetUrl(require('@/assets/images/aiproxy-providers/openai.svg')),
   openrouter: resolveAssetUrl(require('@/assets/images/aiproxy-providers/openrouter.svg')),
+  'opencode-go': resolveAssetUrl(require('@/assets/images/aiproxy-providers/opencode.svg')),
   // parasail: resolveAssetUrl(require('@/assets/images/aiproxy-providers/parasail.svg')), // uncommon
   // perplexity: resolveAssetUrl(require('@/assets/images/aiproxy-providers/perplexity.svg')), // uncommon
   // replicate: resolveAssetUrl(require('@/assets/images/aiproxy-providers/replicate.svg')), // uncommon

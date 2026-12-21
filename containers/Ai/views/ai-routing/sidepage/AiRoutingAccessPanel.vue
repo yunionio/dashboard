@@ -28,33 +28,23 @@
           version="v2"
           allow-clear
           class="virtual-key-select flex-fill"
+          :select-props="{ placeholder: $t('common.select'), loading: virtualKeyLoading }"
           @change="onVirtualKeyChange" />
         <a-button
           type="link"
           size="small"
           class="ml-2 flex-shrink-0"
-          @click="openPlayground">
-          {{ $t('aice.aiproxy.playground.open') }}
+          @click="openQuickTest">
+          {{ $t('aice.aiproxy.route_test.tab') }}
         </a-button>
       </div>
-    </div>
-    <div v-if="showModelSelect" class="mb-3">
-      <div class="mb-1">{{ $t('aice.aiproxy.client_model_select') }}</div>
-      <a-select
-        v-model="selectedClientModelId"
-        class="client-model-select"
-        style="width: 100%; max-width: 480px;">
-        <a-select-option
-          v-for="opt in clientModelOptions"
-          :key="opt.id"
-          :value="opt.id">
-          {{ opt.id }}
-          <span v-if="opt.kind === 'flat'" class="text-color-help ml-1">
-            ({{ $t('aice.aiproxy.client_model_flat') }})
-          </span>
-        </a-select-option>
-      </a-select>
-      <p class="text-color-help mt-1 mb-0">{{ $t('aice.aiproxy.hierarchical_model_hint') }}</p>
+      <div v-if="virtualKeyRevealError" class="text-color-danger mt-1">{{ virtualKeyRevealError }}</div>
+      <a-alert
+        v-if="!selectedVirtualKeyId"
+        type="info"
+        show-icon
+        class="mt-2"
+        :message="$t('aice.aiproxy.routing_no_api_key_hint')" />
     </div>
     <aiproxy-client-access-detail
       :protocol="activeProtocol"
@@ -62,7 +52,7 @@
       :anthropic-base-url="anthropicBaseUrl"
       :openai-endpoint-url="endpointUrl"
       :anthropic-messages-url="anthropicMessagesUrl"
-      :virtual-key="selectedVirtualKey"
+      :virtual-key="selectedVirtualKey || '<YOUR_API_KEY>'"
       :virtual-key-ref="selectedVirtualKeyRef"
       :model="displayModel"
       :provider-key="providerKey"
@@ -75,25 +65,22 @@
 
 <script>
 import { Manager } from '@/utils/manager'
+import WindowsMixin from '@/mixins/windows'
 import { getAiproxyResourceScope } from '@Ai/constants/aiproxyResources'
 import AiproxyVirtualKeySelectMixin from '@Ai/mixins/aiproxyVirtualKeySelectMixin'
 import AiproxyClientAccessDetail from '@Ai/sections/AiproxyClientAccessDetail'
-import {
-  defaultClientModelOption,
-  fetchRoutingClientModelOptions,
-} from '@Ai/utils/aiproxyClientModelId'
+import { fetchRoutingClientModelOptions } from '@Ai/utils/aiproxyClientModelId'
 import {
   buildOpenAIEndpointUrl,
   resolveAiproxyAnthropicBaseUrl,
   resolveAiproxyAnthropicMessagesUrl,
   resolveAiproxyOpenAIBaseUrl,
 } from '@Ai/utils/aiproxyEndpoint'
-import { categoryToPlaygroundKind } from '@Ai/utils/playgroundTargets'
 
 export default {
   name: 'AiRoutingAccessPanel',
   components: { AiproxyClientAccessDetail },
-  mixins: [AiproxyVirtualKeySelectMixin],
+  mixins: [WindowsMixin, AiproxyVirtualKeySelectMixin],
   props: {
     data: {
       type: Object,
@@ -109,28 +96,18 @@ export default {
       endpointLoading: false,
       providerKey: '',
       clientModelOptions: [],
-      selectedClientModelId: '',
     }
   },
   computed: {
     routingId () {
       return this.data?.id || ''
     },
-    showModelSelect () {
-      return this.clientModelOptions.length > 1
-    },
     displayModel () {
-      if (this.selectedClientModelId) {
-        return this.selectedClientModelId
-      }
-      return defaultClientModelOption(this.clientModelOptions) ||
-        this.data?.model_key ||
-        'your-model'
+      return this.data?.model_key || 'your-model'
     },
-    /** Category of the currently selected client model, when known. */
+    /** Category of the route client model, when known. */
     selectedModelCategory () {
-      const selected = this.clientModelOptions.find(opt => opt.id === this.displayModel)
-      return selected?.category || ''
+      return this.clientModelOptions[0]?.category || ''
     },
     /** Category-specific OpenAI inference URL for the selected client model. */
     endpointUrl () {
@@ -190,14 +167,12 @@ export default {
     async loadRoutingModels () {
       if (!this.routingId) {
         this.clientModelOptions = []
-        this.selectedClientModelId = ''
         this.providerKey = ''
         return
       }
       try {
         const { options } = await fetchRoutingClientModelOptions(this.routingId, this.data, this)
         this.clientModelOptions = options
-        this.selectedClientModelId = defaultClientModelOption(this.clientModelOptions)
 
         const manager = new Manager('ai_routing_models')
         const { data: { data = [] } } = await manager.list({
@@ -209,30 +184,37 @@ export default {
           },
         })
         const rows = [...(data || [])].sort((a, b) => (a.priority || 0) - (b.priority || 0))
-        const providerId = rows[0]?.ai_provider_id
-        if (providerId) {
-          const providerManager = new Manager('ai_providers')
-          const { data: provider } = await providerManager.get({
-            id: providerId,
-            params: { scope: getAiproxyResourceScope('ai_providers', this) },
+        const modelId = rows[0]?.ai_model_id
+        if (modelId) {
+          const modelManager = new Manager('ai_models')
+          const { data: model } = await modelManager.get({
+            id: modelId,
+            params: { scope: getAiproxyResourceScope('ai_models', this), details: true },
           })
-          this.providerKey = String(provider?.provider_key || '').trim().toLowerCase()
+          const providerId = String(model?.ai_provider_id || '').trim()
+          if (providerId) {
+            const providerManager = new Manager('ai_providers')
+            const { data: provider } = await providerManager.get({
+              id: providerId,
+              params: { scope: getAiproxyResourceScope('ai_providers', this) },
+            })
+            this.providerKey = String(provider?.provider_key || '').trim().toLowerCase()
+          } else {
+            this.providerKey = ''
+          }
         } else {
           this.providerKey = ''
         }
       } catch (e) {
         this.clientModelOptions = []
-        this.selectedClientModelId = this.data?.model_key || ''
         this.providerKey = ''
       }
     },
-    openPlayground () {
-      this.$bus.$emit('aiRoutingOpenChatTest', {
-        routingId: this.routingId,
-        virtualKeyId: this.selectedVirtualKeyId,
-        virtualKey: this.selectedVirtualKey,
-        clientModel: this.displayModel,
-        kind: categoryToPlaygroundKind(this.selectedModelCategory),
+    openQuickTest () {
+      if (!this.routingId) return
+      this.createDialog('AiRoutingTestCallDialog', {
+        resId: this.routingId,
+        data: this.data,
       })
     },
   },
