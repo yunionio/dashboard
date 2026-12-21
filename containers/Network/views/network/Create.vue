@@ -4,7 +4,7 @@
     <page-body need-margin-bottom>
       <a-form class="mt-3" :form="form.fc" @submit.prevent="handleSubmit" v-bind="formItemLayout" hideRequiredMark>
         <a-form-item :label="$t('network.text_205', [$t('dictionary.project')])" class="mt-3" v-bind="formItemLayout">
-          <domain-project :fc="form.fc" :decorators="{ project: decorators.project, domain: decorators.domain }" @update:domain="handleDomainChange" />
+          <domain-project :fc="form.fc" :ignore-storage="ignoreDomainProjectStorage" :decorators="{ project: decorators.project, domain: decorators.domain }" @update:domain="handleDomainChange" />
         </a-form-item>
         <area-selects
           class="mb-0"
@@ -16,7 +16,8 @@
           :cloudregionParams="cloudregionParams"
           :isRequired="true"
           filterBrandResource="network_manage"
-          @change="handleRegionChange" />
+          @change="handleRegionChange"
+          @fetchsDone="onAreaSelectsFetchsDone" />
         <a-form-item :label="$t('network.text_21')" v-bind="formItemLayout">
           <a-input v-decorator="decorators.name" :placeholder="$t('validator.resourceName')" />
         </a-form-item>
@@ -28,9 +29,10 @@
             v-decorator="decorators.vpc"
             resource="vpcs"
             :params="vpcParams"
-            :isDefaultSelect="true"
+            :isDefaultSelect="!initVpcFromQuery"
             :needParams="true"
             @change="vpcChange"
+            @update:resList="handleVpcResList"
             :item.sync="curVpc"
             :labelFormat="vpcLabelFormat"
             :select-props="{ placeholder: $t('common_226') }" />
@@ -181,7 +183,7 @@ import { typeClouds, getCloudEnvOptions } from '@/utils/common/hypervisor'
 import DomainProject from '@/sections/DomainProject'
 import AreaSelects from '@/sections/AreaSelects'
 import i18n from '@/locales'
-import { HYPERVISORS_MAP } from '@/constants'
+import { HYPERVISORS_MAP, resolveHypervisorKey } from '@/constants'
 import Tag from '@/sections/Tag'
 import IpSubnets from './components/IpSubnets'
 
@@ -539,10 +541,12 @@ export default {
       guestIpPrefix: [{ key: prefixKey }],
       guestIp6Prefix: [{ key: prefixKey }],
       zoneList: [],
-      project_domain: '',
-      vpcId: '',
+      project_domain: (R.is(Object, initDomain) ? initDomain.key : initDomain) || '',
+      vpcId: initVpc || '',
       curVpc: null,
       curWire: null,
+      initVpcFromQuery: initVpc,
+      ignoreDomainProjectStorage: !!(initVpc || initDomain || initProject),
     }
   },
   computed: {
@@ -761,6 +765,9 @@ export default {
   },
   created () {
     this.initState()
+    if (this.initVpcFromQuery) {
+      this.vpcChange(this.initVpcFromQuery)
+    }
   },
   methods: {
     validateIpv4 (rule, value, callback) {
@@ -860,7 +867,8 @@ export default {
         this.form.fc.resetFields(['zone'])
         return
       }
-      const { provider } = data.cloudregion.value
+      const region = data.cloudregion.value || {}
+      const { provider } = region
       this.regionProvider = provider
       this.regionId = data.cloudregion.id
       if (provider === typeClouds.providerMap.ZStack.key || provider === typeClouds.providerMap.CNware.key) {
@@ -868,6 +876,71 @@ export default {
       } else {
         this.isShowWire = false
       }
+    },
+    async onAreaSelectsFetchsDone () {
+      if (!this.$route.query.cloudregion && !this.$route.query.provider) return
+      if (this._applyingQueryArea) {
+        this._reapplyQueryArea = true
+        return
+      }
+      this._applyingQueryArea = true
+      try {
+        await this.applyQueryAreaFields()
+      } finally {
+        this._applyingQueryArea = false
+        if (this._reapplyQueryArea) {
+          this._reapplyQueryArea = false
+          this.$nextTick(() => this.onAreaSelectsFetchsDone())
+        }
+      }
+    },
+    matchQueryProvider (list = [], queryProvider) {
+      if (!queryProvider) return null
+      const queryKey = resolveHypervisorKey(queryProvider)
+      return list.find(item => {
+        return item.name === queryProvider || resolveHypervisorKey(item.name) === queryKey
+      }) || null
+    },
+    async applyQueryAreaFields () {
+      const queryRegion = this.$route.query.cloudregion
+      const queryProvider = this.$route.query.provider
+      const areaRef = this.$refs.areaSelects
+      if (!areaRef) return
+      if (this.areaselectsName.includes('provider') && queryProvider) {
+        const matchedProvider = this.matchQueryProvider(areaRef.providerList, queryProvider)
+        if (matchedProvider) {
+          this.form.fc.setFieldsValue({ provider: matchedProvider.name })
+          await this.$nextTick()
+          if (typeof areaRef.fetchListsOnly === 'function') {
+            await areaRef.fetchListsOnly(['cloudregion'], { skipDefaultSelect: true })
+          }
+        }
+      }
+      if (!queryRegion) return
+      const regionItem = (areaRef.cloudregionList || []).find(item => item.id === queryRegion)
+      if (!regionItem) return
+      this.form.fc.setFieldsValue({ cloudregion: queryRegion })
+      if (typeof areaRef.emitFieldChange === 'function') {
+        areaRef.emitFieldChange('cloudregion', queryRegion)
+      } else {
+        this.handleRegionChange({
+          cloudregion: {
+            id: queryRegion,
+            value: regionItem,
+          },
+        })
+      }
+    },
+    handleVpcResList (list = []) {
+      const vpcId = this.$route.query.vpc
+      if (!vpcId) return
+      const vpcItem = list.find(item => item.id === vpcId)
+      if (!vpcItem) return
+      this.curVpc = vpcItem
+      if (this.form.fc.getFieldValue('vpc') !== vpcId) {
+        this.form.fc.setFieldsValue({ vpc: vpcId })
+      }
+      this.vpcChange(vpcId)
     },
     vpcChange (vpcId) {
       this.vpcId = vpcId
@@ -895,7 +968,14 @@ export default {
       if (this.cloudEnv === 'public' || this.regionProvider === HYPERVISORS_MAP.hcso.provider || this.regionProvider === HYPERVISORS_MAP.hcs.provider) {
         if (item.manager) {
           if (item.cidr_block || item.cidr_block6) {
-            return (<div>{ item.name }<span v-if="item.cidr_block">（{ item.cidr_block }）</span><span v-if="item.cidr_block6">（{ item.cidr_block6 }）</span><span class="ml-2 text-color-secondary">{ this.$t('common.cloudprovider_1var', [item.manager]) }</span></div>)
+            return (
+              <div>
+                { item.name }
+                { item.cidr_block ? <span>（{ item.cidr_block }）</span> : null }
+                { item.cidr_block6 ? <span>（{ item.cidr_block6 }）</span> : null }
+                <span class="ml-2 text-color-secondary">{ this.$t('common.cloudprovider_1var', [item.manager]) }</span>
+              </div>
+            )
           }
           return (<div>{ item.name }<span class="ml-2 text-color-secondary">{ this.$t('common.cloudprovider_1var', [item.manager]) }</span></div>)
         }
@@ -910,7 +990,14 @@ export default {
           }
           return (<div>{ item.name } ({ cidrs.join(', ') })</div>)
         }
-        if (item.id === 'default') return (<div>{ item.name }<span v-if="item.cidr_block">（{this.$t('common.text00047')}）</span></div>)
+        if (item.id === 'default') {
+          return (
+            <div>
+              { item.name }
+              { item.cidr_block ? <span>（{this.$t('common.text00047')}）</span> : null }
+            </div>
+          )
+        }
       }
       return (<div>{ item.name }</div>)
     },
@@ -958,6 +1045,10 @@ export default {
         .then(({ data: { data = [] } }) => {
           this.form.fc.resetFields(['zone'])
           this.zoneList = data
+          const queryZone = this.$route.query.zone
+          if (queryZone && data.some(item => item.id === queryZone)) {
+            this.form.fc.setFieldsValue({ zone: queryZone })
+          }
         })
     },
     genData (values) {
