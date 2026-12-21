@@ -156,18 +156,6 @@ export default {
     isPciEmpty () {
       return (this.pciOptions && this.pciOptions.length === 0) || !this.realPciDevTypeOptions.length
     },
-    pciCountOptions () {
-      const target = this.realPciOptions
-      if (target.length) {
-        return GPU_COUNT_OPTIONS.map(item => {
-          return {
-            ...item,
-            disabled: item.key > target[0].count,
-          }
-        })
-      }
-      return GPU_COUNT_OPTIONS
-    },
     mthreadsHamiLocksMultiCard () {
       const fd = this.form?.fd || {}
       return Object.keys(fd).some(name => {
@@ -388,19 +376,38 @@ export default {
     getMthreadsMemoryOptions (key) {
       return mthreadsSgpuMemoryOptions(this.getMemorySizeMb(key))
     },
+    buildPciCountOptionsForDevice (device) {
+      if (!device) return GPU_COUNT_OPTIONS
+      const { max_count: maxCount } = device
+      if (maxCount != null && maxCount !== 0) {
+        const n = Math.floor(Number(maxCount))
+        if (n >= 1) {
+          return Array.from({ length: n }, (_, i) => {
+            const key = i + 1
+            return { label: String(key), key, disabled: false }
+          })
+        }
+      }
+      return GPU_COUNT_OPTIONS.map(item => ({
+        ...item,
+        disabled: item.key > device.count,
+      }))
+    },
     getPciCountOptions (key) {
-      return this.pciCountOptions.map(item => {
+      return this.buildPciCountOptionsForDevice(this.getSelectedPci(key)).map(item => {
         if (!this.isMthreadsHami(key)) return item
         return { ...item, disabled: item.disabled || item.key > 1 }
       })
     },
-    clampMthreadsHamiCount (key) {
-      if (!this.isMthreadsHami(key)) return
+    clampPciCount (key) {
       const field = `pciCount[${key}]`
-      if (Number(this.form.fd[field]) > 1) {
-        this.form.fc.setFieldsValue({ [field]: 1 })
-        this.$set(this.form.fd, field, 1)
-      }
+      const current = Number(this.readPciRowField('pciCount', key))
+      if (!Number.isFinite(current)) return
+      const enabled = this.getPciCountOptions(key).filter(item => !item.disabled)
+      if (!enabled.length || enabled.some(item => item.key === current)) return
+      const next = enabled.reduce((max, item) => (item.key > max ? item.key : max), enabled[0].key)
+      this.form.fc.setFieldsValue({ [field]: next })
+      this.$set(this.form.fd, field, next)
     },
     mthreadsMemoryDecorator (key) {
       const decorator = this.decorators.memoryRequest(key)
@@ -486,7 +493,7 @@ export default {
             }
           }
           this.reconcileMemoryRequest(key)
-          this.clampMthreadsHamiCount(key)
+          this.clampPciCount(key)
         })
       })
     },
@@ -523,7 +530,7 @@ export default {
       } else {
         this.reconcileMemoryRequest(key)
       }
-      this.clampMthreadsHamiCount(key)
+      this.clampPciCount(key)
       this.reset()
     },
     onChangeGpuType (val, key) {
@@ -538,7 +545,7 @@ export default {
       })
       this.$set(this.form.fd, `pciModel[${key}]`, val)
       this.reconcileMemoryRequest(key)
-      this.clampMthreadsHamiCount(key)
+      this.clampPciCount(key)
     },
     reconcileMemoryRequest (key) {
       if (!this.isHamiSharingMode(key)) return
