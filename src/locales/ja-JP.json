@@ -6206,6 +6206,7 @@
   "common.whole_quarter": "四半期",
   "common.whole_year": "年",
   "common.not_support_validate_tips": "{0}この操作はサポートされていません",
+  "common.tips.input": "{0}を入力してください",
   "common.res_group_opts.vpcs.classic": "クラシック ネットワーク",
   "common.res_group_opts.vpcs.virtual": "仮想ネットワーク",
   "common.workflow_detail": "チケット詳細",
