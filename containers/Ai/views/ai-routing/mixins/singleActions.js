@@ -1,5 +1,11 @@
-import { getSetPublicAction } from '@/utils/common/tableActions'
 import { getAiproxyRowEnabledActions } from '@Ai/utils/aiproxyEnabledActions'
+import { strategyTypeOf } from '@Ai/utils/aiproxyFormat'
+
+function needsStrategyRecover (obj) {
+  if (!obj || strategyTypeOf(obj) !== 'decision') return false
+  const cooldownActive = obj.strategy_cooldown_until && new Date(obj.strategy_cooldown_until).getTime() > Date.now()
+  return !!((obj.strategy_consecutive_failures || 0) > 0 || cooldownActive)
+}
 
 export default {
   created () {
@@ -8,35 +14,27 @@ export default {
         label: this.$t('common.more'),
         actions: obj => [
           {
-            label: this.$t('common.edit'),
-            permission: 'ai_routings_update',
+            label: this.$t('aice.aiproxy.recover_strategy.action'),
+            permission: 'ai_routings_perform_recover_strategy',
+            hidden: !needsStrategyRecover(obj),
             action: () => {
-              this.createDialog('AiRoutingFormDialog', {
-                type: 'edit',
-                data: [obj],
-                onManager: this.onManager,
-                refresh: this.refresh,
+              this.createDialog('ConfirmDialog', {
+                title: this.$t('aice.aiproxy.recover_strategy.title'),
+                content: this.$t('aice.aiproxy.recover_strategy.confirm'),
+                onOk: async () => {
+                  await this.onManager('performAction', {
+                    id: obj.id,
+                    managerArgs: {
+                      action: 'recover-strategy',
+                      data: {},
+                    },
+                  })
+                  this.$message.success(this.$t('aice.aiproxy.recover_strategy.success'))
+                  if (this.refresh) this.refresh()
+                },
               })
             },
           },
-          {
-            label: this.$t('aice.aiproxy.set_models'),
-            permission: 'ai_routings_perform_set_models',
-            action: () => {
-              this.createDialog('AiRoutingSetModelsDialog', {
-                data: [obj],
-                onManager: this.onManager,
-                refresh: this.refresh,
-              })
-            },
-          },
-          getSetPublicAction(this, {
-            name: this.$t('aice.aiproxy.routing'),
-            scope: 'project',
-            resource: 'ai_routings',
-          }, {
-            permission: 'ai_routings_perform_public,ai_routings_perform_private',
-          }),
           ...getAiproxyRowEnabledActions(this, obj, 'ai_routings', this.$t('aice.aiproxy.routing')),
           {
             label: this.$t('table.action.delete'),

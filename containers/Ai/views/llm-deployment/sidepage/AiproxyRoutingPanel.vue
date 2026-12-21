@@ -21,9 +21,6 @@
           <template v-slot:model_key="text">
             <span>{{ text || '-' }}</span>
           </template>
-          <template v-slot:priority="text">
-            <span>{{ formatRoutingPriority(text) }}</span>
-          </template>
         </a-table>
         <a-empty
           v-else-if="!loading"
@@ -39,12 +36,8 @@
             :data-source="routingModelsList"
             :pagination="false"
             class="mb-4">
-            <template v-slot:provider="text, row">
-              <a v-if="text" @click="handleOpenAiProviderSidepage(text)">{{ providerName(row) }}</a>
-              <span v-else>-</span>
-            </template>
             <template v-slot:model="text, row">
-              <a v-if="text" @click="handleOpenAiModelSidepage(text, row.ai_provider_id)">{{ modelName(row) }}</a>
+              <a v-if="text" @click="handleOpenAiModelSidepage(text)">{{ modelName(row) }}</a>
               <span v-else>-</span>
             </template>
           </a-table>
@@ -63,7 +56,6 @@ import WindowsMixin from '@/mixins/windows'
 import AiproxyLlmLinkListMixin from '@Ai/mixins/aiproxyLlmLinkListMixin'
 import AiproxyRoutingLinkDetailMixin from '@Ai/mixins/aiproxyRoutingLinkDetailMixin'
 import { getAiproxyResourceScope } from '@Ai/constants/aiproxyResources'
-import { getAiProviderDisplayName } from '@Ai/utils/aiProviderNames'
 import { getAiModelDisplayName } from '@Ai/utils/aiModelNames'
 import { formatDeploymentStatus as formatDeploymentStatusLabel } from '@Ai/utils/aiproxyDeploymentActions'
 
@@ -117,30 +109,24 @@ export default {
           dataIndex: 'model_key',
           scopedSlots: { customRender: 'model_key' },
         },
-        {
-          title: this.$t('aice.aiproxy.priority'),
-          dataIndex: 'priority',
-          scopedSlots: { customRender: 'priority' },
-          width: 100,
-        },
       ]
     },
     bindingColumns () {
       return [
-        {
-          title: this.$t('aice.aiproxy.provider'),
-          dataIndex: 'ai_provider_id',
-          scopedSlots: { customRender: 'provider' },
-        },
         {
           title: this.$t('aice.aiproxy.model'),
           dataIndex: 'ai_model_id',
           scopedSlots: { customRender: 'model' },
         },
         {
-          title: this.$t('aice.aiproxy.priority'),
+          title: this.$t('aice.aiproxy.target_priority'),
           dataIndex: 'priority',
-          width: 100,
+          width: 180,
+        },
+        {
+          title: this.$t('aice.aiproxy.target_weight'),
+          dataIndex: 'weight',
+          width: 220,
         },
       ]
     },
@@ -155,16 +141,10 @@ export default {
   },
   methods: {
     routingModelRowKey (row, index) {
-      return row?.id || `${row?.ai_provider_id || ''}-${row?.ai_model_id || ''}-${index}`
-    },
-    providerName (row) {
-      return getAiProviderDisplayName(row, this.aiProviderNameMap)
+      return row?.id || `${row?.ai_model_id || ''}-${index}`
     },
     modelName (row) {
       return getAiModelDisplayName(row, this.aiModelNameMap)
-    },
-    formatRoutingPriority (value) {
-      return (value === null || value === undefined || value === '') ? '-' : value
     },
     formatDeploymentStatus (status) {
       return formatDeploymentStatusLabel(status, this)
@@ -225,10 +205,7 @@ export default {
         this.routingModelsList = Array.isArray(modelsRes.data?.data) ? modelsRes.data.data : []
 
         if (this.routingModelsList.length) {
-          await Promise.all([
-            this.enrichRowsWithAiProviderLinks({ data: { data: this.routingModelsList } }),
-            this.enrichRowsWithAiModelLinks({ data: { data: this.routingModelsList } }),
-          ])
+          await this.enrichRowsWithAiModelLinks({ data: { data: this.routingModelsList } })
         }
       } catch (e) {
         this.routing = null

@@ -1,28 +1,43 @@
-import i18n from '@/locales'
-import store from '@/store'
+import moment from 'moment'
 
-export const EVENTS_ONLY_FILTER_KEYS = ['id', 'status_code', 'error_message']
+export const DEFAULT_USAGE_RANGE = '1d'
 
 export const USAGE_RANGE_OPTIONS = [
-  { value: '4h', label: i18n.t('aice.aiproxy.usage.range_4h') },
-  { value: '8h', label: i18n.t('aice.aiproxy.usage.range_8h') },
-  { value: '12h', label: i18n.t('aice.aiproxy.usage.range_12h') },
-  { value: '24h', label: i18n.t('aice.aiproxy.usage.range_24h') },
-  { value: 'today', label: i18n.t('aice.aiproxy.usage.range_today') },
-  { value: 'yesterday', label: i18n.t('aice.aiproxy.usage.range_yesterday') },
-  { value: '7d', label: i18n.t('aice.aiproxy.usage.range_7d') },
-  { value: '30d', label: i18n.t('aice.aiproxy.usage.range_30d') },
+  { value: '1h', labelKey: 'aice.aiproxy.usage.range_past_1h' },
+  { value: '6h', labelKey: 'aice.aiproxy.usage.range_past_6h' },
+  { value: '12h', labelKey: 'aice.aiproxy.usage.range_past_12h' },
+  { value: '1d', labelKey: 'aice.aiproxy.usage.range_past_1d' },
+  { value: '7d', labelKey: 'aice.aiproxy.usage.range_past_7d' },
+  { value: '1M', labelKey: 'aice.aiproxy.usage.range_past_1M' },
 ]
 
 export const USAGE_RESULT_OPTIONS = [
-  { value: '', label: i18n.t('aice.aiproxy.usage.result_all') },
-  { value: 'success', label: i18n.t('aice.aiproxy.usage.result_success') },
-  { value: 'failed', label: i18n.t('aice.aiproxy.usage.result_failed') },
+  { value: '', labelKey: 'aice.aiproxy.usage.result_all' },
+  { value: 'success', labelKey: 'aice.aiproxy.usage.result_success' },
+  { value: 'failed', labelKey: 'aice.aiproxy.usage.result_failed' },
 ]
 
-export const DEFAULT_USAGE_RANGE = 'custom'
-export const DEFAULT_EVENTS_PAGE_SIZE = 50
-export const EVENTS_PAGE_SIZES = [20, 50, 100]
+export const DEFAULT_USAGE_METRIC = 'tokens'
+
+export const USAGE_METRIC_OPTIONS = [
+  { value: 'tokens', labelKey: 'aice.aiproxy.usage.token_count' },
+  { value: 'requests', labelKey: 'aice.aiproxy.usage.request_count_short' },
+]
+
+export const DEFAULT_TOKEN_DIMENSION = 'provider'
+
+export const USAGE_TOKEN_DIMENSIONS = [
+  { value: 'provider', labelKey: 'aice.aiproxy.usage.provider' },
+  { value: 'model', labelKey: 'aice.aiproxy.usage.model' },
+  { value: 'api_key', labelKey: 'aice.aiproxy.usage.api_key' },
+]
+
+export const USAGE_BREAKDOWN_DIMENSIONS = [
+  { value: 'provider', labelKey: 'aice.aiproxy.usage.provider' },
+  { value: 'model', labelKey: 'aice.aiproxy.usage.model' },
+  { value: 'api_key', labelKey: 'aice.aiproxy.usage.api_key' },
+  { value: 'auth', labelKey: 'aice.aiproxy.usage.auth_source' },
+]
 
 export function buildDefaultFilters () {
   return {
@@ -30,88 +45,130 @@ export function buildDefaultFilters () {
     start: '',
     end: '',
     timezone: '',
+    api_key_id: '',
     api_key_label: '',
     model: '',
     provider: '',
     source: '',
     result: '',
-    id: '',
-    status_code: '',
-    error_message: '',
+    auth_index: '',
   }
 }
 
-export function buildUsageQueryParams (filters, extra = {}) {
+/**
+ * Resolve the effective absolute time window for a filter state.
+ * Returns ISO-8601 UTC strings understood by the backend.
+ */
+export function resolveUsageTimeRange (filters = {}, now = moment()) {
+  const range = filters.range || DEFAULT_USAGE_RANGE
+  if (range === 'custom') {
+    return { start: filters.start || '', end: filters.end || '' }
+  }
+  const end = now.clone()
+  let start = end.clone()
+  switch (range) {
+    case '1h':
+      start = end.clone().subtract(1, 'hour')
+      break
+    case '6h':
+      start = end.clone().subtract(6, 'hour')
+      break
+    case '12h':
+      start = end.clone().subtract(12, 'hour')
+      break
+    case '24h':
+      start = end.clone().subtract(24, 'hour')
+      break
+    case 'today':
+      start = end.clone().startOf('day')
+      break
+    case 'yesterday':
+      end.startOf('day')
+      start = end.clone().subtract(1, 'day')
+      break
+    case '1d':
+      start = end.clone().subtract(1, 'day')
+      break
+    case '7d':
+      start = end.clone().subtract(7, 'day')
+      break
+    case '30d':
+      start = end.clone().subtract(30, 'day')
+      break
+    case '1M':
+      start = end.clone().subtract(1, 'month')
+      break
+    default:
+      start = end.clone().subtract(24, 'hour')
+  }
+  return {
+    start: start.utc().format('YYYY-MM-DDTHH:mm:ss[Z]'),
+    end: end.utc().format('YYYY-MM-DDTHH:mm:ss[Z]'),
+  }
+}
+
+/** Range presets supported natively by the backend; others send an explicit window. */
+const BACKEND_RANGE_VALUES = ['12h', '24h', 'today', 'yesterday', '7d', '30d']
+
+export function buildUsageQueryParams (filters = {}, extra = {}, scope = '') {
   const params = { ...extra }
-  if (store.getters.scope) params.scope = store.getters.scope
+  if (scope) params.scope = scope
+  const range = filters.range || DEFAULT_USAGE_RANGE
   if (filters.start && filters.end) {
     params.start = filters.start
     params.end = filters.end
-  } else if (filters.range && filters.range !== 'custom') {
-    params.range = filters.range
+  } else if (BACKEND_RANGE_VALUES.includes(range)) {
+    params.range = range
+  } else {
+    const { start, end } = resolveUsageTimeRange(filters)
+    if (start && end) {
+      params.start = start
+      params.end = end
+    }
   }
   if (filters.timezone) params.timezone = filters.timezone
+  if (filters.api_key_id) params.api_key_id = filters.api_key_id
   if (filters.api_key_label) params.api_key_label = filters.api_key_label
   if (filters.model) params.model = filters.model
   if (filters.provider) params.provider = filters.provider
   if (filters.source) params.source = filters.source
   if (filters.result) params.result = filters.result
+  if (filters.auth_index) params.auth_index = filters.auth_index
   return params
 }
 
-export function formatApiKeyLabel (option) {
-  if (!option) return ''
-  return option.label || option.display_key || option.id || option.value || option.name || ''
-}
-
-function pickSearchValue (searchValue, key) {
-  const val = searchValue[key]
-  if (val == null || val.length === 0) return ''
-  return Array.isArray(val) ? val.join('|') : String(val)
-}
-
-export function usageFiltersToSearchValue (filters, { includeEventsFields = true, includeRange = true } = {}) {
-  const value = {}
-  const push = (key, val) => {
-    if (val != null && val !== '') value[key] = Array.isArray(val) ? val : [String(val)]
+export function filtersFromRouteQuery (query = {}) {
+  const filters = buildDefaultFilters()
+  const range = String(query.range || DEFAULT_USAGE_RANGE)
+  if (USAGE_RANGE_OPTIONS.some(item => item.value === range)) {
+    filters.range = range
+  } else if (query.start && query.end) {
+    filters.range = 'custom'
   }
-  if (includeRange) {
-    push('range', filters.range || DEFAULT_USAGE_RANGE)
-  }
-  push('api_key_label', filters.api_key_label)
-  push('model', filters.model)
-  push('provider', filters.provider)
-  push('source', filters.source)
-  push('result', filters.result)
-  if (includeEventsFields) {
-    push('id', filters.id)
-    push('status_code', filters.status_code)
-    push('error_message', filters.error_message)
-  }
-  return value
-}
-
-export function searchValueToUsageFilters (searchValue, { preserveFilters = {}, includeRange = true } = {}) {
-  const filters = {
-    range: includeRange
-      ? (pickSearchValue(searchValue, 'range') || preserveFilters.range || DEFAULT_USAGE_RANGE)
-      : (preserveFilters.range || DEFAULT_USAGE_RANGE),
-    start: preserveFilters.start || '',
-    end: preserveFilters.end || '',
-    timezone: preserveFilters.timezone || '',
-    api_key_label: pickSearchValue(searchValue, 'api_key_label'),
-    model: pickSearchValue(searchValue, 'model'),
-    provider: pickSearchValue(searchValue, 'provider'),
-    source: pickSearchValue(searchValue, 'source'),
-    result: pickSearchValue(searchValue, 'result'),
-    id: pickSearchValue(searchValue, 'id'),
-    status_code: pickSearchValue(searchValue, 'status_code'),
-    error_message: pickSearchValue(searchValue, 'error_message'),
-  }
-  EVENTS_ONLY_FILTER_KEYS.forEach(key => {
-    if (!searchValue[key]?.length && preserveFilters[key]) {
-      filters[key] = preserveFilters[key]
-    }
+  ;['start', 'end', 'api_key_id', 'api_key_label', 'model', 'provider', 'source', 'result', 'auth_index', 'timezone'].forEach(key => {
+    if (query[key]) filters[key] = String(query[key])
   })
+  if (filters.range === 'custom' && (!filters.start || !filters.end)) {
+    const range24 = resolveUsageTimeRange({ range: '24h' })
+    filters.start = range24.start
+    filters.end = range24.end
+  }
   return filters
+}
+
+export function buildRouteQueryFromState ({ tab, filters, metric, dimension, tokenDimension }) {
+  const query = { tab }
+  const range = filters.range || DEFAULT_USAGE_RANGE
+  if (range !== DEFAULT_USAGE_RANGE) query.range = range
+  if (range === 'custom') {
+    if (filters.start) query.start = filters.start
+    if (filters.end) query.end = filters.end
+  }
+  ;['api_key_id', 'model', 'provider', 'source', 'result', 'auth_index'].forEach(key => {
+    if (filters[key]) query[key] = filters[key]
+  })
+  if (metric && metric !== DEFAULT_USAGE_METRIC) query.metric = metric
+  if (dimension && dimension !== 'provider') query.dimension = dimension
+  if (tokenDimension && tokenDimension !== DEFAULT_TOKEN_DIMENSION) query.token_dimension = tokenDimension
+  return query
 }
