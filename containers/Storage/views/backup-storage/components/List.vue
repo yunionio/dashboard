@@ -91,10 +91,12 @@ export default {
         },
         {
           label: this.$t('compute.text_275'),
+          requireListSelect: true,
           actions: () => {
             return [
               {
                 label: this.$t('table.action.set_tag'),
+                requireListSelect: true,
                 permission: 'backupstorages_perform_set_user_metadata',
                 action: () => {
                   this.createDialog('SetTagDialog', {
@@ -108,12 +110,6 @@ export default {
                     tipName: this.$t('compute.text_462'),
                   })
                 },
-                meta: () => {
-                  return {
-                    validate: this.list.selected.length,
-                    tooltip: null,
-                  }
-                },
               },
               {
                 label: this.$t('compute.perform_sync_status'),
@@ -126,9 +122,7 @@ export default {
                     },
                   })
                 },
-                meta: () => ({
-                  validate: this.list.selected.length,
-                }),
+                requireListSelect: true,
               },
               getSetPublicAction(this, {
                 name: this.$t('dictionary.backup_storage'),
@@ -136,13 +130,12 @@ export default {
                 resource: 'backupstorages',
               }, {
                 permission: 'backupstorages_perform_public',
-                meta: () => ({
-                  validate: this.list.selected.length,
-                }),
+                requireListSelect: true,
               }),
               {
                 label: this.$t('compute.perform_delete'),
                 permission: 'backupstorages_delete',
+                requireListSelect: true,
                 action: () => {
                   this.createDialog('DeleteResDialog', {
                     vm: this,
@@ -153,25 +146,9 @@ export default {
                     name: this.$t('compute.backup_storage'),
                   })
                 },
-                meta: () => {
-                  const ret = {
-                    validate: this.list.selected.length,
-                    tooltip: null,
-                  }
-                  if (this.list.selectedItems.some(item => !item.can_delete)) {
-                    ret.validate = false
-                    return ret
-                  }
-                  return ret
-                },
+                meta: () => this.$getDeleteResult(this.list.selectedItems),
               },
             ]
-          },
-          meta: () => {
-            return {
-              validate: this.list.selected.length,
-              tooltip: null,
-            }
           },
         },
       ],

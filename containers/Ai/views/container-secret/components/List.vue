@@ -78,9 +78,7 @@ export default {
               onManager: this.onManager,
             })
           },
-          meta: () => ({
-            validate: this.list.selected.length,
-          }),
+          requireListSelect: true,
         },
       ],
     }

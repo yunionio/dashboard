@@ -694,6 +694,14 @@ export const commonUnabled = (value, statusArr = ['sched_fail', 'net_fail', 'dis
   return statusArr.includes(value.status)
 }
 
+export const commonUnabledMeta = (obj, statusArr) => {
+  if (!commonUnabled(obj, statusArr)) return null
+  return {
+    validate: false,
+    tooltip: i18n.t('compute.text_1397'),
+  }
+}
+
 export const cloudEnabled = (action, value, othersEabledStatus = ['ready']) => {
   value = _toArr(value)
   if (!value || !value.length) return false

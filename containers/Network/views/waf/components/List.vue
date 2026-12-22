@@ -79,6 +79,7 @@ export default {
         {
           label: this.$t('table.action.set_tag'),
           permission: 'waf_instances_perform_set_user_metadata',
+          requireListSelect: true,
           action: () => {
             this.createDialog('SetTagDialog', {
               data: this.list.selectedItems,
@@ -91,15 +92,11 @@ export default {
               tipName: this.$t('network.waf'),
             })
           },
-          meta: () => {
-            return {
-              validate: this.list.selectedItems.length,
-            }
-          },
         },
         {
           label: this.$t('cloudenv.text_108'),
           permission: 'waf_instances_delete',
+          requireListSelect: true,
           action: () => {
             this.createDialog('DeleteWafInstancesDialog', {
               vm: this,
@@ -109,11 +106,6 @@ export default {
               name: this.$t('network.waf'),
               onManager: this.onManager,
             })
-          },
-          meta: () => {
-            return {
-              validate: this.list.selectedItems.length,
-            }
           },
         },
       ],

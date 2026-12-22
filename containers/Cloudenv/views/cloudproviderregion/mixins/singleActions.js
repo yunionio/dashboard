@@ -16,8 +16,10 @@ export default {
           })
         },
         meta: obj => {
+          const validate = ownerDomain(obj)
           return {
-            validate: ownerDomain(obj),
+            validate,
+            tooltip: validate ? null : i18n.t('common_716'),
           }
         },
       },
@@ -55,7 +57,13 @@ export default {
         label: i18n.t('cloudenv.sync_task.cancel_sync'),
         permission: 'cloudaccountsynctasks_perform_cancel',
         action: obj => this.handleCancelProviderRegionSync(obj),
-        meta: obj => ({ validate: ownerDomain(obj) }),
+        meta: obj => {
+          const validate = ownerDomain(obj)
+          return {
+            validate,
+            tooltip: validate ? null : i18n.t('common_716'),
+          }
+        },
         hidden: obj => obj.sync_status === 'idle',
       },
       {

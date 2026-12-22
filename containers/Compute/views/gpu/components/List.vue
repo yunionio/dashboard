@@ -206,6 +206,9 @@ export default {
       groupActions: [
         {
           label: this.$t('compute.text_485', [this.$t('dictionary.server')]),
+          requireListSelect: {
+            tooltip: () => this.$t('compute.text_486'),
+          },
           permission: 'server_perform_detach_isolated_device',
           action: () => {
             this.createDialog('DetachGpuDialog', {
@@ -220,12 +223,6 @@ export default {
           },
           meta: () => {
             const item = this.list.selectedItems
-            if (item.length <= 0) {
-              return {
-                validate: false,
-                tooltip: this.$t('compute.text_486'),
-              }
-            }
             const someNicDevice = item.some(v => v.dev_type === 'NIC')
             if (someNicDevice) {
               return {
@@ -286,6 +283,9 @@ export default {
         {
           key: 'SetReserveResource',
           label: this.$t('compute.text_490'),
+          requireListSelect: {
+            tooltip: () => this.$t('compute.text_491'),
+          },
           permission: 'isolated_devices_update',
           action: () => {
             this.createDialog('SetReserveResourceDialog', {
@@ -297,12 +297,6 @@ export default {
           },
           meta: () => {
             const item = this.list.selectedItems
-            if (item.length <= 0) {
-              return {
-                validate: false,
-                tooltip: this.$t('compute.text_491'),
-              }
-            }
             let otherType = ''
             item.map(obj => {
               if (obj.dev_type && obj.dev_type.indexOf('GPU') === -1) {
@@ -323,6 +317,9 @@ export default {
         {
           key: 'UpdateDeviceType',
           label: this.$t('gpu.device_type.update'),
+          requireListSelect: {
+            tooltip: () => this.$t('gpu.device_type.update.tooltip'),
+          },
           action: obj => {
             this.createDialog('UpdateDeviceTypeDialog', {
               data: this.list.selectedItems,
@@ -332,12 +329,6 @@ export default {
           },
           meta: obj => {
             const ret = { validate: true }
-            const isSelected = this.list.selectedItems?.length > 0
-            if (!isSelected) {
-              ret.validate = false
-              ret.tooltip = this.$t('gpu.device_type.update.tooltip')
-              return ret
-            }
             const isAllGPU = this.list.selectedItems.every(o => o.dev_type.indexOf('GPU') !== -1)
             if (!isAllGPU) {
               ret.validate = false

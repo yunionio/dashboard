@@ -83,7 +83,11 @@ export default {
               ret.tooltip = this.$t('compute.text_1026')
               return ret
             }
-            ret.validate = ['running', 'ready'].includes(obj.status)
+            const statusOk = ['running', 'ready'].includes(obj.status)
+            ret.validate = statusOk
+            if (!statusOk) {
+              ret.tooltip = this.$t('compute.text_1397')
+            }
             return ret
           },
         },
@@ -107,6 +111,7 @@ export default {
         {
           label: this.$t('compute.text_723'),
           permission: 'server_perform_assign_secgroup',
+          requireListSelect: true,
           action: () => {
             this.createDialog('UnbindSecgroupDialog', {
               data: this.list.selectedItems,
@@ -125,7 +130,11 @@ export default {
               ret.tooltip = this.$t('compute.text_1037')
               return ret
             }
-            ret.validate = this.list.selectedItems.length > 0 && this.list.selectedItems.every(item => ['running', 'ready'].includes(item.status))
+            const statusOk = this.list.selectedItems.every(item => ['running', 'ready'].includes(item.status))
+            ret.validate = statusOk
+            if (!statusOk) {
+              ret.tooltip = this.$t('compute.text_1397')
+            }
             return ret
           },
         },

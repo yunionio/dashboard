@@ -4,6 +4,7 @@ import { SMART_SSH_FORM_DECORATORS } from '@Compute/constants'
 import { typeClouds, getDisabledProvidersActionMeta } from '@/utils/common/hypervisor'
 import { getDomainChangeOwnerAction, getSetPublicAction, getEnabledSwitchActions } from '@/utils/common/tableActions'
 import i18n from '@/locales'
+import { BRAND_MAP } from '@/constants'
 import { HOST_CPU_ARCHS } from '@/constants/compute'
 import { solWebConsole, jnlpConsole, getServerSshPort } from '../../../utils/webconsole'
 // import { Base64 } from 'js-base64'
@@ -184,12 +185,24 @@ export default {
                   },
                 ],
                 metas: [
-                  () => ({
-                    validate: !obj.enabled && ownerDomain,
-                  }),
-                  () => ({
-                    validate: obj.enabled && ownerDomain,
-                  }),
+                  () => {
+                    if (!ownerDomain) {
+                      return { validate: false, tooltip: i18n.t('common_716') }
+                    }
+                    if (obj.enabled) {
+                      return { validate: false, tooltip: i18n.t('compute.text_967') }
+                    }
+                    return { validate: true }
+                  },
+                  () => {
+                    if (!ownerDomain) {
+                      return { validate: false, tooltip: i18n.t('common_716') }
+                    }
+                    if (!obj.enabled) {
+                      return { validate: false, tooltip: i18n.t('compute.text_965') }
+                    }
+                    return { validate: true }
+                  },
                 ],
                 extraMetas: [
                   obj => {
@@ -239,9 +252,18 @@ export default {
                     refresh: this.refresh,
                   })
                 },
-                meta: obj => ({
-                  validate: obj.brand.toLowerCase() !== 'zstack' && ownerDomain,
-                }),
+                meta: obj => {
+                  if (!ownerDomain) {
+                    return { validate: false, tooltip: i18n.t('common_716') }
+                  }
+                  if (obj.brand.toLowerCase() === 'zstack') {
+                    return {
+                      validate: false,
+                      tooltip: i18n.t('common.not_support_validate_tips', [BRAND_MAP.ZStack?.label || 'ZStack']),
+                    }
+                  }
+                  return { validate: true }
+                },
                 extraMeta: obj => {
                   return getDisabledProvidersActionMeta({
                     row: obj,
@@ -263,6 +285,7 @@ export default {
                   }
                   return {
                     validate: ownerDomain,
+                    tooltip: ownerDomain ? null : i18n.t('common_716'),
                   }
                 },
                 extraMeta: obj => {
@@ -281,6 +304,7 @@ export default {
                 meta: function (obj) {
                   return {
                     validate: ownerDomain,
+                    tooltip: ownerDomain ? null : i18n.t('common_716'),
                   }
                 },
                 extraMeta: obj => {
@@ -308,9 +332,15 @@ export default {
                       validate: true,
                     }
                   }
+                  let tooltip = i18n.t('compute.tooltip.need_health_check')
+                  if (obj.provider.toLowerCase() !== 'onecloud') {
+                    tooltip = i18n.t('compute.text_570')
+                  } else if (!ownerDomain) {
+                    tooltip = i18n.t('common_716')
+                  }
                   return {
                     validate: false,
-                    tooltip: obj.provider.toLowerCase() !== 'onecloud' ? i18n.t('compute.text_570') : '',
+                    tooltip,
                   }
                 },
                 extraMeta: obj => {
@@ -351,12 +381,14 @@ export default {
                   } else if (!obj.is_baremetal) {
                     return {
                       validate: false,
-                      tooltip: '',
+                      tooltip: obj.host_type === 'hypervisor'
+                        ? i18n.t('compute.tooltip.not_converted_hypervisor')
+                        : i18n.t('compute.tooltip.baremetal_not_support_op'),
                     }
                   } else if (!ownerDomain) {
                     return {
                       validate: false,
-                      tooltip: '',
+                      tooltip: i18n.t('common_716'),
                     }
                   } else if (
                     obj.cpu_architecture === HOST_CPU_ARCHS.arm.capabilityKey ||
@@ -394,6 +426,7 @@ export default {
                   if (obj.host_type !== 'hypervisor') {
                     return {
                       validate: false,
+                      tooltip: i18n.t('compute.tooltip.only_hypervisor'),
                     }
                   }
                   if (obj.host_type === 'hypervisor' && obj.host_status === 'offline') {
@@ -402,9 +435,16 @@ export default {
                       tooltip: this.$t('compute.text_1377'),
                     }
                   }
+                  if (!ownerDomain) {
+                    return {
+                      validate: false,
+                      tooltip: i18n.t('common_716'),
+                    }
+                  }
+                  const statusOk = ['running', 'maintain_fail'].includes(obj.status)
                   return {
-                    validate: ['running', 'maintain_fail'].includes(obj.status) && ownerDomain,
-                    tooltip: obj.status !== 'running' ? i18n.t('compute.text_571') : '',
+                    validate: statusOk,
+                    tooltip: statusOk ? null : i18n.t('compute.text_571'),
                   }
                 },
                 extraMeta: obj => {
@@ -430,10 +470,21 @@ export default {
                   if (obj.host_type !== 'hypervisor') {
                     return {
                       validate: false,
+                      tooltip: i18n.t('compute.tooltip.only_hypervisor'),
                     }
                   }
+                  if (!ownerDomain) {
+                    return {
+                      validate: false,
+                      tooltip: i18n.t('common_716'),
+                    }
+                  }
+                  const statusOk = ['maintaining', 'maintain_fail'].includes(obj.status)
                   return {
-                    validate: ['maintaining', 'maintain_fail'].includes(obj.status) && ownerDomain,
+                    validate: statusOk,
+                    tooltip: statusOk ? null : i18n.t('common.validate.only_status', [
+                      `${i18n.t('status.host.maintaining')}/${i18n.t('status.host.maintain_fail')}`,
+                    ]),
                   }
                 },
                 extraMeta: obj => {
@@ -511,8 +562,14 @@ export default {
                     ret.tooltip = i18n.t('compute.text_516')
                     return ret
                   }
+                  if (!ownerDomain) {
+                    return {
+                      validate: false,
+                      tooltip: i18n.t('common_716'),
+                    }
+                  }
                   return {
-                    validate: ownerDomain,
+                    validate: true,
                   }
                 },
                 extraMeta: obj => {

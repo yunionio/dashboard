@@ -72,6 +72,7 @@ export default {
         {
           label: this.$t('system.text_226'),
           permission: 'policies_update',
+          requireListSelect: true,
           action: () => {
             this.createDialog('DisableDialog', {
               title: this.$t('system.text_341', [this.$t('dictionary.policy')]),
@@ -90,23 +91,25 @@ export default {
           },
           meta: () => {
             let validate = true
-            if (this.list.selectedItems.length <= 0) {
-              validate = false
-            }
+            let tooltip = null
             if (this.list.selectedItems.some(item => item.enabled === false)) {
               validate = false
+              tooltip = this.$t('common.enabled_switch.already_disabled')
             }
             if (this.list.selectedItems.some(item => !this.isOwnerPublic(item))) {
               validate = false
+              tooltip = tooltip || this.$t('common_716')
             }
             return {
               validate,
+              tooltip,
             }
           },
         },
         {
           label: this.$t('system.text_225'),
           permission: 'policies_update',
+          requireListSelect: true,
           action: () => {
             this.createDialog('DisableDialog', {
               title: this.$t('system.text_342', [this.$t('dictionary.policy')]),
@@ -125,17 +128,18 @@ export default {
           },
           meta: () => {
             let validate = true
-            if (this.list.selectedItems.length <= 0) {
-              validate = false
-            }
+            let tooltip = null
             if (this.list.selectedItems.some(item => item.enabled === true)) {
               validate = false
+              tooltip = this.$t('common.enabled_switch.already_enabled')
             }
             if (this.list.selectedItems.some(item => !this.isOwnerPublic(item))) {
               validate = false
+              tooltip = tooltip || this.$t('common_716')
             }
             return {
               validate,
+              tooltip,
             }
           },
         },
@@ -147,6 +151,7 @@ export default {
           noCandidateDomains: true,
         }, {
           permission: 'policies_perform_public',
+          requireListSelect: true,
           meta: () => {
             if (this.list.selectedItems.some(obj => obj.is_system)) {
               return {
@@ -155,13 +160,14 @@ export default {
               }
             }
             return {
-              validate: this.list.selectedItems.length,
+              validate: true,
             }
           },
         }),
         {
           label: this.$t('system.text_129'),
           permission: 'policies_delete',
+          requireListSelect: true,
           action: () => {
             this.createDialog('DeleteResDialog', {
               vm: this,
@@ -172,11 +178,7 @@ export default {
               onManager: this.onManager,
             })
           },
-          meta: () => {
-            return {
-              validate: this.list.allowDelete(),
-            }
-          },
+          meta: () => this.$getDeleteResult(this.list.selectedItems),
         },
       ],
     }

@@ -256,7 +256,18 @@ export default {
           }
         }
       }
-      if (!expect) return { validate: false }
+      if (!expect) {
+        const tooltipMap = {
+          enable: i18n.t('common.enabled_switch.already_enabled'),
+          disable: i18n.t('common.enabled_switch.already_disabled'),
+          enableHealthCheck: i18n.t('common.enabled_switch.already_enabled'),
+          disableHealthCheck: i18n.t('common.enabled_switch.already_disabled'),
+        }
+        return {
+          validate: false,
+          tooltip: tooltipMap[action] || i18n.t('cloudenv.text_368', [i18n.t('common.status')]),
+        }
+      }
       return { validate: true }
     },
   },

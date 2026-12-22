@@ -27,6 +27,7 @@ export default {
           const ownerDomain = this.$store.getters.isAdminMode || obj.domain_id === this.$store.getters.userInfo.projectDomainId
           if (!ownerDomain) {
             ret.validate = false
+            ret.tooltip = this.$t('common_716')
             return ret
           }
           if (obj.is_system) {
@@ -66,9 +67,16 @@ export default {
                 })
               },
               meta: () => {
-                return {
-                  validate: !obj.enabled && this.isOwnerPublic(obj),
+                const validate = !obj.enabled && this.isOwnerPublic(obj)
+                let tooltip = null
+                if (!validate) {
+                  if (!this.isOwnerPublic(obj)) {
+                    tooltip = this.$t('common_716')
+                  } else if (obj.enabled) {
+                    tooltip = this.$t('common.enabled_switch.already_enabled')
+                  }
                 }
+                return { validate, tooltip }
               },
             },
             {
@@ -97,9 +105,16 @@ export default {
                 })
               },
               meta: () => {
-                return {
-                  validate: obj.enabled && this.isOwnerPublic(obj),
+                const validate = obj.enabled && this.isOwnerPublic(obj)
+                let tooltip = null
+                if (!validate) {
+                  if (!this.isOwnerPublic(obj)) {
+                    tooltip = this.$t('common_716')
+                  } else if (!obj.enabled) {
+                    tooltip = this.$t('common.enabled_switch.already_disabled')
+                  }
                 }
+                return { validate, tooltip }
               },
             },
             {
@@ -172,14 +187,14 @@ export default {
               apiVersion: 'v1',
               noCandidateDomains: true,
             }, {
-              meta: row => {
-                const ret = {
-                  validate: false,
-                }
+              meta: () => {
                 if (obj.is_system) {
-                  ret.tooltip = this.$t('policy.tooltip.system_policy')
-                  return ret
+                  return {
+                    validate: false,
+                    tooltip: this.$t('policy.tooltip.system_policy'),
+                  }
                 }
+                return { validate: true }
               },
             }),
             {

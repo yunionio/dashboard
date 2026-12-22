@@ -40,6 +40,7 @@ function getDefaultBatchStartAction (vm) {
   return {
     label: vm.$t('compute.text_272'),
     permission: 'server_perform_start',
+    requireListSelect: true,
     action: () => {
       vm.createDialog('VmStartDialog', {
         data: vm.list.selectedItems,
@@ -52,14 +53,16 @@ function getDefaultBatchStartAction (vm) {
         validate: true,
         tooltip: null,
       }
-      ret.validate = vm.list.selectedItems.length > 0
-      if (!ret.validate) return ret
       if (typeof vm.hasSomeCloud === 'function') {
         const unenableCloudCheck = vm.hasSomeCloud(vm.list.selectedItems)
         if (!unenableCloudCheck.validate) return unenableCloudCheck
       }
       ret = vm.$isValidateResourceLock(vm.list.selectedItems, () => {
-        ret.validate = vm.list.selectedItems.some(item => item.status === 'ready') && vm.list.selectedItems.every(item => item.status === 'ready' || item.status === 'running')
+        const batchOk = vm.list.selectedItems.some(item => item.status === 'ready') && vm.list.selectedItems.every(item => item.status === 'ready' || item.status === 'running')
+        ret.validate = batchOk
+        if (!batchOk && !ret.tooltip) {
+          ret.tooltip = vm.$t('compute.text_1397')
+        }
         return ret
       })
       return ret

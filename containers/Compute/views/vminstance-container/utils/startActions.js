@@ -39,6 +39,7 @@ function getDefaultStartAction (vm, obj) {
 function getDefaultBatchStartAction (vm) {
   return {
     label: vm.$t('compute.text_272'),
+    requireListSelect: true,
     action: () => {
       vm.createDialog('VmStartDialog', {
         data: vm.list.selectedItems,
@@ -50,13 +51,10 @@ function getDefaultBatchStartAction (vm) {
     },
     meta: () => {
       const ret = { validate: true, tooltip: null }
-      if (vm.list.selectedItems.length === 0) {
-        ret.validate = false
-        return ret
-      }
       const isStatusOk = vm.list.selectedItems.some(item => ['ready'].includes(item.status)) && vm.list.selectedItems.every(item => ['ready', 'running'].includes(item.status))
       if (!isStatusOk) {
         ret.validate = false
+        ret.tooltip = i18n.t('compute.text_1397')
         return ret
       }
       return ret

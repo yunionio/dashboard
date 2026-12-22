@@ -68,6 +68,7 @@ export default {
         {
           label: this.$t('compute.perform_delete'),
           permission: 'keypairs_delete',
+          requireListSelect: true,
           action: () => {
             this.createDialog('DeleteResDialog', {
               vm: this,

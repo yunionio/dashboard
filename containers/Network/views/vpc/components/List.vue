@@ -151,10 +151,12 @@ export default {
         },
         {
           label: this.$t('network.text_200'),
+          requireListSelect: true,
           actions: () => {
             return [
               {
                 label: this.$t('network.text_201'),
+                requireListSelect: true,
                 permission: 'vpcs_perform_syncstatus',
                 action: () => {
                   this.onManager('batchPerformAction', {
@@ -209,6 +211,7 @@ export default {
               }),
               {
                 label: this.$t('table.action.set_tag'),
+                requireListSelect: true,
                 permission: 'vpcs_perform_set_user_metadata',
                 action: () => {
                   this.createDialog('SetTagDialog', {
@@ -243,6 +246,7 @@ export default {
               {
                 label: this.$t('network.text_131'),
                 permission: 'vpcs_delete',
+                requireListSelect: true,
                 action: () => {
                   let alert = null
                   if (this.list.selectedItems.some(item => item.provider === 'Aws')) {
@@ -258,11 +262,7 @@ export default {
                     alert,
                   })
                 },
-                meta: () => {
-                  return {
-                    validate: this.list.allowDelete(),
-                  }
-                },
+                meta: () => this.$getDeleteResult(this.list.selectedItems),
                 extraMeta: obj => {
                   return getDisabledProvidersActionMeta({
                     rows: this.list.selectedItems,
@@ -271,11 +271,6 @@ export default {
                 },
               },
             ]
-          },
-          meta: () => {
-            return {
-              validate: this.list.selected.length,
-            }
           },
         },
       ],

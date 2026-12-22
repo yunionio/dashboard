@@ -200,31 +200,29 @@ export default {
         },
         {
           label: this.$t('common.batchAction'),
+          requireListSelect: true,
           actions: () => {
             return [
               {
                 label: this.$t('compute.text_656'),
                 permission: 'scalingpolicies_perform_enable',
+                requireListSelect: true,
                 action: () => {
                   this.list.batchPerformAction('enable', null)
                 },
-                meta: () => ({
-                  validate: this.list.selectedItems.length,
-                }),
               },
               {
                 label: this.$t('compute.text_569'),
                 permission: 'scalingpolicies_perform_disable',
+                requireListSelect: true,
                 action: () => {
                   this.list.batchPerformAction('disable', null)
                 },
-                meta: () => ({
-                  validate: this.list.selectedItems.length,
-                }),
               },
               {
                 label: this.$t('compute.perform_delete'),
                 permission: 'scalingpolicies_delete',
+                requireListSelect: true,
                 action: () => {
                   this.createDialog('DeleteResDialog', {
                     data: this.list.selectedItems,
@@ -235,15 +233,12 @@ export default {
                 },
                 meta: (obj) => {
                   return {
-                    validate: this.list.selectedItems.length && this.list.selectedItems.every(val => !val.enabled),
+                    validate: this.list.selectedItems.every(val => !val.enabled),
                   }
                 },
               },
             ]
           },
-          meta: () => ({
-            validate: this.list.selectedItems.length,
-          }),
         },
       ],
     }

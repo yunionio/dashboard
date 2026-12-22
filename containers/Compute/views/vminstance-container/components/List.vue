@@ -174,6 +174,7 @@ export default {
         // 批量关机
         {
           label: this.$t('compute.text_273'),
+          requireListSelect: true,
           action: () => {
             this.createDialog('VmShutDownDialog', {
               data: this.list.selectedItems,
@@ -184,13 +185,10 @@ export default {
           },
           meta: () => {
             const ret = { validate: true, tooltip: null }
-            if (this.list.selectedItems.length === 0) {
-              ret.validate = false
-              return ret
-            }
             const isStatusOk = this.list.selectedItems.some(item => ['running'].includes(item.status)) && this.list.selectedItems.every(item => ['running', 'ready'].includes(item.status))
             if (!isStatusOk) {
               ret.validate = false
+              ret.tooltip = this.$t('compute.text_1397')
               return ret
             }
             return ret
@@ -200,6 +198,7 @@ export default {
         // 重启
         {
           label: this.$t('compute.text_274'),
+          requireListSelect: true,
           action: () => {
             this.createDialog('VmContainerRestartDialog', {
               data: this.list.selectedItems,
@@ -209,13 +208,10 @@ export default {
           },
           meta: () => {
             const ret = { validate: true, tooltip: null }
-            if (this.list.selectedItems.length === 0) {
-              ret.validate = false
-              return ret
-            }
             const isStatusOk = this.list.selectedItems.every(item => ['running'].includes(item.status))
             if (!isStatusOk) {
               ret.validate = false
+              ret.tooltip = this.$t('compute.text_1397')
               return ret
             }
             return ret
@@ -233,16 +229,13 @@ export default {
               },
             })
           },
-          meta: () => {
-            return {
-              validate: this.list.selectedItems.length > 0,
-            }
-          },
+          requireListSelect: true,
           hidden: () => this.$isScopedPolicyMenuHidden('vminstance_container_hidden_menus.server_perform_syncstatus'),
         },
         /* 批量操作 */
         {
           label: this.$t('compute.text_275'),
+          requireListSelect: true,
           actions: () => {
             return [
               // 续费
@@ -252,6 +245,7 @@ export default {
               // 更改项目
               {
                 label: this.$t('compute.perform_change_owner', [this.$t('dictionary.project')]),
+                requireListSelect: true,
                 action: (obj) => {
                   this.createDialog('ChangeOwenrDialog', {
                     data: this.list.selectedItems,
@@ -266,6 +260,7 @@ export default {
               // 到期释放
               {
                 label: this.$t('compute.text_1132'),
+                requireListSelect: true,
                 action: () => {
                   this.createDialog('SetDurationDialog', {
                     data: this.list.selectedItems,
@@ -306,6 +301,7 @@ export default {
               // 编辑标签
               {
                 label: this.$t('compute.text_283'),
+                requireListSelect: true,
                 action: () => {
                   this.createDialog('SetTagDialog', {
                     data: this.list.selectedItems,
@@ -327,6 +323,7 @@ export default {
               {
                 label: this.$t('compute.sync_config'),
                 permission: 'server_perform_sync_config',
+                requireListSelect: true,
                 action: () => {
                   this.createDialog('VmSyncConfigDialog', {
                     data: this.list.selectedItems,
@@ -354,6 +351,7 @@ export default {
               {
                 label: this.$t('compute.text_1116'),
                 permission: 'server_perform_add_secgroup',
+                requireListSelect: true,
                 action: () => {
                   this.createDialog('VmSetSecgroupDialog', {
                     vm: this,
@@ -387,6 +385,7 @@ export default {
               // 删除
               {
                 label: this.$t('compute.perform_delete'),
+                requireListSelect: true,
                 action: () => {
                   this.createDialog('DeleteVmContainerDialog', {
                     vm: this,
@@ -408,8 +407,6 @@ export default {
               validate: true,
               tooltip: null,
             }
-            ret.validate = this.list.selectedItems.length > 0
-            if (!ret.validate) return ret
             ret = this.$isValidateResourceLock(this.list.selectedItems)
             return ret
           },

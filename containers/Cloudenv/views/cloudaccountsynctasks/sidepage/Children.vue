@@ -40,6 +40,7 @@ export default {
         {
           label: this.$t('dialog.cancel'),
           permission: 'cloudaccountsynctasks_perform_cancel',
+          requireListSelect: true,
           action: () => {
             this.createDialog('CloudaccountsynctasksCancelDialog', {
               vm: this,
@@ -50,10 +51,6 @@ export default {
           },
           meta: () => {
             const ret = { validate: true }
-            if (!this.list.selectedItems.length) {
-              ret.validate = false
-              return ret
-            }
             const canCancel = this.list.selectedItems.every(item => ['queued', 'running'].includes(item.status))
             if (!canCancel) {
               ret.validate = false

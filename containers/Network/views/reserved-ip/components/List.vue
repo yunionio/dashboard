@@ -72,6 +72,7 @@ export default {
         {
           label: this.$t('network.text_666'),
           permission: 'reservedips_delete',
+          requireListSelect: true,
           action: () => {
             this.createDialog('ReservedIPFreedDialog', {
               title: this.$t('network.text_666'),

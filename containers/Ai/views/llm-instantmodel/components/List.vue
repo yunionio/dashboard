@@ -77,10 +77,12 @@ export default {
         // },
         {
           label: this.$t('common.batchAction'),
+          requireListSelect: true,
           actions: () => {
             return [
               {
                 label: this.$t('aice.perform_sync_status'),
+                requireListSelect: true,
                 action: () => {
                   const ids = []
                   for (let i = 0; i < this.list.selectedItems.length; i++) {
@@ -99,6 +101,7 @@ export default {
               {
                 label: this.$t('aice.mounted_apps.auto_cache.enable'),
                 permission: 'llm_instant_models_perform_enable_auto_cache',
+                requireListSelect: true,
                 action: () => {
                   this.createDialog('InstantAppAutoCacheDialog', {
                     data: this.list.selectedItems,
@@ -112,6 +115,7 @@ export default {
                   for (let i = 0; i < this.list.selectedItems.length; i++) {
                     if (!this.list.selectedItems[i].enabled) {
                       ret.validate = false
+                      ret.tooltip = this.$t('cloudenv.text_368', [this.$t('status.enabled.false')])
                       return ret
                     }
                   }
@@ -124,19 +128,24 @@ export default {
                 resource: 'llm_instant_models',
               }, {
                 permission: 'llm_instant_models_perform_public,llm_instant_models_perform_private',
+                requireListSelect: true,
               }),
               ...getEnabledSwitchActions(this, undefined, ['llm_instant_models_perform_enable', 'llm_instant_models_perform_disable'], {
                 metas: [
                   () => {
                     const isEnable = !!this.list.selectedItems.find(item => item.enabled)
+                    const validate = !isEnable
                     return {
-                      validate: this.list.selectedItems.length && !isEnable,
+                      validate,
+                      tooltip: validate ? null : this.$t('cloudenv.text_368', [this.$t('status.enabled.true')]),
                     }
                   },
                   () => {
                     const isDisable = !!this.list.selectedItems.find(item => !item.enabled)
+                    const validate = !isDisable
                     return {
-                      validate: this.list.selectedItems.length && !isDisable,
+                      validate,
+                      tooltip: validate ? null : this.$t('cloudenv.text_368', [this.$t('status.enabled.false')]),
                     }
                   },
                 ],
@@ -144,6 +153,7 @@ export default {
               }),
               {
                 label: this.$t('table.action.delete'),
+                requireListSelect: true,
                 action: () => {
                   this.createDialog('DeleteResDialog', {
                     vm: this,
@@ -154,24 +164,9 @@ export default {
                     onManager: this.onManager,
                   })
                 },
-                meta: () => {
-                  const ret = { validate: this.list.selected.length }
-                  if (this.list.selectedItems.some(item => !item.can_delete)) {
-                    ret.validate = false
-                    return ret
-                  }
-                  return ret
-                },
+                meta: () => this.$getDeleteResult(this.list.selectedItems),
               },
             ]
-          },
-          meta: () => {
-            if (!this.list.selectedItems || this.list.selectedItems.length <= 0) {
-              return {
-                validate: false,
-              }
-            }
-            return { validate: true }
           },
         },
       ],

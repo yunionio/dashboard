@@ -7,18 +7,15 @@ export function hostCommonActions (hostList) {
     {
       label: hostList.$t('compute.text_272'),
       permission: 'hosts_perform_start',
+      requireListSelect: {
+        tooltip: () => hostList.$t('compute.text_823'),
+      },
       action: (obj) => {
         hostList.list.batchPerformAction('start', null, hostList.list.steadyStatus)
       },
       meta: () => {
         const noIpmi = hostsNoIpmiTip(hostList.list.selectedItems)
         if (noIpmi) return noIpmi
-        if (hostList.list.selectedItems.length <= 0) {
-          return {
-            validate: false,
-            tooltip: hostList.$t('compute.text_823'),
-          }
-        }
         for (let i = 0; i < hostList.list.selectedItems.length; i++) {
           const obj = hostList.list.selectedItems[i]
           if (!obj.is_baremetal) {
@@ -30,6 +27,7 @@ export function hostCommonActions (hostList) {
           if (obj.server_id && obj.host_type === 'baremetal') {
             return {
               validate: false,
+              tooltip: hostList.$t('compute.tooltip.host_already_assigned'),
             }
           }
           if (obj.status !== 'ready') {
@@ -47,18 +45,13 @@ export function hostCommonActions (hostList) {
     {
       label: hostList.$t('compute.text_273'),
       permission: 'hosts_perform_stop',
+      requireListSelect: true,
       action: (obj) => {
         hostList.list.batchPerformAction('stop', null, hostList.list.steadyStatus)
       },
       meta: () => {
         const noIpmi = hostsNoIpmiTip(hostList.list.selectedItems)
         if (noIpmi) return noIpmi
-        if (hostList.list.selectedItems.length <= 0) {
-          return {
-            validate: false,
-            tooltip: hostList.$t('compute.text_824'),
-          }
-        }
         for (let i = 0; i < hostList.list.selectedItems.length; i++) {
           const obj = hostList.list.selectedItems[i]
           if (!obj.is_baremetal) {
@@ -70,6 +63,7 @@ export function hostCommonActions (hostList) {
           if (obj.server_id && obj.host_type === 'baremetal') {
             return {
               validate: false,
+              tooltip: hostList.$t('compute.tooltip.host_already_assigned'),
             }
           }
           if (obj.status !== 'running') {
@@ -87,18 +81,13 @@ export function hostCommonActions (hostList) {
     {
       label: hostList.$t('compute.text_274'),
       permission: 'hosts_perform_reset',
+      requireListSelect: true,
       action: (obj) => {
         hostList.list.batchPerformAction('reset', null, hostList.list.steadyStatus)
       },
       meta: () => {
         const noIpmi = hostsNoIpmiTip(hostList.list.selectedItems)
         if (noIpmi) return noIpmi
-        if (hostList.list.selectedItems.length <= 0) {
-          return {
-            validate: false,
-            tooltip: hostList.$t('compute.text_824'),
-          }
-        }
         for (let i = 0; i < hostList.list.selectedItems.length; i++) {
           const obj = hostList.list.selectedItems[i]
           if (!obj.is_baremetal) {
@@ -110,6 +99,7 @@ export function hostCommonActions (hostList) {
           if (obj.server_id && obj.host_type === 'baremetal') {
             return {
               validate: false,
+              tooltip: hostList.$t('compute.tooltip.host_already_assigned'),
             }
           }
           if (obj.status !== 'running') {
@@ -127,42 +117,37 @@ export function hostCommonActions (hostList) {
     {
       label: hostList.$t('compute.text_550'),
       permission: 'hosts_perform_maintenance',
+      requireListSelect: true,
       action: () => {
         hostList.list.batchPerformAction('maintenance', null, hostList.list.steadyStatus)
       },
       meta: () => {
         const noIpmi = hostsNoIpmiTip(hostList.list.selectedItems)
         if (noIpmi) return noIpmi
-        if (hostList.list.selectedItems.length <= 0) {
-          return {
-            validate: false,
-          }
-        }
         for (let i = 0; i < hostList.list.selectedItems.length; i++) {
           const obj = hostList.list.selectedItems[i]
-          if (obj.server) {
-            return {
-              validate: false,
-            }
-          }
           if (!obj.is_baremetal) {
             return {
               validate: false,
+              tooltip: hostList.$t('compute.tooltip.only_baremetal'),
             }
           }
-          if (!obj.server_id) {
+          if (!obj.server_id && !obj.server) {
             return {
               validate: false,
+              tooltip: hostList.$t('compute.tooltip.host_guest_unassigned'),
             }
           }
           if (obj.is_maintenance) {
             return {
               validate: false,
+              tooltip: hostList.$t('compute.tooltip.already_in_maintenance'),
             }
           }
           if (['running', 'ready'].indexOf(obj.status) < 0) {
             return {
               validate: false,
+              tooltip: hostList.$t('compute.text_853'),
             }
           }
         }
@@ -174,42 +159,37 @@ export function hostCommonActions (hostList) {
     {
       label: hostList.$t('compute.text_559'),
       permission: 'hosts_perform_unmaintenance',
+      requireListSelect: true,
       action: () => {
         hostList.list.batchPerformAction('unmaintenance', null, hostList.list.steadyStatus)
       },
       meta: () => {
         const noIpmi = hostsNoIpmiTip(hostList.list.selectedItems)
         if (noIpmi) return noIpmi
-        if (hostList.list.selectedItems.length <= 0) {
-          return {
-            validate: false,
-          }
-        }
         for (let i = 0; i < hostList.list.selectedItems.length; i++) {
           const obj = hostList.list.selectedItems[i]
-          if (obj.server) {
-            return {
-              validate: false,
-            }
-          }
           if (!obj.is_baremetal) {
             return {
               validate: false,
+              tooltip: hostList.$t('compute.tooltip.only_baremetal'),
             }
           }
-          if (!obj.server_id) {
+          if (!obj.server_id && !obj.server) {
             return {
               validate: false,
+              tooltip: hostList.$t('compute.tooltip.host_guest_unassigned'),
             }
           }
           if (!obj.is_maintenance) {
             return {
               validate: false,
+              tooltip: hostList.$t('compute.tooltip.need_maintenance'),
             }
           }
           if (['running', 'ready'].indexOf(obj.status) < 0) {
             return {
               validate: false,
+              tooltip: hostList.$t('compute.text_853'),
             }
           }
         }
@@ -221,22 +201,19 @@ export function hostCommonActions (hostList) {
     {
       label: hostList.$t('compute.perform_sync_status'),
       permission: 'hosts_perform_syncstatus',
+      requireListSelect: true,
       action: () => {
         hostList.list.batchPerformAction('syncstatus', null, hostList.list.steadyStatus)
       },
       meta: () => {
         const noIpmi = hostsNoIpmiTip(hostList.list.selectedItems)
         if (noIpmi) return noIpmi
-        if (hostList.list.selectedItems.length <= 0) {
-          return {
-            validate: false,
-          }
-        }
         for (let i = 0; i < hostList.list.selectedItems.length; i++) {
           const obj = hostList.list.selectedItems[i]
           if (!obj.is_baremetal) {
             return {
               validate: false,
+              tooltip: hostList.$t('compute.tooltip.only_baremetal'),
             }
           }
         }

@@ -81,6 +81,7 @@ export default {
             }
             if (!this.isAdminMode) {
               ret.validate = false
+              ret.tooltip = this.$t('cloudenv.text_315')
             }
             return ret
           },
@@ -99,15 +100,12 @@ export default {
               mode: 'add',
             })
           },
-          meta: () => {
-            return {
-              validate: this.list.selectedItems.length > 0,
-            }
-          },
+          requireListSelect: true,
         },
         {
           label: this.$t('cloudenv.text_108'),
           permission: 'schedtags_delete',
+          requireListSelect: true,
           action: () => {
             this.createDialog('DeleteResDialog', {
               vm: this,
@@ -119,14 +117,13 @@ export default {
             })
           },
           meta: () => {
-            const ret = {
-              validate: this.list.allowDelete(),
-              tooltip: null,
-            }
             if (!this.isAdminMode) {
-              ret.validate = false
+              return {
+                validate: false,
+                tooltip: this.$t('cloudenv.text_315'),
+              }
             }
-            return ret
+            return this.$getDeleteResult(this.list.selectedItems)
           },
         },
       ],

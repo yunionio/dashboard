@@ -217,10 +217,12 @@ export default {
         },
         {
           label: this.$t('storage.text_33'),
+          requireListSelect: true,
           actions: (row) => {
             return [
               {
                 label: this.$t('storage.text_163'),
+                requireListSelect: true,
                 action: () => {
                   this.createDialog('ObjectsUpdateHttpDialog', {
                     title: this.$t('storage.text_163'),
@@ -242,6 +244,7 @@ export default {
               },
               {
                 label: this.$t('storage.text_138'),
+                requireListSelect: true,
                 action: () => {
                   this.createDialog('ObjectsUpdateAclDialog', {
                     title: this.$t('storage.text_138'),
@@ -261,6 +264,7 @@ export default {
               },
               {
                 label: this.$t('storage.text_36'),
+                requireListSelect: true,
                 action: () => {
                   this.createDialog('ObjectsDeleteDialog', {
                     alert: this.$t('storage.text_164'),
@@ -274,11 +278,6 @@ export default {
                 },
               },
             ]
-          },
-          meta: () => {
-            return {
-              validate: !!this.list.selectedItems.length,
-            }
           },
         },
       ],

@@ -85,6 +85,7 @@ export default {
         {
           label: this.$t('compute.text_477'),
           permission: 'disks_delete',
+          requireListSelect: true,
           action: () => {
             this.createDialog('DeleteResDialog', {
               vm: this,
@@ -113,11 +114,7 @@ export default {
               refresh: this.refresh,
             })
           },
-          meta: () => {
-            return {
-              validate: this.list.selectedItems.length > 0,
-            }
-          },
+          requireListSelect: true,
         },
       ],
     }
