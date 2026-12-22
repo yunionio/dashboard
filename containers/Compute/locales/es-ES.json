@@ -1333,6 +1333,7 @@
   "compute.text_1243": "Asocia como máximo uno",
   "compute.text_1244": "Hasta cinco asociaciones",
   "compute.text_1245": "Aviso: se pueden asociar hasta cinco grupos de seguridad",
+  "compute.secgroup_bind_max_tip": "Aviso: se pueden asociar hasta {0} grupos de seguridad",
   "compute.text_1246": "Aviso: se puede asociar como máximo un grupo de seguridad",
   "compute.text_1247": "Límite de velocidad",
   "compute.text_1248": "IOPS máximas",

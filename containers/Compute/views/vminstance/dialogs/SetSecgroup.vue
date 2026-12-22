@@ -80,9 +80,9 @@ export default {
       if (this.isNetworkTagMode) {
         return callback()
       }
-      const maxError = this.isBindOne ? this.$t('compute.text_1243') : this.$t('compute.text_1244')
+      const maxError = this.isBindOne ? this.$t('compute.text_1243') : this.$t('compute.text_191', [this.max])
       const minError = this.$t('compute.text_192')
-      const max = this.isBindOne ? 1 : 5
+      const max = this.max
       const list = value || []
       if (list.length > max) {
         return callback(maxError)
@@ -200,6 +200,10 @@ export default {
     isZStack () {
       return this.params.data[0].provider === HYPERVISORS_MAP.zstack.provider
     },
+    isAliyun () {
+      return this.params.data[0].provider === HYPERVISORS_MAP.aliyun.provider ||
+        this.params.data[0].hypervisor === HYPERVISORS_MAP.aliyun.key
+    },
     isBindOne () {
       return this.isAzure || this.isUCloud || this.isZStack
     },
@@ -207,11 +211,10 @@ export default {
       if (this.isNetworkTagMode) {
         return this.$t('compute.network_tag_set_tip')
       }
-      let str = this.$t('compute.text_1245')
       if (this.isBindOne) {
-        str = this.$t('compute.text_1246')
+        return this.$t('compute.text_1246')
       }
-      return str
+      return this.$t('compute.secgroup_bind_max_tip', [this.max])
     },
     href () {
       const url = this.$router.resolve('/secgroup')
@@ -220,6 +223,9 @@ export default {
     max () {
       if (this.isBindOne) {
         return 1
+      }
+      if (this.isAliyun) {
+        return 10
       }
       return 5
     },
