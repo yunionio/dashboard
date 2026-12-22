@@ -1397,6 +1397,7 @@
   "compute.text_1243": "Associate with one at most",
   "compute.text_1244": "Up to five associations",
   "compute.text_1245": "Prompt message: Up to five security groups can be associated",
+  "compute.secgroup_bind_max_tip": "Prompt message: Up to {0} security groups can be associated",
   "compute.text_1246": "Prompt message: At most one security group can be associated with",
   "compute.text_1247": "Speed limit",
   "compute.text_1248": "Max IOPS",
