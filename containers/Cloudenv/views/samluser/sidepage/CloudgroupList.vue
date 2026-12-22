@@ -48,6 +48,7 @@ export default {
         {
           label: this.$t('common.delete'),
           permission: 'clouduser_perform_leave_group',
+          requireListSelect: true,
           action: () => {
             this.createDialog('DeleteResDialog', {
               vm: this,
@@ -72,15 +73,11 @@ export default {
             })
           },
           meta: () => {
-            if (this.list.selectedItems.length < 0) {
-              return {
-                validate: false,
-              }
-            }
             if (!this.$store.getters.isAdminMode) {
               if (this.list.selectedItems.some(item => item.domain_id !== this.$store.getters.userInfo.domain.id)) {
                 return {
                   validate: false,
+                  tooltip: this.$t('common_716'),
                 }
               }
             }

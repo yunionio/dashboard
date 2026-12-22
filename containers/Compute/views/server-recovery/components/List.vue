@@ -94,6 +94,7 @@ export default {
         {
           label: this.$t('compute.text_477'),
           permission: 'server_delete',
+          requireListSelect: true,
           action: () => {
             this.createDialog('ServerRecoveryDeleteDialog', {
               vm: this,
@@ -128,13 +129,14 @@ export default {
             })
           },
           meta: () => {
-            if (this.list.selectedItems.length > 0 && this.list.selectedItems.find(v => v.status === 'deleting') === undefined) {
+            if (this.list.selectedItems.find(v => v.status === 'deleting') === undefined) {
               return {
                 validate: true,
               }
             }
             return {
               validate: false,
+              tooltip: this.$t('common.validate.status_not_allow', [this.$t('status.server.deleting')]),
             }
           },
         },

@@ -124,9 +124,8 @@ export default {
         },
         {
           label: this.$t('network.text_200'),
+          requireListSelect: true,
           actions: (obj) => {
-            const selectedLength = this.list.selectedItems.length
-            const notSelectedTooltip = selectedLength <= 0 ? this.$t('network.instance.select.at.least.one') : ''
             const isAvailable = this.list.selectedItems.every(item => item.status.toLowerCase() === 'available')
             const notAvailableTip = !isAvailable ? i18n.t('network.not.available.tooltip') : null
             const isPrepaid = this.list.selectedItems.every(item => item.billing_type.toLowerCase() === 'prpaid')
@@ -134,6 +133,7 @@ export default {
             return [
               {
                 label: this.$t('compute.text_283'),
+                requireListSelect: true,
                 permission: 'natgateways_set_user_metadata',
                 action: () => {
                   this.createDialog('SetTagDialog', {
@@ -152,6 +152,7 @@ export default {
               },
               {
                 label: this.$t('network.text_201'),
+                requireListSelect: true,
                 permission: 'natgateways_perform_syncstatus',
                 action: () => {
                   this.onManager('batchPerformAction', {
@@ -171,13 +172,13 @@ export default {
                     }
                   }
                   return {
-                    validate: selectedLength,
-                    tooltip: notSelectedTooltip,
+                    validate: true,
                   }
                 },
               },
               {
                 label: i18n.t('network.expired_release'),
+                requireListSelect: true,
                 permission: 'natgateways_perform_postpaid_expire',
                 action: () => {
                   this.createDialog('SetDurationDialog', {
@@ -203,16 +204,12 @@ export default {
                     ret.tooltip = i18n.t('network.nat.prepaid.unsupported')
                     return ret
                   }
-                  if (selectedLength === 0) {
-                    ret.validate = false
-                    ret.tooltip = notSelectedTooltip
-                    return ret
-                  }
                   return ret
                 },
               },
               {
                 label: i18n.t('network.renew'),
+                requireListSelect: true,
                 permission: 'natgateways_perform_renew',
                 action: () => {
                   this.createDialog('RenewDialog', {
@@ -243,16 +240,12 @@ export default {
                     ret.tooltip = i18n.t('network.nat.postpaid.unsupported')
                     return ret
                   }
-                  if (selectedLength === 0) {
-                    ret.validate = false
-                    ret.tooltip = notSelectedTooltip
-                    return ret
-                  }
                   return ret
                 },
               },
               {
                 label: i18n.t('network.auto.renew'),
+                requireListSelect: true,
                 permission: 'natgateways_perform_set_auto_renew',
                 action: () => {
                   this.createDialog('AutoRenewDialog', {
@@ -283,11 +276,6 @@ export default {
                     ret.tooltip = i18n.t('network.nat.postpaid.unsupported')
                     return ret
                   }
-                  if (selectedLength === 0) {
-                    ret.validate = false
-                    ret.tooltip = notSelectedTooltip
-                    return ret
-                  }
                 },
               },
               disableDeleteAction(this, {
@@ -309,6 +297,7 @@ export default {
               {
                 label: this.$t('network.text_131'),
                 permission: 'natgateways_delete',
+                requireListSelect: true,
                 action: () => {
                   this.createDialog('DeleteResDialog', {
                     vm: this,
@@ -329,19 +318,10 @@ export default {
                       tooltip: i18n.t('network.text_627'),
                     }
                   }
-                  return {
-                    validate: this.list.allowDelete(),
-                  }
+                  return this.$getDeleteResult(this.list.selectedItems)
                 },
               },
             ]
-          },
-          meta: () => {
-            const selectedLength = this.list.selectedItems.length
-            return {
-              validate: selectedLength,
-              tooltip: '',
-            }
           },
         },
       ],

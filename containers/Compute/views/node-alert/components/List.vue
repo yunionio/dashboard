@@ -155,11 +155,7 @@ export default {
               onManager: this.onManager,
             })
           },
-          meta: () => {
-            return {
-              validate: this.list.selectedItems.length > 0,
-            }
-          },
+          requireListSelect: true,
         },
       ],
       singleActions: [

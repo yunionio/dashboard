@@ -70,6 +70,7 @@ export default {
           },
           {
             label: this.$t('common.remove'),
+            requireListSelect: true,
             action: () => {
               this.createDialog('VmSidepageRevokeSecgroupDialog', {
                 detailData: that.data,

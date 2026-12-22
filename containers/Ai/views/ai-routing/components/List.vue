@@ -38,6 +38,7 @@ export default {
         },
         {
           label: this.$t('common.batchAction'),
+          requireListSelect: true,
           actions: () => [
             getSetPublicAction(this, {
               name: this.$t('aice.aiproxy.routing'),
@@ -45,11 +46,13 @@ export default {
               resource: 'ai_routings',
             }, {
               permission: 'ai_routings_perform_public,ai_routings_perform_private',
+              requireListSelect: true,
             }),
             ...getAiproxyBatchEnabledActions(this, 'ai_routings', this.$t('aice.aiproxy.routing')),
             {
               label: this.$t('table.action.delete'),
               permission: 'ai_routings_delete',
+              requireListSelect: true,
               action: () => {
                 this.createDialog('DeleteResDialog', {
                   vm: this,
@@ -60,10 +63,9 @@ export default {
                   onManager: this.onManager,
                 })
               },
-              meta: () => ({ validate: this.list.allowDelete() }),
+              meta: () => this.$getDeleteResult(this.list.selectedItems),
             },
           ],
-          meta: () => ({ validate: this.list.selectedItems.length > 0 }),
         },
       ],
     }

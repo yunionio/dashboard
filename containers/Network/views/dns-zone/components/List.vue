@@ -111,11 +111,13 @@ export default {
         },
         {
           label: this.$t('compute.text_275'),
+          requireListSelect: true,
           actions: () => {
             return [
               {
                 label: this.$t('compute.text_283'),
                 permission: 'dns_zones_perform_set_user_metadata',
+                requireListSelect: true,
                 action: () => {
                   this.createDialog('SetTagDialog', {
                     data: this.list.selectedItems,
@@ -131,6 +133,7 @@ export default {
               {
                 label: this.$t('network.text_131'),
                 permission: 'dns_zones_delete',
+                requireListSelect: true,
                 action: () => {
                   this.createDialog('DeleteResDialog', {
                     vm: this,
@@ -142,22 +145,9 @@ export default {
                     alert: this.$t('network.text_762'),
                   })
                 },
-                meta: () => {
-                  return {
-                    validate: this.list.allowDelete(),
-                  }
-                },
+                meta: () => this.$getDeleteResult(this.list.selectedItems),
               },
             ]
-          },
-          meta: () => {
-            const ret = {
-              validate: true,
-              tooltip: null,
-            }
-            ret.validate = this.list.selectedItems.length > 0
-            if (!ret.validate) return ret
-            return ret
           },
         },
       ],

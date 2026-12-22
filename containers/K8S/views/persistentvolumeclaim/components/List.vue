@@ -75,6 +75,9 @@ export default {
         {
           label: this.$t('k8s.text_201'),
           permission: 'k8s_persistentvolumeclaims_delete',
+          requireListSelect: {
+            tooltip: () => this.$t('k8s.text_204'),
+          },
           action: () => {
             const data = this.list.selectedItems
             const requestData = {
@@ -95,20 +98,15 @@ export default {
           meta: () => {
             let validate = true
             let tooltip = ''
-            if (this.list.selectedItems.length > 0) {
-              const namespaces = this.list.selectedItems.map(v => v.namespace)
-              const unique = Array.from(new Set(namespaces))
-              if (unique.length > 1) {
-                validate = false
-                tooltip = this.$t('k8s.text_203')
-              }
-              if (this.list.selectedItems.some(item => item.mountedBy && item.mountedBy.length !== 0)) {
-                validate = false
-                tooltip = this.$t('k8s.text_304')
-              }
-            } else {
+            const namespaces = this.list.selectedItems.map(v => v.namespace)
+            const unique = Array.from(new Set(namespaces))
+            if (unique.length > 1) {
               validate = false
-              tooltip = this.$t('k8s.text_204')
+              tooltip = this.$t('k8s.text_203')
+            }
+            if (this.list.selectedItems.some(item => item.mountedBy && item.mountedBy.length !== 0)) {
+              validate = false
+              tooltip = this.$t('k8s.text_304')
             }
             return {
               validate,

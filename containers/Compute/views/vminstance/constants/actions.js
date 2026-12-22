@@ -9,7 +9,7 @@ import { PROVIDER_MAP, BRAND_MAP } from '@/constants'
 import { hasSetupKey, isLicense2 } from '@/utils/auth'
 import { KVM_SHARE_STORAGES } from '@/constants/storage'
 import { POLICY_RES_NAME_KEY_MAP } from '@/constants/policy'
-import { commonUnabled, cloudEnabled, cloudUnabledTip, commonEnabled, commonTip, validateRescueMode } from '../utils'
+import { commonUnabled, commonUnabledMeta, cloudEnabled, cloudUnabledTip, commonEnabled, commonTip, validateRescueMode } from '../utils'
 import { getRenewAction } from '../utils/renewActions'
 import { getAutoRenewAction } from '../utils/autoRenewActions'
 import { getStartAction } from '../utils/startActions'
@@ -402,7 +402,8 @@ const getSingleActions = function (ctx) {
                     validate: false,
                     tooltip: null,
                   }
-                  if (commonUnabled(obj)) return ret
+                  const unabledMeta = commonUnabledMeta(obj)
+                  if (unabledMeta) return unabledMeta
                   ret.validate = true
                   return ret
                 },
@@ -774,7 +775,8 @@ const getSingleActions = function (ctx) {
                     ret.tooltip = i18n.t('compute.text_613')
                     return ret
                   }
-                  if (commonUnabled(obj)) return ret
+                  const unabledMeta = commonUnabledMeta(obj)
+                  if (unabledMeta) return unabledMeta
                   ret.validate = true
                   return ret
                 },
@@ -956,7 +958,8 @@ const getSingleActions = function (ctx) {
                     ret.tooltip = i18n.t('compute.server.shutdown_mode.tooltip')
                     return ret
                   }
-                  if (commonUnabled(obj)) return ret
+                  const unabledMeta = commonUnabledMeta(obj)
+                  if (unabledMeta) return unabledMeta
                   ret.validate = cloudEnabled('rebuildRoot', obj)
                   ret.tooltip = cloudUnabledTip('rebuildRoot', obj)
                   return ret
@@ -993,7 +996,8 @@ const getSingleActions = function (ctx) {
                     ret.tooltip = i18n.t('compute.server.shutdown_mode.tooltip')
                     return ret
                   }
-                  if (commonUnabled(obj)) return ret
+                  const unabledMeta = commonUnabledMeta(obj)
+                  if (unabledMeta) return unabledMeta
                   ret.validate = cloudEnabled('adjustConfig', obj)
                   ret.tooltip = cloudUnabledTip('adjustConfig', obj)
                   return ret
@@ -1179,7 +1183,8 @@ const getSingleActions = function (ctx) {
                   }
                   const rescueModeValid = validateRescueMode(obj)
                   if (!rescueModeValid.validate) return rescueModeValid
-                  if (commonUnabled(obj)) return ret
+                  const unabledMeta = commonUnabledMeta(obj)
+                  if (unabledMeta) return unabledMeta
                   if (obj.keypair_id && obj.keypair_id.toLowerCase() !== 'none') {
                     ret.tooltip = i18n.t('compute.text_277')
                     return ret
@@ -1221,7 +1226,8 @@ const getSingleActions = function (ctx) {
                     ret.tooltip = i18n.t('compute.text_1285')
                     return ret
                   }
-                  if (commonUnabled(obj)) return ret
+                  const unabledMeta = commonUnabledMeta(obj)
+                  if (unabledMeta) return unabledMeta
                   if (obj.keypair) {
                     ret.tooltip = i18n.t('compute.text_363')
                     return ret
@@ -1250,7 +1256,8 @@ const getSingleActions = function (ctx) {
                   }
                   const rescueModeValid = validateRescueMode(obj)
                   if (!rescueModeValid.validate) return rescueModeValid
-                  if (commonUnabled(obj)) return ret
+                  const unabledMeta = commonUnabledMeta(obj)
+                  if (unabledMeta) return unabledMeta
                   if (!obj.keypair) {
                     ret.tooltip = i18n.t('compute.text_365')
                     return ret
@@ -1372,7 +1379,8 @@ const getSingleActions = function (ctx) {
                     ret.tooltip = i18n.t('compute.text_1287', [obj.brand])
                     return ret
                   }
-                  if (commonUnabled(obj)) return ret
+                  const unabledMeta = commonUnabledMeta(obj)
+                  if (unabledMeta) return unabledMeta
                   ret.validate = commonEnabled(obj)
                   ret.tooltip = commonTip(obj)
                   return ret
@@ -1411,7 +1419,8 @@ const getSingleActions = function (ctx) {
                     ret.tooltip = i18n.t('compute.text_473', [typeClouds.hypervisorMap.sangfor.label])
                     return ret
                   }
-                  if (commonUnabled(obj)) return ret
+                  const unabledMeta = commonUnabledMeta(obj)
+                  if (unabledMeta) return unabledMeta
                   const action = obj.cdrom ? 'ejectiso' : 'insertiso'
                   ret.validate = cloudEnabled(action, obj)
                   ret.tooltip = cloudUnabledTip(action, obj)
@@ -1448,7 +1457,8 @@ const getSingleActions = function (ctx) {
                     ret.tooltip = i18n.t('compute.text_1277')
                     return ret
                   }
-                  if (commonUnabled(obj)) return ret
+                  const unabledMeta = commonUnabledMeta(obj)
+                  if (unabledMeta) return unabledMeta
                   ret.validate = cloudEnabled('createSnapshot', obj)
                   ret.tooltip = cloudUnabledTip('createSnapshot', obj)
                   return ret
@@ -1482,7 +1492,8 @@ const getSingleActions = function (ctx) {
                     ret.tooltip = i18n.t('compute.text_1277')
                     return ret
                   }
-                  if (commonUnabled(obj)) return ret
+                  const unabledMeta = commonUnabledMeta(obj)
+                  if (unabledMeta) return unabledMeta
                   ret.validate = cloudEnabled('createBackup', obj)
                   ret.tooltip = cloudUnabledTip('createBackup', obj)
                   return ret
@@ -1540,7 +1551,8 @@ const getSingleActions = function (ctx) {
                   }
                   const rescueModeValid = validateRescueMode(obj)
                   if (!rescueModeValid.validate) return rescueModeValid
-                  if (commonUnabled(obj)) return ret
+                  const unabledMeta = commonUnabledMeta(obj)
+                  if (unabledMeta) return unabledMeta
                   if (obj.eip_mode === 'public_ip' && obj.hypervisor !== 'aws') {
                     ret.tooltip = i18n.t('compute.public_ip_tooltip')
                     return ret
@@ -1582,7 +1594,8 @@ const getSingleActions = function (ctx) {
                   }
                   const rescueModeValid = validateRescueMode(obj)
                   if (!rescueModeValid.validate) return rescueModeValid
-                  if (commonUnabled(obj)) return ret
+                  const unabledMeta = commonUnabledMeta(obj)
+                  if (unabledMeta) return unabledMeta
                   if (obj.eip_mode !== 'elastic_ip') {
                     ret.tooltip = i18n.t('compute.text_1293')
                     return ret
@@ -1708,6 +1721,7 @@ const getSingleActions = function (ctx) {
                   const ret = { validate: true }
                   if (!obj.metadata?.bastion_server) {
                     ret.validate = false
+                    ret.tooltip = i18n.t('compute.bastionHost.bastion_host.switch_disabled')
                     return ret
                   }
                   if (!['running', 'ready'].includes(obj.status)) {

@@ -101,17 +101,15 @@ export default {
         getDomainChangeOwnerAction(this, {
           name: this.$t('dictionary.networkinterface'),
           resource: 'networkinterfaces',
+        }, {
+          requireListSelect: true,
         }),
         getSetPublicAction(this, {
           name: this.$t('dictionary.networkinterface'),
           scope: 'domain',
           resource: 'networkinterfaces',
         }, {
-          meta: () => {
-            return {
-              validate: this.list.selectedItems.length,
-            }
-          },
+          requireListSelect: true,
         }),
       ],
     }

@@ -163,11 +163,7 @@ export default {
               mode: 'add',
             })
           },
-          meta: () => {
-            return {
-              validate: this.list.selectedItems.length > 0,
-            }
-          },
+          requireListSelect: true,
         },
         {
           label: this.$t('iam.set_project_admin'),
@@ -182,15 +178,12 @@ export default {
               onManager: this.onManager,
             })
           },
-          meta: () => {
-            return {
-              validate: this.list.selectedItems.length > 0,
-            }
-          },
+          requireListSelect: true,
         },
         {
           label: this.$t('system.text_129'),
           permission: 'projects_delete',
+          requireListSelect: true,
           action: () => {
             this.createDialog('DeleteResDialog', {
               vm: this,
@@ -201,11 +194,7 @@ export default {
               onManager: this.onManager,
             })
           },
-          meta: () => {
-            return {
-              validate: this.list.allowDelete(),
-            }
-          },
+          meta: () => this.$getDeleteResult(this.list.selectedItems),
         },
       ]
       if (!this.isAllowCreate) actions.shift()

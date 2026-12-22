@@ -1,4 +1,5 @@
 import { mapGetters } from 'vuex'
+import i18n from '@/locales'
 
 export default {
   computed: {
@@ -57,6 +58,9 @@ export default {
               meta: (obj) => {
                 return {
                   validate: !obj.is_console_login,
+                  tooltip: obj.is_console_login
+                    ? i18n.t('cloudenv.text_368', [i18n.t('cloudenv.clouduser_console_login_enabled')])
+                    : null,
                 }
               },
               hidden: () => !this.$appConfig.isPrivate,
@@ -78,6 +82,9 @@ export default {
               meta: (obj) => {
                 return {
                   validate: obj.is_console_login,
+                  tooltip: !obj.is_console_login
+                    ? i18n.t('cloudenv.text_368', [i18n.t('cloudenv.clouduser_console_login_disabled')])
+                    : null,
                 }
               },
               hidden: () => !this.$appConfig.isPrivate,

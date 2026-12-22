@@ -143,11 +143,7 @@ export default {
               refresh: this.refresh,
             })
           },
-          meta: () => {
-            return {
-              validate: this.list.selectedItems.length > 0,
-            }
-          },
+          requireListSelect: true,
         },
       ],
       singleActions: [

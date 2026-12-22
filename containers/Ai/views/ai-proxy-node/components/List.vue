@@ -63,11 +63,13 @@ export default {
         },
         {
           label: this.$t('common.batchAction'),
+          requireListSelect: true,
           actions: () => [
             ...getAiproxyBatchEnabledActions(this, 'ai_proxy_nodes', this.$t('aice.aiproxy.proxy_node')),
             {
               label: this.$t('table.action.delete'),
               permission: 'ai_proxy_nodes_delete',
+              requireListSelect: true,
               action: () => {
                 this.createDialog('DeleteResDialog', {
                   vm: this,
@@ -83,11 +85,10 @@ export default {
                 if (items.some(item => item.id === 'primary')) {
                   return { validate: false, tooltip: this.$t('aice.aiproxy.primary_node_undeletable') }
                 }
-                return { validate: this.list.allowDelete() }
+                return this.$getDeleteResult(this.list.selectedItems)
               },
             },
           ],
-          meta: () => ({ validate: this.list.selectedItems.length > 0 }),
         },
       ],
     }

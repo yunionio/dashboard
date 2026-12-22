@@ -45,16 +45,13 @@ export default {
       groupActions: [
         {
           label: this.$t('compute.text_260'),
+          requireListSelect: true,
           action: () => {
             this.unbind(this.list.selectedItems)
           },
-          meta: (obj) => {
-            return {
-              buttonType: 'primary',
-              validate: !!this.list.selectedItems.length,
-              // tooltip,
-            }
-          },
+          meta: () => ({
+            buttonType: 'primary',
+          }),
         },
       ],
       singleActions: [

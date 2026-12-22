@@ -16,8 +16,10 @@ export default {
           })
         },
         meta: row => {
+          const validate = row.status !== 'sync_status'
           return {
-            validate: row.status !== 'sync_status',
+            validate,
+            tooltip: !validate ? i18n.t('common.validate.status_not_allow', [i18n.t('status.sync.syncing')]) : null,
           }
         },
       },

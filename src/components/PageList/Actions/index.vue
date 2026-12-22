@@ -9,6 +9,7 @@
           :key="item.label"
           :item="item"
           :row="row"
+          :rows="rows"
           :button-type="buttonType"
           :button-size="buttonSize"
           :button-style="buttonStyle"

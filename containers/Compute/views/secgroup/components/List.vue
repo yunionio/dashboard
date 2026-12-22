@@ -187,15 +187,12 @@ export default {
           resource: 'secgroups',
         }, {
           permission: 'secgroups_perform_public',
-          meta: () => {
-            return {
-              validate: this.list.selectedItems.length,
-            }
-          },
+          requireListSelect: true,
         }),
         {
           label: this.$t('table.action.set_tag'),
           permission: 'secgroups_perform_set_user_metadata',
+          requireListSelect: true,
           action: () => {
             this.createDialog('SetTagDialog', {
               data: this.list.selectedItems,
@@ -208,16 +205,12 @@ export default {
               tipName: this.$t('dictionary.secgroup'),
             })
           },
-          meta: () => {
-            return {
-              validate: this.list.selectedItems.length,
-            }
-          },
         },
         {
           index: 3,
           label: this.$t('compute.perform_delete'),
           permission: 'secgroups_delete',
+          requireListSelect: true,
           action: () => {
             this.createDialog('DeleteResDialog', {
               vm: this,

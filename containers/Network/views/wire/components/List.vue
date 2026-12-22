@@ -137,6 +137,7 @@ export default {
         },
         {
           label: this.$t('common.batchAction'),
+          requireListSelect: true,
           actions: () => {
             return [
               getWiresMergeAction(this, {
@@ -163,6 +164,7 @@ export default {
               }),
               {
                 label: this.$t('table.action.set_tag'),
+                requireListSelect: true,
                 permission: 'wires_perform_set_user_metadata',
                 action: () => {
                   this.createDialog('SetTagDialog', {
@@ -191,6 +193,7 @@ export default {
               {
                 label: this.$t('network.text_131'),
                 permission: 'wires_delete',
+                requireListSelect: true,
                 action: () => {
                   this.createDialog('DeleteResDialog', {
                     vm: this,
@@ -208,17 +211,10 @@ export default {
                       tooltip: this.$t('network.text_627'),
                     }
                   }
-                  return {
-                    validate: this.list.allowDelete(),
-                  }
+                  return this.$getDeleteResult(this.list.selectedItems)
                 },
               },
             ]
-          },
-          meta: () => {
-            return {
-              validate: this.list.selectedItems && this.list.selectedItems.length,
-            }
           },
         },
       ],

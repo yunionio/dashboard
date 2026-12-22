@@ -121,6 +121,7 @@ export default {
         {
           label: this.$t('cloudenv.text_388'),
           permission: 'externalprojects_update',
+          requireListSelect: true,
           action: obj => {
             this.createDialog('ExternalProjectSwitchLocalDialog', {
               data: this.list.selectedItems,
@@ -133,7 +134,7 @@ export default {
           },
           meta: () => {
             return {
-              validate: this.list.selectedItems.length && this.isOwner(),
+              validate: this.isOwner(),
             }
           },
         },
