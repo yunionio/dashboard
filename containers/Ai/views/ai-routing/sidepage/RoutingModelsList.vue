@@ -114,6 +114,7 @@ export default {
         {
           label: this.$t('table.action.delete'),
           permission: 'ai_routing_models_delete',
+          requireListSelect: true,
           action: () => {
             this.createDialog('DeleteResDialog', {
               vm: this,
@@ -124,7 +125,7 @@ export default {
               onManager: this.onManager,
             })
           },
-          meta: () => ({ validate: this.list.allowDelete() }),
+          meta: () => this.$getDeleteResult(this.list.selectedItems),
         },
       ],
       singleActions: [

@@ -37,13 +37,11 @@ export default {
                 })
               },
               meta: () => {
-                const ret = {
-                  validate: false,
-                  tooltip: '',
-                }
                 if (this.isProjectMode) {
-                  ret.tooltip = this.$t('storage.check_sys_permission', [this.$t('dictionary.domain')])
-                  return ret
+                  return {
+                    validate: false,
+                    tooltip: this.$t('storage.check_sys_permission', [this.$t('dictionary.domain')]),
+                  }
                 }
                 return {
                   validate: true,

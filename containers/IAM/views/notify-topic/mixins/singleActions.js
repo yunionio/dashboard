@@ -47,9 +47,14 @@ export default {
           })
         },
         meta: (obj) => {
-          return {
-            validate: this.isAdminMode && !obj.enabled,
+          const validate = this.isAdminMode && !obj.enabled
+          let tooltip = null
+          if (!validate) {
+            tooltip = !this.isAdminMode
+              ? this.$t('common_716')
+              : this.$t('common.enabled_switch.already_enabled')
           }
+          return { validate, tooltip }
         },
       },
       {
@@ -77,9 +82,14 @@ export default {
           })
         },
         meta: (obj) => {
-          return {
-            validate: this.isAdminMode && obj.enabled,
+          const validate = this.isAdminMode && obj.enabled
+          let tooltip = null
+          if (!validate) {
+            tooltip = !this.isAdminMode
+              ? this.$t('common_716')
+              : this.$t('common.enabled_switch.already_disabled')
           }
+          return { validate, tooltip }
         },
       },
     ]

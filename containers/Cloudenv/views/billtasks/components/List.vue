@@ -91,6 +91,7 @@ export default {
         {
           label: this.$t('dialog.cancel'),
           permission: 'billtasks_perform_cancel',
+          requireListSelect: true,
           action: (obj) => {
             this.createDialog('BilltasksCancelDialog', {
               vm: this,
@@ -101,10 +102,6 @@ export default {
           },
           meta: () => {
             const ret = { validate: true }
-            if (!this.list.selectedItems.length) {
-              ret.validate = false
-              return ret
-            }
             const canCancel = this.list.selectedItems.every(item => ['init', 'queued', 'running'].includes(item.status))
             if (!canCancel) {
               ret.validate = false

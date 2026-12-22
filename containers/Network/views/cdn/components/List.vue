@@ -104,6 +104,7 @@ export default {
         {
           label: this.$t('network.text_201'),
           permission: 'cdn_domains_perform_syncstatus',
+          requireListSelect: true,
           action: () => {
             this.onManager('batchPerformAction', {
               steadyStatus: ['online', 'offline'],
@@ -120,17 +121,19 @@ export default {
               }
             }
             return {
-              validate: this.list.selectedItems.length,
+              validate: true,
             }
           },
         },
         {
           label: this.$t('network.text_200'),
+          requireListSelect: true,
           actions: (obj) => {
             const isOwner = this.list.selectedItems.every(item => this.isOwner(item))
             return [
               {
                 label: this.$t('network.text_225', [this.$t('dictionary.project')]),
+                requireListSelect: true,
                 action: () => {
                   this.createDialog('ChangeOwenrDialog', {
                     data: this.list.selectedItems,
@@ -140,14 +143,10 @@ export default {
                     resource: 'cdn_domains',
                   })
                 },
-                meta: () => {
-                  return {
-                    validate: this.list.selectedItems.length,
-                  }
-                },
               },
               {
                 label: this.$t('compute.text_283'),
+                requireListSelect: true,
                 permission: 'cdn_domains_perform_set_user_metadata',
                 action: () => {
                   this.createDialog('SetTagDialog', {
@@ -177,6 +176,7 @@ export default {
               {
                 label: this.$t('network.text_131'),
                 permission: 'cdn_domains_delete',
+                requireListSelect: true,
                 action: () => {
                   this.createDialog('DeleteResDialog', {
                     vm: this,
@@ -195,19 +195,10 @@ export default {
                       tooltip: i18n.t('network.text_627'),
                     }
                   }
-                  return {
-                    validate: this.list.allowDelete(),
-                  }
+                  return this.$getDeleteResult(this.list.selectedItems)
                 },
               },
             ]
-          },
-          meta: () => {
-            const selectedLength = this.list.selectedItems.length
-            return {
-              validate: selectedLength,
-              tooltip: '',
-            }
           },
         },
       ],

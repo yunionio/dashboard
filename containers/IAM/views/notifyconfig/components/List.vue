@@ -56,6 +56,7 @@ export default {
       }, {
         label: this.$t('system.text_129'),
         permission: 'notifyconfigs_delete',
+        requireListSelect: true,
         action: (row) => {
           this.createDialog('DeleteResDialog', {
             vm: this,

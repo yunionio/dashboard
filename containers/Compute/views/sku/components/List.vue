@@ -115,13 +115,15 @@ export default {
         },
         {
           label: this.$t('common.batchAction'),
+          requireListSelect: true,
           actions: () => {
             return [
               ...getEnabledSwitchActions(this, undefined, ['skus_update', 'skus_update'], {
+                resourceName: this.$t('dictionary.sku'),
                 extraMetas: [
                   () => {
                     let tooltip = ''
-                    let validate = this.list.selectedItems.length > 0
+                    let validate = true
                     if (this.list.selectedItems.some(item => {
                       const env = findPlatform(item.provider, 'provider')
                       if (env === SERVER_TYPE.private) {
@@ -139,7 +141,7 @@ export default {
                   },
                   () => {
                     let tooltip = ''
-                    let validate = this.list.selectedItems.length > 0
+                    let validate = true
                     if (this.list.selectedItems.some(item => {
                       const env = findPlatform(item.provider, 'provider')
                       if (env === SERVER_TYPE.private) {
@@ -160,6 +162,7 @@ export default {
               {
                 label: this.$t('compute.sku.setup.sell.status'),
                 permission: 'skus_update',
+                requireListSelect: true,
                 action: () => {
                   this.createDialog('ServerSkuUpdateDialog', {
                     data: this.list.selectedItems,
@@ -169,7 +172,7 @@ export default {
                 },
                 meta: () => {
                   let tooltip = ''
-                  let validate = this.list.selectedItems.length > 0
+                  let validate = true
                   if (this.list.selectedItems.some(item => {
                     const env = findPlatform(item.provider, 'provider')
                     if (env === SERVER_TYPE.private) {
@@ -189,6 +192,7 @@ export default {
               {
                 label: this.$t('compute.perform_delete'),
                 permission: 'skus_delete',
+                requireListSelect: true,
                 action: () => {
                   this.createDialog('DeleteResDialog', {
                     vm: this,
@@ -205,7 +209,6 @@ export default {
               },
             ]
           },
-          meta: () => ({ validate: this.list.selectedItems.length > 0 }),
         },
       ],
     }

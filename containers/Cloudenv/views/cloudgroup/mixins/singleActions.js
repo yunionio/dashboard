@@ -40,8 +40,10 @@ export default {
                     tooltip: this.$t('table.validate.no_share_res_permission'),
                   }
                 }
+                const validate = obj.status === 'available'
                 return {
-                  validate: obj.status === 'available',
+                  validate,
+                  tooltip: validate ? null : this.$t('cloudenv.text_368', [this.$t('status.cloudgroup.available')]),
                 }
               },
             },
@@ -65,8 +67,10 @@ export default {
                     tooltip: this.$t('table.validate.no_share_res_permission'),
                   }
                 }
+                const validate = obj.status === 'available'
                 return {
-                  validate: obj.status === 'available',
+                  validate,
+                  tooltip: validate ? null : this.$t('cloudenv.text_368', [this.$t('status.cloudgroup.available')]),
                 }
               },
             },

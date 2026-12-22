@@ -132,10 +132,12 @@ export default {
     const groupActions = [
       {
         label: this.$t('compute.text_275'),
+        requireListSelect: true,
         actions: () => {
           return [
             {
               label: this.$t('compute.perform_sync_status'),
+              requireListSelect: true,
               permission: 'disks_perform_syncstatus',
               action: () => {
                 this.onManager('batchPerformAction', {
@@ -168,6 +170,7 @@ export default {
             },
             {
               label: this.$t('table.action.set_tag'),
+              requireListSelect: true,
               permission: 'disks_perform_set_user_metadata',
               action: () => {
                 this.createDialog('SetTagDialog', {
@@ -191,6 +194,7 @@ export default {
             },
             {
               label: this.$t('compute.disk_perform_resize'),
+              requireListSelect: true,
               permission: 'disks_perform_resize',
               action: obj => {
                 this.createDialog('DiskCapacityUpdateDialog', {
@@ -204,9 +208,10 @@ export default {
                 this.list.selectedItems.forEach(obj => {
                   const provider = obj.provider?.toLowerCase()
                   if (diskResizeConfig[provider]) {
-                    if (!diskResizeConfig[provider](obj).validate) {
+                    const providerMeta = diskResizeConfig[provider](obj)
+                    if (!providerMeta.validate) {
                       ret.validate = false
-                      ret.tooltip = diskResizeConfig[provider](obj).tooltip
+                      ret.tooltip = providerMeta.tooltip || ''
                       return ret
                     }
                   }
@@ -237,6 +242,7 @@ export default {
             {
               label: this.$t('compute.perform_delete'),
               permission: 'disks_delete',
+              requireListSelect: true,
               action: () => {
                 this.createDialog('DiskDeleteDialog', {
                   data: this.list.selectedItems,
@@ -255,11 +261,6 @@ export default {
               hidden: () => this.$isScopedPolicyMenuHidden('disk_hidden_menus.disk_delete'),
             },
           ]
-        },
-        meta: () => {
-          return {
-            validate: this.list.selected.length,
-          }
         },
       },
     ]

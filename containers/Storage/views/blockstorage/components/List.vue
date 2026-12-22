@@ -57,14 +57,17 @@ export default {
           })
         },
         meta: () => {
+          const validate = hasServices('hostagent')
           return {
             buttonType: 'primary',
-            validate: hasServices('hostagent'),
+            validate,
+            tooltip: !validate ? this.$t('common_716') : null,
           }
         },
       },
       {
         label: this.$t('storage.text_33'),
+        requireListSelect: true,
         actions: () => {
           return [
             ...getEnabledSwitchActions(this, undefined, ['storages_perform_enable', 'storages_perform_disable'], {
@@ -85,6 +88,7 @@ export default {
             }),
             {
               label: this.$t('storage.text_34'),
+              requireListSelect: true,
               permission: 'storages_perform_set_commit_bound',
               action: row => {
                 this.createDialog('BlockStorageUpdateCommitBoundDialog', {
@@ -111,6 +115,7 @@ export default {
             },
             {
               label: this.$t('compute.text_540'),
+              requireListSelect: true,
               permission: 'storages_update',
               action: () => {
                 this.createDialog('BlockStorageUpdateTagsDialog', {
@@ -178,6 +183,7 @@ export default {
             {
               label: this.$t('table.action.set_tag'),
               permission: 'storages_perform_set_user_metadata',
+              requireListSelect: true,
               action: () => {
                 this.createDialog('SetTagDialog', {
                   data: this.list.selectedItems,
@@ -200,6 +206,7 @@ export default {
             {
               label: this.$t('storage.text_36'),
               permission: 'storages_delete',
+              requireListSelect: true,
               action: row => {
                 this.createDialog('DeleteResDialog', {
                   vm: this,
@@ -220,11 +227,6 @@ export default {
               },
             },
           ]
-        },
-        meta: () => {
-          return {
-            validate: !!this.list.selectedItems.length,
-          }
         },
       },
     ]

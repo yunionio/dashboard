@@ -75,6 +75,9 @@ export default {
         {
           label: this.$t('helm.text_69'),
           permission: 'k8s_releases_delete',
+          requireListSelect: {
+            tooltip: () => this.$t('helm.text_71'),
+          },
           action: () => {
             const data = this.list.selectedItems
             const requestData = {
@@ -95,16 +98,11 @@ export default {
           meta: () => {
             let validate = true
             let tooltip = ''
-            if (this.list.selectedItems.length > 0) {
-              const namespaces = this.list.selectedItems.map(v => v.namespace)
-              const unique = Array.from(new Set(namespaces))
-              if (unique.length > 1) {
-                validate = false
-                tooltip = this.$t('helm.text_70')
-              }
-            } else {
+            const namespaces = this.list.selectedItems.map(v => v.namespace)
+            const unique = Array.from(new Set(namespaces))
+            if (unique.length > 1) {
               validate = false
-              tooltip = this.$t('helm.text_71')
+              tooltip = this.$t('helm.text_70')
             }
             return {
               validate,

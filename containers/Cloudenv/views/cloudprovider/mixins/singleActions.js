@@ -149,14 +149,25 @@ export default {
               ],
               metas: [
                 () => {
-                  return {
-                    validate: !obj.enabled && ownerDomain(obj),
+                  if (!ownerDomain(obj)) {
+                    return { validate: false, tooltip: i18n.t('cloudenv.text_358') }
                   }
+                  if (obj.enabled) {
+                    return {
+                      validate: false,
+                      tooltip: i18n.t('cloudenv.text_368', [i18n.t('status.enabled.true')]),
+                    }
+                  }
+                  return { validate: true }
                 },
                 () => {
-                  return {
-                    validate: obj.enabled && ownerDomain(obj),
+                  if (!ownerDomain(obj)) {
+                    return { validate: false, tooltip: i18n.t('cloudenv.text_358') }
                   }
+                  if (!obj.enabled) {
+                    return { validate: false, tooltip: i18n.t('cloudenv.text_357') }
+                  }
+                  return { validate: true }
                 },
               ],
             }),
@@ -210,7 +221,6 @@ export default {
     syncPolicy (item, ownerDomain) {
       let tooltip
       const items = changeToArr(item)
-      if (!items.length) return { validate: false }
       const enabledValid = items.every(obj => {
         if (!obj.enabled) {
           tooltip = i18n.t('cloudenv.text_312')
@@ -227,13 +237,12 @@ export default {
       })
       return {
         validate: enabledValid && autoSyncValid && ownerDomain,
-        tooltip,
+        tooltip: !ownerDomain ? i18n.t('common_716') : tooltip,
       }
     },
     setAutoSyncPolicy (item, ownerDomain) {
       let tooltip
       const items = changeToArr(item)
-      if (!items.length) return { validate: false }
       const enabledValid = items.every(obj => {
         if (!obj.enabled) {
           tooltip = i18n.t('cloudenv.text_312')
@@ -243,7 +252,7 @@ export default {
       })
       return {
         validate: enabledValid && ownerDomain,
-        tooltip,
+        tooltip: !ownerDomain ? i18n.t('common_716') : tooltip,
       }
     },
   },

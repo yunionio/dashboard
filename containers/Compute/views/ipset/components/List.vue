@@ -74,6 +74,7 @@ export default {
         {
           label: this.$t('compute.perform_delete'),
           permission: 'ipsets_delete',
+          requireListSelect: true,
           action: () => {
             this.createDialog('DeleteResDialog', {
               vm: this,

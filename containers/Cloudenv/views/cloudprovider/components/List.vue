@@ -9,6 +9,7 @@
 
 <script>
 import expectStatus from '@/constants/expectStatus'
+import i18n from '@/locales'
 import WindowsMixin from '@/mixins/windows'
 import ListMixin from '@/mixins/list'
 import { getEnabledSwitchActions } from '@/utils/common/tableActions'
@@ -90,22 +91,19 @@ export default {
         },
         {
           label: this.$t('common.batchAction'),
+          requireListSelect: true,
           actions: obj => {
             return [
               {
                 label: this.$t('cloudenv.set_project_mapping'),
                 permission: 'cloudproviders_perform_project_mapping',
+                requireListSelect: true,
                 action: () => {
                   this.createDialog('CloudproviderSetPojectmappingDialog', {
                     data: this.list.selectedItems,
                     columns: this.columns,
                     onManager: this.onManager,
                   })
-                },
-                meta: () => {
-                  return {
-                    validate: !!this.list.selectedItems.length,
-                  }
                 },
               },
               ...getEnabledSwitchActions(this, undefined, ['cloudproviders_perform_enable', 'cloudproviders_perform_disable'], {
@@ -133,21 +131,33 @@ export default {
                 ],
                 metas: [
                   () => {
-                    const isDisable = !!this.list.selectedItems.find(item => !item.enabled)
-                    return {
-                      validate: this.list.selectedItems.length && ownerDomain && isDisable,
+                    if (!ownerDomain) {
+                      return { validate: false, tooltip: i18n.t('cloudenv.text_358') }
                     }
+                    const isDisable = !!this.list.selectedItems.find(item => !item.enabled)
+                    if (!isDisable) {
+                      return {
+                        validate: false,
+                        tooltip: i18n.t('cloudenv.text_368', [i18n.t('status.enabled.true')]),
+                      }
+                    }
+                    return { validate: true }
                   },
                   () => {
-                    const isEnable = !!this.list.selectedItems.find(item => item.enabled)
-                    return {
-                      validate: this.list.selectedItems.length && ownerDomain && isEnable,
+                    if (!ownerDomain) {
+                      return { validate: false, tooltip: i18n.t('cloudenv.text_358') }
                     }
+                    const isEnable = !!this.list.selectedItems.find(item => item.enabled)
+                    if (!isEnable) {
+                      return { validate: false, tooltip: i18n.t('cloudenv.text_357') }
+                    }
+                    return { validate: true }
                   },
                 ],
               }),
               {
                 label: this.$t('cloudenv.text_294', [this.$t('dictionary.project')]),
+                requireListSelect: true,
                 permission: 'cloudproviders_perform_change_project',
                 action: () => {
                   if (isAccountDomain(this.data)) {
@@ -171,14 +181,20 @@ export default {
                   }
                 },
                 meta: () => {
-                  return {
-                    validate: this.list.selectedItems.length && this.list.selectedItems.every(val => val.enabled) && ownerDomain(this.list),
+                  if (!ownerDomain(this.list)) {
+                    return { validate: false, tooltip: this.$t('cloudenv.text_358') }
                   }
+                  const disabledItem = this.list.selectedItems.find(val => !val.enabled)
+                  if (disabledItem) {
+                    return { validate: false, tooltip: this.$t('cloudenv.text_357') }
+                  }
+                  return { validate: true }
                 },
               },
               {
                 label: this.$t('cloudenv.text_108'),
                 permission: 'cloudproviders_delete',
+                requireListSelect: true,
                 action: () => {
                   this.createDialog('DeleteResDialog', {
                     vm: this,
@@ -207,7 +223,7 @@ export default {
                     tooltip = this.$t('cloudenv.text_333')
                     validate = false
                   }
-                  if (!this.list.selectedItems.length || !ownerDomain(this.list)) {
+                  if (!ownerDomain(this.list)) {
                     tooltip = ''
                     validate = false
                   }
@@ -218,11 +234,6 @@ export default {
                 },
               },
             ]
-          },
-          meta: () => {
-            return {
-              validate: this.list.selectedItems.length,
-            }
           },
         },
       ],

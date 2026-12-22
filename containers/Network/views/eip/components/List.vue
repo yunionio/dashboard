@@ -84,11 +84,13 @@ export default {
     const groupActions = [
       {
         label: this.$t('network.text_200'),
+        requireListSelect: true,
         actions: () => {
           return [
             {
               label: this.$t('network.text_201'),
               permission: 'eips_perform_syncstatus',
+              requireListSelect: true,
               action: () => {
                 this.onManager('batchPerformAction', {
                   steadyStatus: ['running', 'ready'],
@@ -100,6 +102,7 @@ export default {
             },
             {
               label: this.$t('compute.perform_change_owner', [this.$t('dictionary.project')]),
+              requireListSelect: true,
               permission: 'eips_perform_change_owner',
               action: () => {
                 this.createDialog('ChangeOwenrDialog', {
@@ -112,13 +115,11 @@ export default {
                 })
               },
               meta: () => {
-                const ret = {
-                  validate: false,
-                  tooltip: '',
-                }
                 if (this.isProjectMode) {
-                  ret.tooltip = this.$t('common_601')
-                  return ret
+                  return {
+                    validate: false,
+                    tooltip: this.$t('common_601'),
+                  }
                 }
                 return {
                   validate: true,
@@ -127,6 +128,7 @@ export default {
             },
             {
               label: this.$t('table.action.set_tag'),
+              requireListSelect: true,
               permission: 'eips_perform_set_user_metadata',
               action: () => {
                 this.createDialog('SetTagDialog', {
@@ -144,6 +146,7 @@ export default {
             {
               label: this.$t('network.text_131'),
               permission: 'eips_delete',
+              requireListSelect: true,
               action: () => {
                 this.createDialog('DeleteResDialog', {
                   vm: this,
@@ -154,18 +157,9 @@ export default {
                   onManager: this.onManager,
                 })
               },
-              meta: () => {
-                return {
-                  validate: this.list.allowDelete(),
-                }
-              },
+              meta: () => this.$getDeleteResult(this.list.selectedItems),
             },
           ]
-        },
-        meta: () => {
-          return {
-            validate: this.list.selected.length,
-          }
         },
       },
     ]

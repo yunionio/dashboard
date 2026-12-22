@@ -169,6 +169,7 @@ export default {
         })),
         {
           label: this.$t('compute.text_275'),
+          requireListSelect: true,
           actions: (obj) => {
             return [
               ...hostCommonActions(this),
@@ -177,6 +178,7 @@ export default {
                 resource: 'hosts',
               }, {
                 permission: 'hosts_perform_change_owner',
+                requireListSelect: true,
               }),
               getSetPublicAction(this, {
                 name: this.$t('dictionary.host'),
@@ -184,20 +186,17 @@ export default {
                 resource: 'hosts',
               }, {
                 permission: 'hosts_perform_public',
+                requireListSelect: true,
               }),
               {
                 label: this.$t('compute.host_ipmi_probe'),
                 permission: 'hosts_perform_ipmi_probe',
+                requireListSelect: true,
                 action: () => {
                   this.list.batchPerformAction('ipmi-probe', null, this.list.steadyStatus)
                 },
                 meta: () => {
                   if (noIpmi) return noIpmi
-                  if (this.list.selectedItems.length <= 0) {
-                    return {
-                      validate: false,
-                    }
-                  }
                   for (let i = 0; i < this.list.selectedItems.length; i++) {
                     const obj = this.list.selectedItems[i]
                     if (!canIpmiProbe(obj)) {
@@ -214,21 +213,18 @@ export default {
               {
                 label: this.$t('compute.host_prepare'),
                 permission: 'hosts_perform_prepare',
+                requireListSelect: true,
                 action: () => {
                   this.list.batchPerformAction('prepare', null, this.list.steadyStatus)
                 },
                 meta: () => {
                   if (noIpmi) return noIpmi
-                  if (this.list.selectedItems.length <= 0) {
-                    return {
-                      validate: false,
-                    }
-                  }
                   for (let i = 0; i < this.list.selectedItems.length; i++) {
                     const obj = this.list.selectedItems[i]
                     if (!obj.can_prepare) {
                       return {
                         validate: false,
+                        tooltip: this.$t('compute.tooltip.cannot_prepare'),
                       }
                     }
                   }
@@ -240,6 +236,7 @@ export default {
               {
                 label: this.$t('compute.text_541'),
                 permission: 'hosts_perform_set_schedtag',
+                requireListSelect: true,
                 action: (obj) => {
                   this.createDialog('HostsAdjustLabelDialog', {
                     data: this.list.selectedItems,
@@ -248,12 +245,13 @@ export default {
                   })
                 },
                 meta: () => noIpmi || {
-                  validate: this.list.selectedItems.length,
+                  validate: true,
                 },
               },
               {
                 label: this.$t('compute.text_283'),
                 permission: 'hosts_perform_set_user_metadata',
+                requireListSelect: true,
                 action: () => {
                   this.createDialog('SetTagDialog', {
                     data: this.list.selectedItems,
@@ -270,6 +268,7 @@ export default {
               {
                 label: this.$t('compute.perform_delete'),
                 permission: 'hosts_delete',
+                requireListSelect: true,
                 action: () => {
                   this.createDialog('DeleteResDialog', {
                     vm: this,
@@ -285,11 +284,6 @@ export default {
                 },
               },
             ]
-          },
-          meta: () => {
-            return {
-              validate: this.list.selected.length,
-            }
           },
         },
       ]

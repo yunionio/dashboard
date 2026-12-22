@@ -74,9 +74,18 @@ export default {
               meta: () => {
                 const ret = {
                   validate: true,
+                  tooltip: null,
                 }
-                if (!['OneCloud', 'Huawei'].includes(obj.brand) || obj.eip_mode !== 'elastic_ip' || !obj.eip_id) {
+                if (!['OneCloud', 'Huawei'].includes(obj.brand)) {
                   ret.validate = false
+                  ret.tooltip = i18n.t('network.text_309', [PROVIDER_MAP[obj.brand]?.label || obj.brand])
+                } else if (obj.eip_mode !== 'elastic_ip' || !obj.eip_id) {
+                  ret.validate = false
+                  ret.tooltip = i18n.t('network.lb_dissociate_eip_unavailable')
+                }
+                if (obj.status === 'disabled') {
+                  ret.validate = false
+                  ret.tooltip = i18n.t('network.text_311')
                 }
                 return ret
               },
