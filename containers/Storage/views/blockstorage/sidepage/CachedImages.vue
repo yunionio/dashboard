@@ -62,6 +62,7 @@ export default {
         {
           label: this.$t('storage.text_74'),
           permission: 'cachedimages_uncache_image',
+          requireListSelect: true,
           action: row => {
             this.createDialog('UncacheImageDialog', {
               data: this.list.selectedItems,
@@ -75,7 +76,8 @@ export default {
           meta: () => {
             const isReference = this.list.selectedItems.every(row => !row.reference)
             return {
-              validate: !!this.list.selectedItems.length && isReference,
+              validate: !!isReference,
+              tooltip: !isReference && this.$t('storage.text_75'),
             }
           },
         },

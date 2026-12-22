@@ -52,6 +52,7 @@ export default {
         {
           label: this.$t('common.remove'),
           permission: 'cloudgroup_perform_detach_policy',
+          requireListSelect: true,
           action: () => {
             this.createDialog('DeleteResDialog', {
               vm: this,
@@ -83,7 +84,7 @@ export default {
               }
             }
             return {
-              validate: this.list.selectedItems.length > 0,
+              validate: true,
             }
           },
         },

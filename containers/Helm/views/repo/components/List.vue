@@ -53,6 +53,7 @@ export default {
         {
           label: this.$t('helm.text_69'),
           permission: 'k8s_repos_delete',
+          requireListSelect: true,
           action: () => {
             const data = this.list.selectedItems
             this.createDialog('DeleteResDialog', {
@@ -66,7 +67,7 @@ export default {
           },
           meta: () => {
             const isAdmin = this.$store.getters.isAdminMode
-            const validate = this.list.selectedItems.length > 0 && isAdmin && this.list.selectedItems.every(val => val.can_delete)
+            const validate = isAdmin && this.list.selectedItems.every(val => val.can_delete)
             let tooltip = ''
             if (!isAdmin) {
               tooltip = this.$t('helm.text_89')

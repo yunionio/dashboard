@@ -87,9 +87,7 @@ export default {
               },
             })
           },
-          meta: () => ({
-            validate: this.list.selected.length,
-          }),
+          requireListSelect: true,
         },
         {
           label: this.$t('table.action.set_tag'),
@@ -106,9 +104,7 @@ export default {
               tipName: this.$t('compute.webapp'),
             })
           },
-          meta: () => ({
-            validate: this.list.selected.length,
-          }),
+          requireListSelect: true,
         },
       ],
     }

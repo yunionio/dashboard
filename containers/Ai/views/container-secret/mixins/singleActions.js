@@ -28,7 +28,7 @@ export default {
             onManager: this.onManager,
           })
         },
-        meta: () => ({ validate: true }),
+        meta: obj => this.$getDeleteResult(obj),
       },
     ]
   },

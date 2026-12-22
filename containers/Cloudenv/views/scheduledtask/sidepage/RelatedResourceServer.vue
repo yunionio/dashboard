@@ -117,6 +117,7 @@ export default {
         {
           label: this.$t('cloudenv.text_452'),
           permission: 'scheduledtasks_perform_set_label',
+          requireListSelect: true,
           action: () => {
             this.createDialog('RelatedResourceRemoveDialog', {
               title: this.$t('cloudenv.text_452'),
@@ -132,14 +133,6 @@ export default {
                 this.list.fetchData()
               },
             })
-          },
-          meta: () => {
-            const ret = {
-              validate: false,
-              tooltip: null,
-            }
-            ret.validate = this.list.selectedItems.length > 0
-            return ret
           },
         },
       ],

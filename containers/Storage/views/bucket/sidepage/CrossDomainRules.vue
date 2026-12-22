@@ -79,6 +79,7 @@ export default {
         {
           label: this.$t('storage.text_36'),
           permission: 'cors_delete',
+          requireListSelect: true,
           action: () => {
             this.createDialog('DeleteCorsDialog', {
               title: this.$t('storage.text_36'),
@@ -90,7 +91,6 @@ export default {
             })
           },
           meta: () => {
-            if (this.list.selectedItems.length === 0) return { validate: false }
             if (this.$store.getters.scope === 'project' && this.data.tenant_id !== this.$store.getters.auth.tenant) {
               return {
                 validate: false,

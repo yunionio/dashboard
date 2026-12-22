@@ -156,6 +156,7 @@ export default {
         {
           label: this.$t('network.text_201'),
           permission: 'lb_loadbalancers_perform_syncstatus',
+          requireListSelect: true,
           action: () => {
             this.onManager('batchPerformAction', {
               steadyStatus: ['running', 'ready'],
@@ -166,7 +167,7 @@ export default {
           },
           meta: () => {
             const ret = {
-              validate: this.list.selectedItems.length > 0,
+              validate: true,
             }
             const isExist = this.list.selectedItems.some(item => item.brand.toLowerCase() === 'onecloud')
             if (isExist) {
@@ -179,6 +180,7 @@ export default {
         },
         {
           label: this.$t('network.text_200'),
+          requireListSelect: true,
           actions: () => {
             return [
               {
@@ -242,6 +244,7 @@ export default {
               }),
               {
                 label: this.$t('network.text_253'),
+                requireListSelect: true,
                 permission: 'lb_loadbalancers_update',
                 action: () => {
                   this.createDialog('LbUpdateCluster', {
@@ -293,10 +296,12 @@ export default {
               disableDeleteAction(this, {
                 name: this.$t('dictionary.loadbalancer'),
                 permission: 'lb_loadbalancers_update',
+                requireListSelect: true,
               }),
               {
                 label: this.$t('network.text_131'),
                 permission: 'lb_loadbalancers_delete',
+                requireListSelect: true,
                 action: () => {
                   this.createDialog('DeleteLbDialog', {
                     vm: this,
@@ -306,11 +311,7 @@ export default {
                     onManager: this.onManager,
                   })
                 },
-                meta: () => {
-                  return {
-                    validate: this.list.allowDelete(),
-                  }
-                },
+                meta: () => this.$getDeleteResult(this.list.selectedItems),
               },
             ]
           },
@@ -319,9 +320,6 @@ export default {
               validate: true,
               tooltip: null,
             }
-            ret.validate = this.list.selectedItems.length > 0
-            if (!ret.validate) return ret
-
             const hasAzure = this.list.selectedItems.filter((item) => {
               return item.provider && item.provider.toLowerCase() === 'azure'
             })

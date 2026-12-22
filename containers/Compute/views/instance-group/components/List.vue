@@ -97,6 +97,7 @@ export default {
         {
           label: this.$t('compute.perform_delete'),
           permission: 'instancegroups_delete',
+          requireListSelect: true,
           action: () => {
             this.createDialog('DeleteResDialog', {
               vm: this,

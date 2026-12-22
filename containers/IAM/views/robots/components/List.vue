@@ -88,6 +88,7 @@ export default {
         },
       }, {
         label: this.$t('system.text_166'),
+        requireListSelect: true,
         actions: () => {
           return [
             getSetPublicAction(this, {
@@ -112,6 +113,7 @@ export default {
             }),
             {
               label: this.$t('compute.perform_change_owner', [this.$t('dictionary.project')]),
+              requireListSelect: true,
               permission: 'robots_perform_change_owner',
               action: () => {
                 this.createDialog('ChangeOwenrDialog', {
@@ -168,6 +170,7 @@ export default {
             {
               label: this.$t('system.text_129'),
               permission: 'robots_delete',
+              requireListSelect: true,
               action: () => {
                 this.createDialog('DeleteResDialog', {
                   vm: this,
@@ -192,11 +195,6 @@ export default {
               },
             },
           ]
-        },
-        meta: () => {
-          return {
-            validate: !!this.list.selectedItems.length,
-          }
         },
       }],
     }

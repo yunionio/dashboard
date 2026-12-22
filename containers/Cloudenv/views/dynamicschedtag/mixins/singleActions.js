@@ -65,11 +65,7 @@ export default {
                   onManager: this.onManager,
                 })
               },
-              meta: () => {
-                return {
-                  validate: obj.can_delete,
-                }
-              },
+              meta: () => this.$getDeleteResult(obj),
             },
           ]
         },

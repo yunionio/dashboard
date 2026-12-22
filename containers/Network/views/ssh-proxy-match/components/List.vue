@@ -106,6 +106,7 @@ export default {
         {
           label: this.$t('network.ssh-proxy-match.unlink'),
           permission: 'sshproxy_match_unlink',
+          requireListSelect: true,
           action: () => {
             this.createDialog('DeleteResDialog', {
               vm: this,
@@ -116,11 +117,7 @@ export default {
               onManager: this.onManager,
             })
           },
-          meta: () => {
-            return {
-              validate: this.list.allowDelete(),
-            }
-          },
+          meta: () => this.$getDeleteResult(this.list.selectedItems),
         },
       ],
     }

@@ -115,6 +115,7 @@ export default {
             return [
               {
                 label: this.$t('system.text_479'),
+                requireListSelect: true,
                 permission: 'users_update',
                 action: () => {
                   this.createDialog('UserUpdateDialog', {
@@ -147,6 +148,7 @@ export default {
               {
                 label: this.$t('system.text_129'),
                 permission: 'users_delete',
+                requireListSelect: true,
                 action: () => {
                   this.createDialog('DeleteResDialog', {
                     vm: this,
@@ -157,17 +159,11 @@ export default {
                     onManager: this.onManager,
                   })
                 },
-                meta: () => {
-                  return {
-                    validate: this.list.allowDelete(),
-                  }
-                },
+                meta: () => this.$getDeleteResult(this.list.selectedItems),
               },
             ]
           },
-          meta: () => ({
-            validate: !!this.list.selectedItems.length,
-          }),
+          requireListSelect: true,
         },
       ]
       if (!this.isAllowCreate) {

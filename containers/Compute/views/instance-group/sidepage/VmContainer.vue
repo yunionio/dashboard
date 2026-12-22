@@ -131,11 +131,7 @@ export default {
               resourceName: this.$t('dictionary.server_container'),
             })
           },
-          meta: () => {
-            return {
-              validate: this.list.selectedItems.length > 0,
-            }
-          },
+          requireListSelect: true,
         },
       ],
       singleActions: [

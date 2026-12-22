@@ -94,10 +94,12 @@ export default {
 
         {
           label: this.$t('storage.text_33'),
+          requireListSelect: true,
           actions: (obj) => {
             return [
               {
                 label: this.$t('compute.text_283'),
+                requireListSelect: true,
                 permission: 'lb_loadbalancercertificates_perform_set_user_metadata',
                 action: () => {
                   this.createDialog('SetTagDialog', {
@@ -114,6 +116,7 @@ export default {
               {
                 label: this.$t('network.text_131'),
                 permission: 'lb_loadbalancercertificates_delete',
+                requireListSelect: true,
                 action: () => {
                   this.createDialog('DeleteResDialog', {
                     vm: this,
@@ -125,20 +128,9 @@ export default {
                     name: this.$t('network.text_143'),
                   })
                 },
-                meta: () => {
-                  return {
-                    validate: this.list.allowDelete(),
-                  }
-                },
+                meta: () => this.$getDeleteResult(this.list.selectedItems),
               },
             ]
-          },
-          meta: () => {
-            const selectedLength = this.list.selectedItems.length
-            return {
-              validate: selectedLength,
-              tooltip: '',
-            }
           },
         },
       ],

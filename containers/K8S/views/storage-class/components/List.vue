@@ -60,6 +60,9 @@ export default {
         {
           label: this.$t('k8s.text_201'),
           permission: 'k8s_storageclasses_delete',
+          requireListSelect: {
+            tooltip: () => this.$t('k8s.text_204'),
+          },
           action: () => {
             this.createDialog('DeleteResDialog', {
               vm: this,
@@ -77,24 +80,17 @@ export default {
             })
           },
           meta: () => {
-            if (this.list.selectedItems.length > 0) {
-              const namespaces = this.list.selectedItems.map(v => v.namespace)
-              const unique = Array.from(new Set(namespaces))
-              if (unique.length > 1) {
-                return {
-                  validate: false,
-                  tooltip: this.$t('k8s.text_203'),
-                }
-              }
-              return {
-                validate: true,
-                tooltip: '',
-              }
-            } else {
+            const namespaces = this.list.selectedItems.map(v => v.namespace)
+            const unique = Array.from(new Set(namespaces))
+            if (unique.length > 1) {
               return {
                 validate: false,
-                tooltip: this.$t('k8s.text_204'),
+                tooltip: this.$t('k8s.text_203'),
               }
+            }
+            return {
+              validate: true,
+              tooltip: '',
             }
           },
         },

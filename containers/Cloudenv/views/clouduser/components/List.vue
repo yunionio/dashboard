@@ -73,11 +73,13 @@ export default {
         },
         {
           label: this.$t('common.batchAction'),
+          requireListSelect: true,
           actions: () => {
             return [
               {
                 label: this.$t('common.delete'),
                 permission: 'clouduser_delete',
+                requireListSelect: true,
                 action: () => {
                   this.createDialog('DeleteResDialog', {
                     vm: this,
@@ -92,6 +94,7 @@ export default {
               },
               {
                 label: this.$t('iam.enable_console_login'),
+                requireListSelect: true,
                 permission: 'clouduser_perform_enable_console_login',
                 action: (obj) => {
                   this.createDialog('ClouduserSetConsoleLoginDialog', {
@@ -105,14 +108,17 @@ export default {
                   })
                 },
                 meta: (obj) => {
+                  const validate = this.list.selectedItems.some(item => !item.is_console_login)
                   return {
-                    validate: this.list.selectedItems.length && this.list.selectedItems.some(item => !item.is_console_login),
+                    validate,
+                    tooltip: validate ? null : this.$t('cloudenv.text_368', [this.$t('cloudenv.clouduser_console_login_enabled')]),
                   }
                 },
                 hidden: () => !this.$appConfig.isPrivate,
               },
               {
                 label: this.$t('iam.disable_console_login'),
+                requireListSelect: true,
                 permission: 'clouduser_disable_console_login',
                 action: (obj) => {
                   this.createDialog('ClouduserSetConsoleLoginDialog', {
@@ -126,8 +132,10 @@ export default {
                   })
                 },
                 meta: (obj) => {
+                  const validate = this.list.selectedItems.some(item => item.is_console_login)
                   return {
-                    validate: this.list.selectedItems.length && this.list.selectedItems.some(item => item.is_console_login),
+                    validate,
+                    tooltip: validate ? null : this.$t('cloudenv.text_368', [this.$t('cloudenv.clouduser_console_login_disabled')]),
                   }
                 },
                 hidden: () => !this.$appConfig.isPrivate,
@@ -136,7 +144,7 @@ export default {
           },
           meta: () => {
             return {
-              validate: this.list.selectedItems && this.list.selectedItems.length > 0 && (this.$store.getters.isAdminMode || get(this.cloudaccount, 'domain_id') === this.$store.getters.userInfo.projectDomainId) && this.isNormalStatus(),
+              validate: (this.$store.getters.isAdminMode || get(this.cloudaccount, 'domain_id') === this.$store.getters.userInfo.projectDomainId) && this.isNormalStatus(),
             }
           },
         },
