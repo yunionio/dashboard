@@ -159,11 +159,20 @@ export default {
     isGoogle () {
       return this.hypervisor.toLowerCase() === HYPERVISORS_MAP.google.hypervisor.toLowerCase()
     },
+    isAliyun () {
+      return this.hypervisor.toLowerCase() === HYPERVISORS_MAP.aliyun.hypervisor.toLowerCase()
+    },
     _max () {
       if (this.max) {
         return this.max
       }
-      return (this.isAzure || this.isUCloud || this.isZstack) ? 1 : 5
+      if (this.isAzure || this.isUCloud || this.isZstack) {
+        return 1
+      }
+      if (this.isAliyun) {
+        return 10
+      }
+      return 5
     },
     secgroupDecorator () {
       const concatRules = (k, l, r) => k === 'rules' ? R.concat(l, r) : r
