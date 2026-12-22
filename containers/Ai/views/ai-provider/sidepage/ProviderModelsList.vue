@@ -58,11 +58,13 @@ export default {
         },
         {
           label: this.$t('common.batchAction'),
+          requireListSelect: true,
           actions: () => [
             ...getAiproxyBatchEnabledActions(this, 'ai_models', this.$t('aice.aiproxy.model')),
             {
               label: this.$t('table.action.delete'),
               permission: 'ai_models_delete',
+              requireListSelect: true,
               action: () => {
                 this.createDialog('DeleteResDialog', {
                   vm: this,
@@ -73,10 +75,9 @@ export default {
                   onManager: this.onManager,
                 })
               },
-              meta: () => ({ validate: this.list.allowDelete() }),
+              meta: () => this.$getDeleteResult(this.list.selectedItems),
             },
           ],
-          meta: () => ({ validate: this.list.selectedItems.length > 0 }),
         },
       ],
     }

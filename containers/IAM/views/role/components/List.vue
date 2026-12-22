@@ -95,15 +95,12 @@ export default {
           noCandidateDomains: true,
         }, {
           permission: 'roles_perform_public',
-          meta: () => {
-            return {
-              validate: this.list.selectedItems.length,
-            }
-          },
+          requireListSelect: true,
         }),
         {
           label: this.$t('system.text_129'),
           permission: 'roles_delete',
+          requireListSelect: true,
           action: () => {
             this.createDialog('DeleteResDialog', {
               vm: this,

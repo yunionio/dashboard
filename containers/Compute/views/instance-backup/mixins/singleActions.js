@@ -39,7 +39,7 @@ export default {
                 const isSaving = obj.status === 'saving'
                 return {
                   validate: !isSaving,
-                  tooltip: isSaving ? i18n.t('compute.text_1397') : '',
+                  tooltip: isSaving ? i18n.t('common.validate.status_not_allow', [i18n.t('status.instanceBackup.saving')]) : '',
                 }
               },
             },

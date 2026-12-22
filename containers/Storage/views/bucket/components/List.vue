@@ -121,6 +121,7 @@ export default {
         },
         {
           label: this.$t('storage.text_33'),
+          requireListSelect: true,
           actions: () => {
             return [
               getSetPublicAction(this, {
@@ -129,10 +130,12 @@ export default {
                 resource: 'buckets',
               }, {
                 permission: 'buckets_perform_public',
+                requireListSelect: true,
               }),
               {
                 label: this.$t('storage.text_96', [this.$t('dictionary.project')]),
                 permission: 'buckets_perform_change_owner',
+                requireListSelect: true,
                 action: row => {
                   this.createDialog('ChangeOwenrDialog', {
                     name: this.$t('storage.text_18'),
@@ -150,13 +153,11 @@ export default {
                       tooltip: this.$t('common_614'),
                     }
                   }
-                  const ret = {
-                    validate: false,
-                    tooltip: '',
-                  }
                   if (this.isProjectMode) {
-                    ret.tooltip = this.$t('common_601')
-                    return ret
+                    return {
+                      validate: false,
+                      tooltip: this.$t('common_601'),
+                    }
                   }
                   const domainIds = this.list.selectedItems.map(item => item.domain_id)
                   const validate = R.uniq(domainIds).length === 1
@@ -169,6 +170,7 @@ export default {
               {
                 label: this.$t('storage.text_99'),
                 permission: 'buckets_perform_limit',
+                requireListSelect: true,
                 action: row => {
                   this.createDialog('BucketUpdateBucketLimitDialog', {
                     title: this.$t('storage.text_99'),
@@ -182,6 +184,7 @@ export default {
               {
                 label: this.$t('storage.text_100'),
                 permission: 'buckets_perform_syncstatus',
+                requireListSelect: true,
                 action: () => {
                   this.onManager('batchPerformAction', {
                     id: this.list.selectedItems.map(item => item.id),
@@ -195,6 +198,7 @@ export default {
               {
                 label: this.$t('table.action.set_tag'),
                 permission: 'buckets_perform_set_user_metadata',
+                requireListSelect: true,
                 action: () => {
                   this.createDialog('SetTagDialog', {
                     data: this.list.selectedItems,
@@ -211,6 +215,7 @@ export default {
               {
                 label: this.$t('storage.text_36'),
                 permission: 'buckets_delete',
+                requireListSelect: true,
                 action: obj => {
                   this.createDialog('DeleteResDialog', {
                     vm: this,
@@ -236,11 +241,6 @@ export default {
                 },
               },
             ]
-          },
-          meta: row => {
-            return {
-              validate: !!this.list.selectedItems.length,
-            }
           },
         },
       ],

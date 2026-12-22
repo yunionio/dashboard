@@ -73,9 +73,11 @@ export default {
             })
           },
           meta: () => {
+            const validate = this.$isAdminMode
             return {
               buttonType: 'primary',
-              validate: this.$isAdminMode,
+              validate,
+              tooltip: !validate ? this.$t('common_716') : null,
             }
           },
         },
@@ -94,11 +96,7 @@ export default {
               tipName: this.$t('network.text_19'),
             })
           },
-          meta: () => {
-            return {
-              validate: this.list.selectedItems.length > 0,
-            }
-          },
+          requireListSelect: true,
         },
       ],
     }

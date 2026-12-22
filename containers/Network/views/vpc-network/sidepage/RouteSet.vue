@@ -79,13 +79,13 @@ export default {
             () => {
               const isDisable = this.list.selectedItems.some(item => !item.enabled)
               return {
-                validate: this.list.selectedItems.length && isDisable,
+                validate: isDisable,
               }
             },
             () => {
               const isEnable = this.list.selectedItems.every(item => item.enabled)
               return {
-                validate: this.list.selectedItems.length && isEnable,
+                validate: isEnable,
               }
             },
           ],

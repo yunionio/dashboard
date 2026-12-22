@@ -70,6 +70,9 @@ export default {
         {
           label: this.$t('k8s.text_201'),
           permission: 'k8s_vchypernodes_delete',
+          requireListSelect: {
+            tooltip: () => this.$t('k8s.text_204'),
+          },
           action: () => {
             const data = this.list.selectedItems
             this.createDialog('DeleteResDialog', {
@@ -83,15 +86,6 @@ export default {
                 cluster: data[0].clusterID,
               },
             })
-          },
-          meta: () => {
-            if (this.list.selectedItems.length === 0) {
-              return {
-                validate: false,
-                tooltip: this.$t('k8s.text_204'),
-              }
-            }
-            return { validate: true }
           },
         },
       ],

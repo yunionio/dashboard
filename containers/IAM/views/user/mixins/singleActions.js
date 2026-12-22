@@ -60,7 +60,12 @@ export default {
                     }
                   }
                 }
-                if (!row.is_local) return { validate: false }
+                if (!row.is_local) {
+                  return {
+                    validate: false,
+                    tooltip: this.$t('common.non_local_user_not_supported'),
+                  }
+                }
                 return {
                   validate: true,
                 }

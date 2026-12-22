@@ -129,22 +129,18 @@ export default {
               },
             })
           },
-          meta: () => {
-            return {
-              validate: this.list.selectedItems.length > 0,
-            }
-          },
+          requireListSelect: true,
         },
         {
           label: this.$t('common.batchAction'),
+          requireListSelect: true,
           actions: (obj) => {
-            const selectedLength = this.list.selectedItems.length
-            const notSelectedTooltip = selectedLength <= 0 ? this.$t('db.text_68') : ''
             const isRunning = this.list.selectedItems.every(item => item.status.toLowerCase() === 'running')
             const notRunninTip = !isRunning ? this.$t('db.text_156') : null
             return [
               {
                 label: this.$t('db.text_70'),
+                requireListSelect: true,
                 permission: 'rds_dbinstances_perform_reboot',
                 action: () => {
                   this.createDialog('RDSRestartdialog', {
@@ -157,8 +153,8 @@ export default {
                 },
                 meta: () => {
                   const ret = {
-                    validate: selectedLength,
-                    tooltip: notSelectedTooltip,
+                    validate: true,
+                    tooltip: null,
                   }
                   // aws 和 azure禁用
                   let awsOrAzure = ''
@@ -176,6 +172,7 @@ export default {
               },
               {
                 label: this.$t('db.text_71'),
+                requireListSelect: true,
                 permission: 'rds_dbinstances_perform_postpaid_expire',
                 action: () => {
                   this.createDialog('SetDurationDialog', {
@@ -217,6 +214,7 @@ export default {
               },
               {
                 label: this.$t('table.action.set_tag'),
+                requireListSelect: true,
                 permission: 'rds_dbinstances_perform_set_user_metadata',
                 action: () => {
                   this.createDialog('SetTagDialog', {
@@ -233,6 +231,7 @@ export default {
               },
               {
                 label: this.$t('db.text_157'),
+                requireListSelect: true,
                 permission: 'rds_dbinstances_perform_renew',
                 action: () => {
                   this.createDialog('RedisRenewDialog', {
@@ -256,6 +255,7 @@ export default {
               },
               {
                 label: this.$t('db.text_351'),
+                requireListSelect: true,
                 permission: 'rds_dbinstances_perform_set_auto_renew',
                 action: () => {
                   this.createDialog('AutoRenewDialog', {
@@ -296,14 +296,6 @@ export default {
                 meta: () => this.$getDeleteResult(this.list.selectedItems),
               },
             ]
-          },
-          meta: () => {
-            const selectedLength = this.list.selectedItems.length
-            const notSelectedTooltip = selectedLength <= 0 ? this.$t('db.text_68') : ''
-            return {
-              validate: selectedLength,
-              tooltip: notSelectedTooltip,
-            }
           },
         },
       ],

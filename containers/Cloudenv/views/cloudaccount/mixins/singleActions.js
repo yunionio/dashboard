@@ -105,7 +105,10 @@ export default {
         action: (obj) => this.handleCancelAccountSync(obj),
         meta: (obj) => {
           const ownerDomain = this.isAdminMode || obj.domain_id === this.userInfo.projectDomainId
-          return { validate: !!ownerDomain }
+          return {
+            validate: !!ownerDomain,
+            tooltip: ownerDomain ? null : i18n.t('common_716'),
+          }
         },
         hidden: (obj) => obj.sync_status === 'idle',
       },
@@ -143,14 +146,25 @@ export default {
                   ],
                   metas: [
                     () => {
-                      return {
-                        validate: !obj.enabled && ownerDomain,
+                      if (!ownerDomain) {
+                        return { validate: false, tooltip: i18n.t('common_716') }
                       }
+                      if (obj.enabled) {
+                        return {
+                          validate: false,
+                          tooltip: i18n.t('cloudenv.text_368', [i18n.t('status.enabled.true')]),
+                        }
+                      }
+                      return { validate: true }
                     },
                     () => {
-                      return {
-                        validate: obj.enabled && ownerDomain,
+                      if (!ownerDomain) {
+                        return { validate: false, tooltip: i18n.t('common_716') }
                       }
+                      if (!obj.enabled) {
+                        return { validate: false, tooltip: i18n.t('cloudenv.text_312') }
+                      }
+                      return { validate: true }
                     },
                   ],
                 }),
@@ -174,6 +188,9 @@ export default {
                     if (obj.enable_auto_sync && obj.sync_status !== 'idle') {
                       canSync = false
                       tooltip = i18n.t('cloudenv.text_313')
+                    }
+                    if (!ownerDomain && !tooltip) {
+                      tooltip = i18n.t('common_716')
                     }
                     return {
                       validate: (obj.enabled && canSync) && ownerDomain,
@@ -232,6 +249,7 @@ export default {
                   meta: obj => {
                     let tooltip
                     if (!obj.enabled) tooltip = i18n.t('cloudenv.text_312')
+                    if (!ownerDomain) tooltip = i18n.t('common_716')
                     return {
                       validate: obj.enabled && ownerDomain,
                       tooltip,
@@ -315,7 +333,7 @@ export default {
                     }
                     return {
                       validate: ownerDomain && isSupportSAMLAuth,
-                      tooltip,
+                      tooltip: tooltip || (!ownerDomain ? i18n.t('common_716') : (!isSupportSAMLAuth ? this.$t('cloudaccount.tooltip.not_support_sso', [BRAND_MAP[obj.brand]?.label || obj.brand]) : null)),
                     }
                   },
                 },
@@ -364,6 +382,7 @@ export default {
                   meta: () => {
                     return {
                       validate: ownerDomain,
+                      tooltip: ownerDomain ? null : i18n.t('common_716'),
                     }
                   },
                 },
@@ -392,12 +411,17 @@ export default {
                       ...billSupportBrands,
                       BRAND_MAP.Ksyun.key,
                     ]
-
-                    return {
-                      validate: this.$appConfig.isPrivate &&
-                        (supportBrands.some(key => key.toLowerCase() === (obj.brand || '').toLowerCase()) || obj.cloud_env === CLOUD_ENVS.private) &&
-                        ownerDomain,
+                    const brandSupported = supportBrands.some(key => key.toLowerCase() === (obj.brand || '').toLowerCase()) || obj.cloud_env === CLOUD_ENVS.private
+                    const validate = this.$appConfig.isPrivate && brandSupported && ownerDomain
+                    let tooltip = null
+                    if (!this.$appConfig.isPrivate) {
+                      tooltip = i18n.t('common.message.error.not_supported_error')
+                    } else if (!brandSupported) {
+                      tooltip = i18n.t('cloudenv.text_605', [BRAND_MAP[obj.brand]?.label || obj.brand])
+                    } else if (!ownerDomain) {
+                      tooltip = i18n.t('common_716')
                     }
+                    return { validate, tooltip }
                   },
                   hidden: !hasMeterService() || !this.$appConfig.isPrivate || this.$store.getters.isSysCE,
                 },
@@ -494,6 +518,7 @@ export default {
                     }
                     return {
                       validate: ownerDomain,
+                      tooltip: ownerDomain ? null : i18n.t('common_716'),
                     }
                   },
                 },
@@ -526,7 +551,7 @@ export default {
       const ownerDomain = this.isAdminMode || items.every(obj => obj.domain_id === this.userInfo.projectDomainId)
       return {
         validate: enabledValid && autoSyncValid && ownerDomain,
-        tooltip,
+        tooltip: !ownerDomain ? i18n.t('common_716') : tooltip,
       }
     },
     setAutoSyncPolicy (item, ownerDomain) {
@@ -542,7 +567,7 @@ export default {
       })
       return {
         validate: enabledValid && ownerDomain,
-        tooltip,
+        tooltip: !ownerDomain ? i18n.t('common_716') : tooltip,
       }
     },
   },

@@ -54,6 +54,7 @@ export default {
         {
           label: this.$t('compute.perform_sync_status'),
           permission: 'diskbackups_perform_syncstatus',
+          requireListSelect: true,
           action: () => {
             this.onManager('batchPerformAction', {
               steadyStatus: ['running', 'ready'],
@@ -65,14 +66,15 @@ export default {
           meta: () => {
             const hasSaving = this.list.selectedItems.some(item => item.status === 'saving')
             return {
-              validate: this.list.selected.length && !hasSaving,
-              tooltip: hasSaving ? this.$t('compute.text_1397') : '',
+              validate: !hasSaving,
+              tooltip: hasSaving ? this.$t('common.validate.status_not_allow', [this.$t('status.diskBackup.saving')]) : '',
             }
           },
         },
         {
           label: this.$t('compute.perform_delete'),
           permission: 'diskbackups_delete',
+          requireListSelect: true,
           action: () => {
             this.createDialog('DeleteResDialog', {
               vm: this,
@@ -83,17 +85,7 @@ export default {
               name: this.$t('compute.disk_backup'),
             })
           },
-          meta: () => {
-            const ret = {
-              validate: this.list.selected.length,
-              tooltip: null,
-            }
-            if (this.list.selectedItems.some(item => !item.can_delete)) {
-              ret.validate = false
-              return ret
-            }
-            return ret
-          },
+          meta: () => this.$getDeleteResult(this.list.selectedItems),
         },
       ],
     }

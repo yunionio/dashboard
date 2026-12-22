@@ -83,17 +83,17 @@ export default {
               },
             })
           },
-          meta: () => ({
-            validate: this.list.selected.length,
-          }),
+          requireListSelect: true,
         },
         {
           label: this.$t('common.batchAction'),
+          requireListSelect: true,
           actions: (obj) => {
             return [
               {
                 label: this.$t('compute.text_283'),
                 permission: 'elastic_searchs_perform_set_user_metadata',
+                requireListSelect: true,
                 action: () => {
                   this.createDialog('SetTagDialog', {
                     data: this.list.selectedItems,
@@ -128,13 +128,6 @@ export default {
                 meta: () => this.$getDeleteResult(this.list.selectedItems),
               },
             ]
-          },
-          meta: () => {
-            const selectedLength = this.list.selectedItems.length
-            return {
-              validate: selectedLength,
-              tooltip: '',
-            }
           },
         },
       ],

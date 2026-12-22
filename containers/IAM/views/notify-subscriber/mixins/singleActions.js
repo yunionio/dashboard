@@ -30,8 +30,20 @@ export default {
               resourceName: this.$t('system.notify.subscriber.receivers'),
               fields: ['resource_scope', 'enabled', 'type', 'receivers'],
               metas: [
-                () => { return { validate: !obj.enabled } },
-                () => { return { validate: obj.enabled } },
+                () => {
+                  const validate = !obj.enabled
+                  return {
+                    validate,
+                    tooltip: !validate ? i18n.t('common.enabled_switch.already_enabled') : null,
+                  }
+                },
+                () => {
+                  const validate = obj.enabled
+                  return {
+                    validate,
+                    tooltip: !validate ? i18n.t('common.enabled_switch.already_disabled') : null,
+                  }
+                },
               ],
               actions: [
                 async (obj) => {
@@ -66,15 +78,7 @@ export default {
                   onManager: this.onManager,
                 })
               },
-              meta: (row) => {
-                const ret = {
-                  validate: true,
-                }
-                if (!row.can_delete) {
-                  ret.validate = false
-                }
-                return ret
-              },
+              meta: (row) => this.$getDeleteResult(row),
             },
           ]
         },

@@ -114,12 +114,14 @@ export default {
         },
         {
           label: this.$t('storage.text_33'),
+          requireListSelect: true,
           actions: () => {
             return [
               ...getEnabledSwitchActions(this, undefined, ['idps_perform_enable', 'idps_perform_disable']),
               {
                 label: this.$t('common.delete'),
                 permission: 'idps_delete',
+                requireListSelect: true,
                 action: () => {
                   this.createDialog('DeleteResDialog', {
                     title: this.$t('common.delete'),
@@ -133,11 +135,6 @@ export default {
                 meta: () => this.$getDeleteResult(this.list.selectedItems),
               },
             ]
-          },
-          meta: () => {
-            return {
-              validate: !!this.list.selectedItems.length,
-            }
           },
         },
       ],

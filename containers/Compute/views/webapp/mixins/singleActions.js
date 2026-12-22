@@ -18,7 +18,10 @@ export default {
             validate: false,
             tooltip: null,
           }
-          if (['failed'].includes(obj.status)) return ret
+          if (['failed'].includes(obj.status)) {
+            ret.tooltip = this.$t('compute.text_1397')
+            return ret
+          }
           ret.validate = true
           return ret
         },

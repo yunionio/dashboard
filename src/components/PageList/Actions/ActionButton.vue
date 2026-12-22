@@ -2,6 +2,7 @@
 import { h } from 'vue'
 import * as R from 'ramda'
 import { hasPermission } from '@/utils/auth'
+import { getListSelectMeta } from '@/utils/common/tableActions'
 
 export default {
   name: 'PageListActionButton',
@@ -30,88 +31,145 @@ export default {
       type: Boolean,
       default: false,
     },
-    // 是否作为 popover 的 trigger 渲染
     popoverTrigger: Boolean,
   },
   computed: {
     label () {
-      return this.item.label
+      return this.item && this.item.label
     },
-    meta () {
-      const { validate = true, ...rest } = R.is(Function, this.item.meta) ? this.item.meta(this.row) : {}
-      return {
-        validate,
-        ...rest,
-      }
+    actionMeta () {
+      return this.normalizeMeta(this.item && this.item.meta)
     },
     extraMeta () {
-      const { validate = true, ...rest } = R.is(Function, this.item.extraMeta) ? this.item.extraMeta(this.row) : {}
-      return {
-        validate,
-        ...rest,
-      }
+      return this.normalizeMeta(this.item && this.item.extraMeta)
+    },
+    requireListSelectOptions () {
+      if (this.row || !this.item) return null
+      const flag = this.item.requireListSelect
+      if (!flag) return null
+      if (flag === true) return {}
+      if (typeof flag === 'object' && !Array.isArray(flag)) return flag
+      return null
+    },
+    listSelectMeta () {
+      const opts = this.requireListSelectOptions
+      if (!opts) return { validate: true }
+      return getListSelectMeta(this.rows, opts)
     },
     disabled () {
-      const isValidate = this.meta.validate
-      const isExtraValidate = this.extraMeta?.validate
+      if (!this.item) return true
+      const actionMeta = this.actionMeta
+      const isListSelect = this.listSelectMeta.validate
+      const isValidate = actionMeta.validate
+      const isExtraValidate = this.extraMeta && this.extraMeta.validate
       let isPermission = true
-      // singleAction判断
       if (this.item.permission && this.row) {
         isPermission = hasPermission({ key: this.item.permission, resourceData: this.row })
       }
-      // groupActions判断
-      if (this.item.permission && !this.row && this.rows && this.rows.length && this.meta.buttonType !== 'primary') {
+      if (this.item.permission && !this.row && this.rows && this.rows.length && actionMeta.buttonType !== 'primary') {
         isPermission = this.rows.every(item => {
           return hasPermission({ key: this.item.permission, resourceData: item })
         })
       }
-      if (this.item.permission && !this.row && ((!this.rows || !this.rows.length) || this.meta.buttonType === 'primary')) {
+      if (this.item.permission && !this.row && ((!this.rows || !this.rows.length) || actionMeta.buttonType === 'primary')) {
         isPermission = hasPermission({ key: this.item.permission, resourceData: null })
       }
-      return !isValidate || !isPermission || !isExtraValidate
+      return !isListSelect || !isValidate || !isPermission || !isExtraValidate
     },
     tooltip () {
-      return this.meta.tooltip || this.extraMeta.tooltip
+      if (!this.listSelectMeta.validate && this.listSelectMeta.tooltip) {
+        return this.listSelectMeta.tooltip
+      }
+      return this.actionMeta.tooltip || (this.extraMeta && this.extraMeta.tooltip)
+    },
+    hasTooltip () {
+      const t = this.tooltip
+      return !(t == null || t === false || t === '')
     },
     tooltipTitle () {
       const t = this.tooltip
       if (!t) return null
-      if (typeof t === 'string' && t.includes('\n')) {
-        return <div style="white-space: pre-line; max-width: 480px; text-align: left;">{ t }</div>
+      if (typeof t === 'string') {
+        return (
+          <div class="page-list-action-tooltip-title">
+            { t }
+          </div>
+        )
       }
       return t
     },
   },
   methods: {
+    isVueComponentInstance (val) {
+      if (!val || typeof val !== 'object' || Array.isArray(val)) return false
+      if (val.$ != null) return true
+      if (val.$el != null || val.$props != null || val.$emit != null) return true
+      return false
+    },
+    normalizeMeta (metaField) {
+      let raw = null
+      try {
+        raw = R.is(Function, metaField) ? metaField(this.row) : null
+      } catch (e) {
+        return { validate: true }
+      }
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+        return { validate: true }
+      }
+      if (this.isVueComponentInstance(raw)) {
+        return { validate: true }
+      }
+      const meta = {
+        validate: Object.prototype.hasOwnProperty.call(raw, 'validate') ? !!raw.validate : true,
+      }
+      if (raw.tooltip != null && raw.tooltip !== false && raw.tooltip !== '') {
+        meta.tooltip = raw.tooltip
+      }
+      if (raw.buttonType) meta.buttonType = raw.buttonType
+      return meta
+    },
     handleClick (e) {
       e.stopPropagation()
-      if (this.disabled) return
+      if (this.disabled || !this.item) return
       this.$emit('hidden-popover', e)
-      this.item.action(this.row)
-      // this.$emit('clear-selected')
+      if (R.is(Function, this.item.action)) {
+        this.item.action(this.row)
+      }
     },
     handlePopoverClick (e) {
       e.stopPropagation()
       this.$emit('click', e)
     },
+    getTooltipPopupContainer (node) {
+      return (node && node.parentElement) || document.body
+    },
   },
   render () {
-    const v = []
+    if (!this.item) return null
+    const actionMeta = this.actionMeta || { validate: true }
+    const btnType = actionMeta.buttonType || this.buttonType
     let action
     if (this.popoverTrigger) {
-      const btnType = this.meta.buttonType || this.buttonType
       action = <a-button class={ btnType === 'primary' ? 'page-list-action-dropdown-btn' : '' } style={ this.buttonStyle } block={ this.buttonBlock } size={ this.buttonSize } type={ btnType } disabled={ this.disabled } onClick={ this.handlePopoverClick }>{ this.label }<icon class='ml-1 page-list-action-dropdown-icon' type='pull-down' /></a-button>
     } else {
-      action = <a-button style={ this.buttonStyle } block={ this.buttonBlock } size={ this.buttonSize } type={ this.meta.buttonType || this.buttonType } disabled={ this.disabled } onClick={ this.handleClick }>{ this.label }</a-button>
+      action = <a-button style={ this.buttonStyle } block={ this.buttonBlock } size={ this.buttonSize } type={ btnType } disabled={ this.disabled } onClick={ this.handleClick }>{ this.label }</a-button>
     }
-    if (this.tooltip) {
-      action = <a-tooltip title={ this.tooltipTitle } placement='left' destroyTooltipOnHide>{ action }</a-tooltip>
+    if (!this.popoverTrigger) {
+      const triggerStyle = this.buttonBlock
+        ? { display: 'block', width: '100%', textAlign: 'center' }
+        : { display: 'inline-block' }
+      const trigger = <span class="page-list-action-tooltip-trigger" style={ triggerStyle }>{ action }</span>
+      action = <a-tooltip
+        placement="left"
+        destroyTooltipOnHide={ false }
+        getPopupContainer={ this.getTooltipPopupContainer }
+        trigger={ this.hasTooltip ? ['hover'] : [] }
+        title={ this.hasTooltip ? this.tooltipTitle : undefined }>{ trigger }</a-tooltip>
     }
     if (this.item.render) {
-      action = this.item.render(this.row, { style: this.buttonStyle, block: this.buttonClock, size: this.buttonSize, type: this.meta.buttonType || this.buttonType, disabled: this.disabled, onClick: this.handleClick }, h)
+      action = this.item.render(this.row, { style: this.buttonStyle, block: this.buttonBlock, size: this.buttonSize, type: btnType, disabled: this.disabled, onClick: this.handleClick }, h)
     }
-    v.push(action)
-    return v
+    return action
   },
 }
 </script>

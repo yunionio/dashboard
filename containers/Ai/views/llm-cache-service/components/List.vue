@@ -53,9 +53,7 @@ export default {
               },
             })
           },
-          meta: () => ({
-            validate: this.list.selectedItems.length > 0,
-          }),
+          requireListSelect: true,
         },
         {
           label: this.$t('table.action.delete'),
@@ -69,7 +67,7 @@ export default {
               onManager: this.onManager,
             })
           },
-          meta: () => ({ validate: this.list.selected.length }),
+          requireListSelect: true,
         },
       ],
     }
