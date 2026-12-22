@@ -3,7 +3,7 @@ import i18n from '@/locales'
 import { BRAND_MAP, PROVIDER_MAP } from '@/constants'
 import { typeClouds } from '@/utils/common/hypervisor'
 import { hasSetupKey } from '@/utils/auth'
-import { validateRescueMode, cloudEnabled, cloudUnabledTip, commonUnabled } from '../utils'
+import { validateRescueMode, cloudEnabled, cloudUnabledTip, commonUnabledMeta } from '../utils'
 import { getStartAction } from '../utils/startActions'
 import { getRenewAction } from '../utils/renewActions'
 import { getAutoRenewAction } from '../utils/autoRenewActions'
@@ -414,7 +414,8 @@ const getSingleActions = function () {
                   }
                   const rescueModeValid = validateRescueMode(obj)
                   if (!rescueModeValid.validate) return rescueModeValid
-                  if (commonUnabled(obj)) return ret
+                  const unabledMeta = commonUnabledMeta(obj)
+                  if (unabledMeta) return unabledMeta
                   if (obj.eip_mode === 'public_ip' && obj.hypervisor !== 'aws') {
                     ret.tooltip = i18n.t('compute.public_ip_tooltip')
                     return ret
@@ -456,7 +457,8 @@ const getSingleActions = function () {
                   }
                   const rescueModeValid = validateRescueMode(obj)
                   if (!rescueModeValid.validate) return rescueModeValid
-                  if (commonUnabled(obj)) return ret
+                  const unabledMeta = commonUnabledMeta(obj)
+                  if (unabledMeta) return unabledMeta
                   if (obj.eip_mode !== 'elastic_ip') {
                     ret.tooltip = i18n.t('compute.text_1293')
                     return ret

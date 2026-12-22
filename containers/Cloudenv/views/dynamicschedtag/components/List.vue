@@ -76,6 +76,7 @@ export default {
         {
           label: this.$t('cloudenv.text_108'),
           permission: 'dynamicschedtags_delete',
+          requireListSelect: true,
           action: () => {
             this.createDialog('DeleteResDialog', {
               vm: this,
@@ -86,11 +87,7 @@ export default {
               onManager: this.onManager,
             })
           },
-          meta: () => {
-            return {
-              validate: this.list.allowDelete(),
-            }
-          },
+          meta: () => this.$getDeleteResult(this.list.selectedItems),
         },
       ],
     }

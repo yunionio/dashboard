@@ -99,6 +99,7 @@ export default {
         {
           label: this.$t('common.remove'),
           permission: 'rolepolicies_delete',
+          requireListSelect: true,
           action: () => {
             this.createDialog('DeleteResDialog', {
               vm: this,

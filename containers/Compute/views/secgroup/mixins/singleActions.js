@@ -186,9 +186,15 @@ export default {
                 if (!this.isProjectMode) {
                   const isPower = this.isPower(obj)
                   const isPrivate = !obj.is_public
+                  let tooltip = null
+                  if (!isPower) {
+                    tooltip = i18n.t('common_716')
+                  } else if (!isPrivate) {
+                    tooltip = i18n.t('compute.secgroup.shared')
+                  }
                   return {
                     validate: isPower && isPrivate,
-                    tooltip: isPower && !isPrivate ? i18n.t('compute.secgroup.shared') : '',
+                    tooltip,
                   }
                 }
                 return {

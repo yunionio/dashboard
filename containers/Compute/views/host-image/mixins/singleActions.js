@@ -16,7 +16,7 @@ export default {
 
     const validateActionTooltip = function (obj) {
       if (obj.is_guest_image === true || obj.is_guest_image === 'true') {
-        return i18n.t('compute.text_622')
+        return i18n.t('compute.tooltip.host_image_not_support')
       }
       return ''
     }

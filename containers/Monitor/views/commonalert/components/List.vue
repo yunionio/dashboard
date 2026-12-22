@@ -89,12 +89,14 @@ export default {
         },
         {
           label: this.$t('common.batchAction'),
+          requireListSelect: true,
           actions: obj => {
             return [
               ...getEnabledSwitchActions(this, obj, ['commonalerts_perform_enable', 'commonalerts_perform_disable']),
               {
                 label: this.$t('common.delete'),
                 permission: 'commonalerts_delete',
+                requireListSelect: true,
                 action: () => {
                   const data = this.list.selectedItems
                   this.createDialog('DeleteResDialog', {
@@ -110,7 +112,6 @@ export default {
               },
             ]
           },
-          meta: () => ({ validate: this.list.selectedItems.length > 0 }),
         },
       ],
       exportDataOptions: {

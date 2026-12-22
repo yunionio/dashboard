@@ -40,6 +40,7 @@ export default {
         {
           label: this.$t('network.text_26'),
           permission: 'lb_loadbalancerbackendgroups_create',
+          requireListSelect: true,
           action: () => {
             this.createDialog('LoadbalancerbackendgroupsCreateDialog', {
               title: this.$t('network.text_26'),
@@ -58,6 +59,7 @@ export default {
         {
           label: this.$t('network.text_131'),
           permission: 'lb_loadbalancerbackendgroups_delete',
+          requireListSelect: true,
           action: () => {
             this.createDialog('DeleteResDialog', {
               vm: this,
@@ -69,16 +71,14 @@ export default {
             })
           },
           meta: () => {
-            if (this.list.selectedItems.length > 0) {
-              const noAliyunDefaultBackendGroup = this.list.selectedItems.every((item) => !this.isAliyunDefaultBackendGroup(item))
-              if (!noAliyunDefaultBackendGroup) {
-                return {
-                  validate: false,
-                  tooltip: this.$t('network.lb.default_backendgroup.tips'),
-                }
+            const noAliyunDefaultBackendGroup = this.list.selectedItems.every((item) => !this.isAliyunDefaultBackendGroup(item))
+            if (!noAliyunDefaultBackendGroup) {
+              return {
+                validate: false,
+                tooltip: this.$t('network.lb.default_backendgroup.tips'),
               }
             }
-            this.$getDeleteResult(this.list.selectedItems)
+            return this.$getDeleteResult(this.list.selectedItems)
           },
         },
       ]

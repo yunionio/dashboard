@@ -139,6 +139,7 @@ export default {
         {
           label: this.$t('compute.text_273'),
           permission: 'server_perform_stop',
+          requireListSelect: true,
           action: () => {
             this.createDialog('VmShutDownDialog', {
               data: this.list.selectedItems,
@@ -155,10 +156,12 @@ export default {
               validate: true,
               tooltip: null,
             }
-            ret.validate = this.list.selectedItems.length > 0
-            if (!ret.validate) return ret
             ret = this.$isValidateResourceLock(this.list.selectedItems, () => {
-              ret.validate = this.list.selectedItems.every(item => item.status === 'running')
+              const batchOk = this.list.selectedItems.every(item => item.status === 'running')
+              ret.validate = batchOk
+              if (!batchOk && !ret.tooltip) {
+                ret.tooltip = this.$t('compute.text_1397')
+              }
               return ret
             })
             return ret
@@ -169,6 +172,7 @@ export default {
         {
           label: this.$t('compute.text_274'),
           permission: 'server_perform_restart',
+          requireListSelect: true,
           action: () => {
             this.createDialog('VmRestartDialog', {
               data: this.list.selectedItems,
@@ -184,10 +188,12 @@ export default {
               validate: true,
               tooltip: null,
             }
-            ret.validate = this.list.selectedItems.length > 0
-            if (!ret.validate) return ret
             ret = this.$isValidateResourceLock(this.list.selectedItems, () => {
-              ret.validate = this.list.selectedItems.every(item => ['running', 'stop_fail'].includes(item.status))
+              const batchOk = this.list.selectedItems.every(item => ['running', 'stop_fail'].includes(item.status))
+              ret.validate = batchOk
+              if (!batchOk && !ret.tooltip) {
+                ret.tooltip = this.$t('compute.text_1397')
+              }
               return ret
             })
             return ret
@@ -197,6 +203,7 @@ export default {
         // 更多批量操作
         {
           label: this.$t('compute.text_275'),
+          requireListSelect: true,
           actions: () => {
             return [
               // 续费
@@ -206,6 +213,7 @@ export default {
               // 重置密码
               {
                 label: this.$t('compute.text_276'),
+                requireListSelect: true,
                 permission: 'server_perform_deploy',
                 action: () => {
                   this.createDialog('VmResetPasswordDialog', {
@@ -241,6 +249,7 @@ export default {
               // 批量变更归属项目
               {
                 label: this.$t('compute.perform_change_owner', [this.$t('dictionary.project')]),
+                requireListSelect: true,
                 permission: 'server_perform_change_owner',
                 action: () => {
                   this.createDialog('ChangeOwenrDialog', {
@@ -285,6 +294,7 @@ export default {
               // 设置免密登录
               {
                 label: this.$t('compute.vminstance.actions.setup_ssh_authentication'),
+                requireListSelect: true,
                 permission: 'server_perform_setup_ssh_proxy',
                 action: () => {
                   this.createDialog('SetupSSHDialog', {
@@ -328,6 +338,7 @@ export default {
               // 探测免密登录
               {
                 label: this.$t('compute.vminstance.actions.detect_ssh_authentication'),
+                requireListSelect: true,
                 permission: 'server_perform_make_sshable',
                 action: () => {
                   this.createDialog('DetectSSHDialog', {
@@ -359,6 +370,7 @@ export default {
               {
                 label: this.$t('compute.vminstance.monitor.install_agent'),
                 permission: 'server_perform_install_agent',
+                requireListSelect: true,
                 action: () => {
                   this.createDialog('InstallAgentDialog', {
                     data: this.list.selectedItems,
@@ -371,10 +383,12 @@ export default {
                     validate: true,
                     tooltip: null,
                   }
-                  ret.validate = this.list.selectedItems.length > 0
-                  if (!ret.validate) return ret
                   ret = this.$isValidateResourceLock(this.list.selectedItems, () => {
-                    ret.validate = this.list.selectedItems.every(item => ['running'].includes(item.status))
+                    const batchOk = this.list.selectedItems.every(item => ['running'].includes(item.status))
+                    ret.validate = batchOk
+                    if (!batchOk && !ret.tooltip) {
+                      ret.tooltip = this.$t('compute.text_1397')
+                    }
                     return ret
                   })
                   return ret
@@ -385,6 +399,7 @@ export default {
               {
                 label: this.$t('table.action.set_tag'),
                 permission: 'server_perform_set_user_metadata',
+                requireListSelect: true,
                 action: () => {
                   this.createDialog('SetTagDialog', {
                     data: this.list.selectedItems,
@@ -411,8 +426,6 @@ export default {
               validate: true,
               tooltip: null,
             }
-            ret.validate = this.list.selectedItems.length > 0
-            if (!ret.validate) return ret
             ret = this.$isValidateResourceLock(this.list.selectedItems)
             return ret
           },

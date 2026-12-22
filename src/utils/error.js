@@ -230,6 +230,7 @@ export const getDeleteResult = (row, deleteField = 'can_delete', failKey = 'dele
   if (items.length === 0) {
     return {
       validate: false,
+      tooltip: i18n.t('common_278', [i18n.t('common_92')]),
     }
   }
   const blocked = items.filter(item => !item?.[deleteField])

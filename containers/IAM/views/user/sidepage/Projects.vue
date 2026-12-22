@@ -154,6 +154,7 @@ export default {
         {
           label: this.$t('compute.text_950'),
           permission: 'users_perform_leave',
+          requireListSelect: true,
           action: () => {
             this.createDialog('UserProjectLeaveDialog', {
               data: this.list.selectedItems,
@@ -164,7 +165,7 @@ export default {
             })
           },
           meta: () => {
-            const validate = this.list.selectedItems && this.list.selectedItems.length > 0 && this.list.selectedItems.filter(item => { return item.groupName }).length === 0
+            const validate = this.list.selectedItems && this.list.selectedItems.filter(item => { return item.groupName }).length === 0
             let tooltip = ''
             const hasCurrentProject = this.list.selectedItems.some(item => {
               return item.id === this.$store.getters.userInfo.projectId && this.data.name === this.$store.getters.userInfo.name

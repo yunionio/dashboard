@@ -87,13 +87,9 @@ export default {
           resource: 'proxysettings',
         }, {
           permission: 'proxysettings_perform_public',
+          requireListSelect: true,
           meta: () => {
             const lent = this.list.selectedItems.length
-            if (lent === 0) {
-              return {
-                validate: false,
-              }
-            }
             for (let i = 0; i < lent; i++) {
               const row = this.list.selectedItems[i]
               if (row.id === 'DIRECT') {
@@ -124,6 +120,7 @@ export default {
         {
           label: this.$t('cloudenv.text_108'),
           permission: 'proxysettings_delete',
+          requireListSelect: true,
           action: () => {
             this.createDialog('DeleteResDialog', {
               data: this.list.selectedItems,
@@ -134,9 +131,7 @@ export default {
             })
           },
           meta: () => {
-            return {
-              validate: this.list.allowDelete(),
-            }
+            return this.$getDeleteResult(this.list.selectedItems)
           },
           extraMeta: obj => {
             return getDisabledProvidersActionMeta({

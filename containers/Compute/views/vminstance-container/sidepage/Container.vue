@@ -114,6 +114,7 @@ export default {
         // 启动
         {
           label: this.$t('compute.repo.start'),
+          requireListSelect: true,
           action: () => {
             const ids = this.list.selectedItems.map(item => item.id)
             this.list.onManager('batchPerformAction', {
@@ -126,10 +127,6 @@ export default {
           },
           meta: () => {
             const ret = { validate: true, tooltip: null }
-            if (this.list.selectedItems.length === 0) {
-              ret.validate = false
-              return ret
-            }
             const isStatusOk = this.list.selectedItems.every(item => ['exited'].includes(item.status))
             if (!isStatusOk) {
               ret.validate = false
@@ -141,6 +138,7 @@ export default {
         // 停止
         {
           label: this.$t('compute.repo.stop'),
+          requireListSelect: true,
           action: () => {
             this.createDialog('ContainerShutDownDialog', {
               data: this.list.selectedItems,
@@ -150,10 +148,6 @@ export default {
           },
           meta: () => {
             const ret = { validate: true, tooltip: null }
-            if (this.list.selectedItems.length === 0) {
-              ret.validate = false
-              return ret
-            }
             const isStatusOk = this.list.selectedItems.every(item => ['running'].includes(item.status))
             if (!isStatusOk) {
               ret.validate = false

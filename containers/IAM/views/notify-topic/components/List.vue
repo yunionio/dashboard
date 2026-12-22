@@ -69,6 +69,7 @@ export default {
         {
           label: this.$t('system.text_225'),
           permission: 'topics_perform_enable',
+          requireListSelect: true,
           action: () => {
             this.createDialog('DisableDialog', {
               title: this.$t('system.text_225'),
@@ -87,9 +88,6 @@ export default {
           },
           meta: () => {
             let validate = true
-            if (this.list.selectedItems.length <= 0) {
-              validate = false
-            }
             if (this.list.selectedItems.some(item => item.enabled === true)) {
               validate = false
             }
@@ -104,6 +102,7 @@ export default {
         {
           label: this.$t('system.text_226'),
           permission: 'topics_perform_disable',
+          requireListSelect: true,
           action: () => {
             this.createDialog('DisableDialog', {
               title: this.$t('system.text_226'),
@@ -122,9 +121,6 @@ export default {
           },
           meta: () => {
             let validate = true
-            if (this.list.selectedItems.length <= 0) {
-              validate = false
-            }
             if (this.list.selectedItems.some(item => item.enabled === false)) {
               validate = false
             }
