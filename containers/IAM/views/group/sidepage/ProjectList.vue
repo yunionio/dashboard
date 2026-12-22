@@ -141,6 +141,7 @@ export default {
         {
           label: this.$t('compute.text_950'),
           permission: 'projects_perform_leave',
+          requireListSelect: true,
           action: () => {
             this.createDialog('GroupLeaveProjectDialog', {
               data: this.list.selectedItems,
@@ -150,11 +151,6 @@ export default {
                 this.list.refresh()
               },
             })
-          },
-          meta: () => {
-            return {
-              validate: this.list.selectedItems.length >= 1,
-            }
           },
         },
       ],

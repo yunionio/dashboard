@@ -307,19 +307,16 @@ export default {
               },
               meta: () => {
                 if (noIpmi) return noIpmi
-                if (!obj.is_baremetal) {
+                if (!obj.is_baremetal && obj.host_type !== 'baremetal') {
                   return {
                     validate: false,
-                  }
-                }
-                if (obj.host_type !== 'baremetal') {
-                  return {
-                    validate: false,
+                    tooltip: i18n.t('compute.tooltip.only_baremetal'),
                   }
                 }
                 if (obj.server_id) {
                   return {
                     validate: false,
+                    tooltip: i18n.t('compute.tooltip.host_already_assigned'),
                   }
                 }
                 if (!obj.enabled) {
@@ -383,7 +380,13 @@ export default {
                   },
                 })
               },
-              meta: () => noIpmi || { validate: obj.can_prepare },
+              meta: () => {
+                if (noIpmi) return noIpmi
+                return {
+                  validate: !!obj.can_prepare,
+                  tooltip: obj.can_prepare ? null : i18n.t('compute.tooltip.cannot_prepare'),
+                }
+              },
             },
             {
               label: i18n.t('compute.text_272'),
@@ -402,10 +405,12 @@ export default {
                 if (obj.server_id && obj.host_type === 'baremetal') {
                   return {
                     validate: false,
+                    tooltip: i18n.t('compute.tooltip.host_already_assigned'),
                   }
                 }
                 return {
                   validate: obj.status === 'ready',
+                  tooltip: obj.status === 'ready' ? null : i18n.t('compute.text_823'),
                 }
               },
             },
@@ -426,16 +431,19 @@ export default {
                 if (!obj.is_baremetal) {
                   return {
                     validate: false,
+                    tooltip: i18n.t('compute.tooltip.only_baremetal'),
                   }
                 }
                 if (obj.server_id && obj.host_type === 'baremetal') {
                   return {
                     validate: false,
+                    tooltip: i18n.t('compute.tooltip.host_already_assigned'),
                   }
                 }
                 if (obj.status !== 'running') {
                   return {
                     validate: false,
+                    tooltip: i18n.t('compute.text_824'),
                   }
                 }
                 return {
@@ -497,24 +505,22 @@ export default {
               },
               meta: () => {
                 if (noIpmi) return noIpmi
-                if (obj.server) {
-                  return {
-                    validate: false,
-                  }
-                }
                 if (!obj.is_baremetal) {
                   return {
                     validate: false,
+                    tooltip: i18n.t('compute.tooltip.only_baremetal'),
                   }
                 }
-                if (!obj.server_id) {
+                if (!obj.server_id && !obj.server) {
                   return {
                     validate: false,
+                    tooltip: i18n.t('compute.tooltip.host_guest_unassigned'),
                   }
                 }
                 if (!obj.is_maintenance) {
                   return {
                     validate: false,
+                    tooltip: i18n.t('compute.tooltip.need_maintenance'),
                   }
                 }
                 if (['running', 'ready'].indexOf(obj.status) < 0) {

@@ -5,7 +5,7 @@ import { disableDeleteAction } from '@/utils/common/tableActions'
 import expectStatus from '@/constants/expectStatus'
 import i18n from '@/locales'
 import { typeClouds } from '@/utils/common/hypervisor'
-import { commonUnabled, cloudEnabled, cloudUnabledTip, commonEnabled, validateRescueMode } from '../../vminstance/utils'
+import { commonUnabledMeta, cloudEnabled, cloudUnabledTip, commonEnabled, validateRescueMode } from '../../vminstance/utils'
 import { solWebConsole, jnlpConsole, getServerSshPort } from '../../../utils/webconsole'
 import { hostServerActions } from '../../../utils/hostActions'
 import { getRenewAction } from '../utils/renewActions'
@@ -276,7 +276,8 @@ export default {
                       ret.validate = false
                       return ret
                     }
-                    if (commonUnabled(obj)) return ret
+                    const unabledMeta = commonUnabledMeta(obj)
+                    if (unabledMeta) return unabledMeta
                     ret.validate = cloudEnabled('rebuildRoot', { ...obj, brand: 'baremetal' })
                     ret.tooltip = cloudUnabledTip('rebuildRoot', { ...obj, brand: 'baremetal' })
                     return ret
@@ -316,7 +317,8 @@ export default {
                       validate: false,
                       tooltip: null,
                     }
-                    if (commonUnabled(obj)) return ret
+                    const unabledMeta = commonUnabledMeta(obj)
+                    if (unabledMeta) return unabledMeta
                     ret.validate = true
                     return ret
                   },
@@ -384,7 +386,8 @@ export default {
                       ret.validate = false
                       return ret
                     }
-                    if (commonUnabled(obj)) return ret
+                    const unabledMeta = commonUnabledMeta(obj)
+                    if (unabledMeta) return unabledMeta
                     ret.validate = cloudEnabled('resetPassword', { ...obj, brand: 'baremetal' })
                     ret.tooltip = cloudUnabledTip('resetPassword', { ...obj, brand: 'baremetal' })
                     return ret
@@ -421,7 +424,8 @@ export default {
                       ret.validate = false
                       return ret
                     }
-                    if (commonUnabled(obj)) return ret
+                    const unabledMeta = commonUnabledMeta(obj)
+                    if (unabledMeta) return unabledMeta
                     ret.validate = cloudEnabled('bindKeyPair', obj)
                     ret.tooltip = cloudUnabledTip('bindKeyPair', obj)
                     return ret
@@ -458,7 +462,8 @@ export default {
                       ret.validate = false
                       return ret
                     }
-                    if (commonUnabled(obj)) return ret
+                    const unabledMeta = commonUnabledMeta(obj)
+                    if (unabledMeta) return unabledMeta
                     ret.validate = cloudEnabled('unBindKeyPair', obj)
                     ret.tooltip = cloudUnabledTip('unBindKeyPair', obj)
                     return ret

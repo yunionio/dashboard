@@ -48,6 +48,7 @@ export default {
         {
           label: this.$t('k8s.text_201'),
           permission: 'k8s_federatedclusterrolebindings_delete',
+          requireListSelect: true,
           action: () => {
             this.createDialog('DeleteResDialog', {
               vm: this,

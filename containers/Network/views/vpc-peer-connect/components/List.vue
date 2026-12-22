@@ -94,6 +94,7 @@ export default {
         {
           label: this.$t('table.action.set_tag'),
           permission: 'vpc_peering_connections_perform_set_user_metadata',
+          requireListSelect: true,
           action: () => {
             this.createDialog('SetTagDialog', {
               data: this.list.selectedItems,
@@ -106,15 +107,11 @@ export default {
               tipName: this.$t('dictionary.vpc_network'),
             })
           },
-          meta: () => {
-            return {
-              validate: this.list.selectedItems.length,
-            }
-          },
         },
         {
           label: this.$t('network.text_201'),
           permission: 'vpc_peering_connections_perform_syncstatus',
+          requireListSelect: true,
           action: () => {
             this.onManager('batchPerformAction', {
               steadyStatus: ['running', 'ready'],
@@ -123,15 +120,11 @@ export default {
               },
             })
           },
-          meta: () => {
-            return {
-              validate: this.list.selectedItems.length,
-            }
-          },
         },
         {
           label: this.$t('network.text_131'),
           permission: 'vpc_peering_connections_delete',
+          requireListSelect: true,
           action: () => {
             this.createDialog('DeleteResDialog', {
               vm: this,
@@ -142,11 +135,7 @@ export default {
               onManager: this.onManager,
             })
           },
-          meta: () => {
-            return {
-              validate: this.list.allowDelete(),
-            }
-          },
+          meta: () => this.$getDeleteResult(this.list.selectedItems),
         },
       ],
     }

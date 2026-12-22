@@ -78,6 +78,7 @@ export default {
         {
           label: this.$t('db.text_69'),
           permission: 'mongodbs_perform_syncstatus',
+          requireListSelect: true,
           action: () => {
             this.onManager('batchPerformAction', {
               steadyStatus: ['running', 'ready'],
@@ -86,21 +87,15 @@ export default {
               },
             })
           },
-          meta: () => {
-            const selectedLength = this.list.selectedItems.length
-            const notSelectedTooltip = selectedLength <= 0 ? this.$t('db.text_68') : ''
-            return {
-              validate: selectedLength,
-              tooltip: notSelectedTooltip,
-            }
-          },
         },
         {
           label: this.$t('db.text_213'),
+          requireListSelect: true,
           actions: (obj) => {
             return [
               {
                 label: this.$t('compute.text_283'),
+                requireListSelect: true,
                 permission: 'mongodbs_perform_set_user_metadata',
                 action: () => {
                   this.createDialog('SetTagDialog', {
@@ -116,6 +111,7 @@ export default {
               },
               {
                 label: this.$t('common_277'),
+                requireListSelect: true,
                 permission: 'mongodbs_update',
                 action: (row) => {
                   this.createDialog('ChangeDisableDelete', {
@@ -129,6 +125,7 @@ export default {
               {
                 label: this.$t('compute.perform_delete'),
                 permission: 'mongodbs_perform_delete',
+                requireListSelect: true,
                 action: () => {
                   this.createDialog('DeleteResDialog', {
                     vm: this,
@@ -140,28 +137,18 @@ export default {
                   })
                 },
                 meta: () => {
-                  const ret = {
-                    validate: false,
-                    tooltip: '',
-                  }
                   const someDisableDelete = this.list.selectedItems.some((item) => {
                     return this.booleanTransfer(item.disable_delete) && this.booleanTransfer(item.protected)
                   })
                   if (someDisableDelete) {
-                    ret.tooltip = this.$t('common.text00008')
-                    return ret
+                    return {
+                      validate: false,
+                      tooltip: this.$t('common.text00008'),
+                    }
                   }
                   return this.$getDeleteResult(this.list.selectedItems)
                 },
               }]
-          },
-          meta: () => {
-            const selectedLength = this.list.selectedItems.length
-            const notSelectedTooltip = selectedLength <= 0 ? this.$t('db.text_68') : ''
-            return {
-              validate: selectedLength,
-              tooltip: notSelectedTooltip,
-            }
           },
         },
       ],

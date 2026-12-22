@@ -137,22 +137,18 @@ export default {
               },
             })
           },
-          meta: () => {
-            return {
-              validate: this.list.selectedItems.length > 0,
-            }
-          },
+          requireListSelect: true,
         },
         {
           label: this.$t('db.text_213'),
+          requireListSelect: true,
           actions: (obj) => {
-            const selectedLength = this.list.selectedItems.length
-            const notSelectedTooltip = selectedLength <= 0 ? this.$t('db.text_68') : ''
             const isRunning = this.list.selectedItems.every(item => item.status.toLowerCase() === 'running')
             const notRunninTip = !isRunning ? this.$t('db.text_156') : null
             return [
               {
                 label: this.$t('db.text_239'),
+                requireListSelect: true,
                 permission: 'redis_elasticcaches_perform_flush_instance',
                 action: () => {
                   this.createDialog('RedisClearDataDialog', {
@@ -166,8 +162,8 @@ export default {
                 },
                 meta: () => {
                   const ret = {
-                    validate: selectedLength,
-                    tooltip: notSelectedTooltip,
+                    validate: true,
+                    tooltip: null,
                   }
                   // aws 和 azure禁用
                   let awsOrAzure = ''
@@ -185,6 +181,7 @@ export default {
               },
               {
                 label: this.$t('table.action.set_tag'),
+                requireListSelect: true,
                 permission: 'redis_elasticcaches_perform_set_user_metadata',
                 action: () => {
                   this.createDialog('SetTagDialog', {
@@ -201,6 +198,7 @@ export default {
               },
               {
                 label: this.$t('db.text_70'),
+                requireListSelect: true,
                 permission: 'redis_elasticcaches_perform_restart',
                 action: () => {
                   this.createDialog('RedisRestartdialog', {
@@ -214,10 +212,11 @@ export default {
                 },
                 meta: () => {
                   const isNotQcloud = this.list.selectedItems.every(item => item.brand !== 'Qcloud')
-                  const isQcloudTip = isNotQcloud ? null : this.$t('db.text_358')
+                  const isQcloudTip = !isNotQcloud ? this.$t('db.text_358') : null
+                  const tooltip = !isRunning ? notRunninTip : isQcloudTip
                   const ret = {
-                    validate: selectedLength && isRunning && isNotQcloud,
-                    tooltip: notSelectedTooltip || notRunninTip || isQcloudTip,
+                    validate: isRunning && isNotQcloud,
+                    tooltip,
                   }
                   // aws 和 azure禁用
                   let awsOrAzure = ''
@@ -235,6 +234,7 @@ export default {
               },
               {
                 label: this.$t('db.text_71'),
+                requireListSelect: true,
                 permission: 'redis_elasticcaches_perform_postpaid_expire',
                 action: () => {
                   this.createDialog('SetDurationDialog', {
@@ -276,6 +276,7 @@ export default {
               },
               {
                 label: this.$t('db.text_157'),
+                requireListSelect: true,
                 permission: 'redis_elasticcaches_perform_renew',
                 action: () => {
                   this.createDialog('RedisRenewDialog', {
@@ -299,6 +300,7 @@ export default {
               },
               {
                 label: this.$t('db.text_351'),
+                requireListSelect: true,
                 permission: 'redis_elasticcaches_perform_set_auto_renew',
                 action: () => {
                   this.createDialog('AutoRenewDialog', {
@@ -339,14 +341,6 @@ export default {
                 meta: () => this.$getDeleteResult(this.list.selectedItems),
               },
             ]
-          },
-          meta: () => {
-            const selectedLength = this.list.selectedItems.length
-            const notSelectedTooltip = selectedLength <= 0 ? this.$t('db.text_68') : ''
-            return {
-              validate: selectedLength,
-              tooltip: notSelectedTooltip,
-            }
           },
         },
       ],

@@ -64,6 +64,7 @@ export default {
         {
           label: this.$t('table.action.delete'),
           permission: 'samlusers_delete',
+          requireListSelect: true,
           action: () => {
             this.createDialog('DeleteResDialog', {
               vm: this,

@@ -1,3 +1,17 @@
+import i18n from '@/locales'
+
+function formatLlmServerStatus (vm, status) {
+  if (!status) return '-'
+  const key = `status.server.${status}`
+  return vm.$te(key) ? vm.$t(key) : status
+}
+
+function batchLlmStatusTooltip (vm, items, predicate) {
+  const blocked = items.find(item => !predicate(item))
+  if (!blocked) return null
+  return i18n.t('cloudenv.text_368', [formatLlmServerStatus(vm, blocked.status)])
+}
+
 export default {
   data () {
     return {
@@ -5,6 +19,7 @@ export default {
         {
           label: this.$t('compute.text_272'),
           permission: 'llms_perform_start',
+          requireListSelect: true,
           action: () => {
             this.createDialog('LlmBatchConfirmDialog', {
               data: this.list.selectedItems,
@@ -20,10 +35,12 @@ export default {
               validate: true,
               tooltip: null,
             }
-            ret.validate = this.list.selectedItems.length > 0
-            if (!ret.validate) return ret
             ret = this.$isValidateResourceLock(this.list.selectedItems, () => {
-              ret.validate = this.list.selectedItems.every(item => item.status === 'ready')
+              const items = this.list.selectedItems || []
+              ret.validate = items.every(item => item.status === 'ready')
+              if (!ret.validate && !ret.tooltip) {
+                ret.tooltip = batchLlmStatusTooltip(this, items, item => item.status === 'ready')
+              }
               return ret
             })
             return ret
@@ -32,6 +49,7 @@ export default {
         {
           label: this.$t('compute.text_274'),
           permission: 'llms_perform_restart',
+          requireListSelect: true,
           action: () => {
             this.createDialog('LlmBatchConfirmDialog', {
               data: this.list.selectedItems,
@@ -47,10 +65,13 @@ export default {
               validate: true,
               tooltip: null,
             }
-            ret.validate = this.list.selectedItems.length > 0
-            if (!ret.validate) return ret
             ret = this.$isValidateResourceLock(this.list.selectedItems, () => {
-              ret.validate = this.list.selectedItems.every(item => ['running', 'stop_fail', 'ready'].includes(item.status))
+              const items = this.list.selectedItems || []
+              const allowed = item => ['running', 'stop_fail', 'ready'].includes(item.status)
+              ret.validate = items.every(allowed)
+              if (!ret.validate && !ret.tooltip) {
+                ret.tooltip = batchLlmStatusTooltip(this, items, allowed)
+              }
               return ret
             })
             return ret
@@ -59,6 +80,7 @@ export default {
         {
           label: this.$t('common.text00043'),
           permission: 'llms_perform_syncstatus',
+          requireListSelect: true,
           action: () => {
             this.onManager('batchPerformAction', {
               steadyStatus: ['running', 'ready'],
@@ -67,19 +89,16 @@ export default {
               },
             })
           },
-          meta: () => {
-            return {
-              validate: this.list.selectedItems.length > 0,
-            }
-          },
         },
         {
           label: this.$t('compute.text_275'),
+          requireListSelect: true,
           actions: () => {
             return [
               {
                 label: this.$t('compute.perform_change_owner', [this.$t('dictionary.project')]),
                 permission: 'llms_perform_public',
+                requireListSelect: true,
                 action: () => {
                   this.createDialog('ChangeOwenrDialog', {
                     data: this.list.selectedItems,
@@ -89,18 +108,11 @@ export default {
                     resource: 'llms',
                   })
                 },
-                meta: () => {
-                  const ret = {
-                    validate: true,
-                    tooltip: null,
-                  }
-                  ret.validate = this.list.selectedItems.length > 0
-                  return ret
-                },
               },
               {
                 label: this.$t('compute.text_273'),
                 permission: 'llms_perform_stop',
+                requireListSelect: true,
                 action: () => {
                   this.createDialog('LlmBatchConfirmDialog', {
                     data: this.list.selectedItems,
@@ -116,10 +128,12 @@ export default {
                     validate: true,
                     tooltip: null,
                   }
-                  ret.validate = this.list.selectedItems.length > 0
-                  if (!ret.validate) return ret
                   ret = this.$isValidateResourceLock(this.list.selectedItems, () => {
-                    ret.validate = this.list.selectedItems.every(item => item.status === 'running')
+                    const items = this.list.selectedItems || []
+                    ret.validate = items.every(item => item.status === 'running')
+                    if (!ret.validate && !ret.tooltip) {
+                      ret.tooltip = batchLlmStatusTooltip(this, items, item => item.status === 'running')
+                    }
                     return ret
                   })
                   return ret
@@ -128,6 +142,7 @@ export default {
               {
                 label: this.$t('table.action.delete'),
                 permission: 'llms_delete',
+                requireListSelect: true,
                 action: () => {
                   this.createDialog('DeleteResDialog', {
                     vm: this,
@@ -138,18 +153,10 @@ export default {
                     onManager: this.onManager,
                   })
                 },
-                meta: () => {
-                  const ret = { validate: this.list.selected.length }
-                  if (this.list.selectedItems.some(item => !item.can_delete)) {
-                    ret.validate = false
-                    return ret
-                  }
-                  return ret
-                },
+                meta: () => this.$getDeleteResult(this.list.selectedItems),
               },
             ]
           },
-          meta: () => ({ validate: this.list.selectedItems.length > 0 }),
         },
       ],
     }

@@ -53,6 +53,7 @@ export default {
         {
           label: this.$t('table.action.delete'),
           permission: 'llm_images_delete',
+          requireListSelect: true,
           action: () => {
             this.createDialog('DeleteResDialog', {
               vm: this,
@@ -63,14 +64,7 @@ export default {
               onManager: this.onManager,
             })
           },
-          meta: () => {
-            const ret = { validate: this.list.selected.length }
-            if (this.list.selectedItems.some(item => !item.can_delete)) {
-              ret.validate = false
-              return ret
-            }
-            return ret
-          },
+          meta: () => this.$getDeleteResult(this.list.selectedItems),
         },
       ],
     }

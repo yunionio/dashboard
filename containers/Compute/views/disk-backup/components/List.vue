@@ -62,11 +62,13 @@ export default {
       groupActions: [
         {
           label: this.$t('compute.text_275'),
+          requireListSelect: true,
           actions: () => {
             return [
               {
                 label: this.$t('compute.perform_sync_status'),
                 permission: 'diskbackups_perform_syncstatus',
+                requireListSelect: true,
                 action: () => {
                   this.onManager('batchPerformAction', {
                     steadyStatus: ['running', 'ready'],
@@ -78,14 +80,15 @@ export default {
                 meta: () => {
                   const hasSaving = this.list.selectedItems.some(item => item.status === 'saving')
                   return {
-                    validate: this.list.selected.length && !hasSaving,
-                    tooltip: hasSaving ? this.$t('compute.text_1397') : '',
+                    validate: !hasSaving,
+                    tooltip: hasSaving ? this.$t('common.validate.status_not_allow', [this.$t('status.diskBackup.saving')]) : '',
                   }
                 },
               },
               {
                 label: this.$t('table.action.set_tag'),
                 permission: 'diskbackups_perform_set_user_metadata',
+                requireListSelect: true,
                 action: () => {
                   this.createDialog('SetTagDialog', {
                     data: this.list.selectedItems,
@@ -98,16 +101,11 @@ export default {
                     tipName: this.$t('compute.text_462'),
                   })
                 },
-                meta: () => {
-                  return {
-                    validate: this.list.selected.length,
-                    tooltip: null,
-                  }
-                },
               },
               {
                 label: this.$t('compute.perform_delete'),
                 permission: 'diskbackups_delete',
+                requireListSelect: true,
                 action: () => {
                   this.createDialog('DeleteResDialog', {
                     vm: this,
@@ -118,21 +116,10 @@ export default {
                     name: this.$t('compute.text_462'),
                   })
                 },
-                meta: () => {
-                  const ret = {
-                    validate: this.list.selected.length,
-                    tooltip: null,
-                  }
-                  if (this.list.selectedItems.some(item => !item.can_delete)) {
-                    ret.validate = false
-                    return ret
-                  }
-                  return ret
-                },
+                meta: () => this.$getDeleteResult(this.list.selectedItems),
               },
             ]
           },
-          meta: () => ({ validate: this.list.selectedItems.length > 0 }),
         },
       ],
     }

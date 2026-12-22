@@ -46,19 +46,13 @@ export default {
         },
         {
           label: this.$t('cloudenv.text_108'),
+          requireListSelect: true,
           action: () => {
             let serverPriceComparator = storage.get(PRICE_COMPARA_KEY_SUFFIX) || []
             const selectedIds = this.list.selectedItems.map(v => v.id)
             serverPriceComparator = serverPriceComparator.filter(v => !selectedIds.includes(v.id))
             storage.set(PRICE_COMPARA_KEY_SUFFIX, serverPriceComparator)
             this.refreshData()
-          },
-          meta: () => {
-            const ret = { validate: true }
-            if (this.list.selectedItems.length <= 0) {
-              ret.validate = false
-            }
-            return ret
           },
         },
       ],

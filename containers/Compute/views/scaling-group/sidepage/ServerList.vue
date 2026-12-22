@@ -141,6 +141,7 @@ export default {
         {
           label: this.$t('compute.text_950'),
           permission: 'server_perform_detach_scaling_group',
+          requireListSelect: true,
           action: (row) => {
             this.createDialog('ScalingGroupServerRemoveDialog', {
               title: this.$t('compute.text_950'),
@@ -157,6 +158,7 @@ export default {
         {
           label: this.$t('compute.text_950'),
           permission: 'server_perform_detach_scaling_group',
+          requireListSelect: true,
           action: (row) => {
             this.createDialog('ScalingGroupServerRemoveDialog', {
               title: this.$t('compute.text_950'),
@@ -166,11 +168,6 @@ export default {
               refresh: this.refresh,
               onManager: this.onManager,
             })
-          },
-          meta: (row) => {
-            return {
-              validate: !!this.list.selectedItems.length,
-            }
           },
         },
       ],

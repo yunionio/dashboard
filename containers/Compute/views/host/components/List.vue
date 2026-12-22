@@ -193,16 +193,24 @@ export default {
             ],
             metas: [
               () => {
-                const isDisable = !!this.list.selectedItems.find(item => !item.enabled)
-                return {
-                  validate: this.list.selectedItems.length && ownerDomain && isDisable,
+                if (!ownerDomain) {
+                  return { validate: false, tooltip: this.$t('common_716') }
                 }
+                const isDisable = !!this.list.selectedItems.find(item => !item.enabled)
+                if (!isDisable) {
+                  return { validate: false, tooltip: this.$t('compute.text_967') }
+                }
+                return { validate: true }
               },
               () => {
-                const isEnable = !!this.list.selectedItems.find(item => item.enabled)
-                return {
-                  validate: this.list.selectedItems.length && ownerDomain && isEnable,
+                if (!ownerDomain) {
+                  return { validate: false, tooltip: this.$t('common_716') }
                 }
+                const isEnable = !!this.list.selectedItems.find(item => item.enabled)
+                if (!isEnable) {
+                  return { validate: false, tooltip: this.$t('compute.text_965') }
+                }
+                return { validate: true }
               },
             ],
             extraMetas: [
@@ -222,6 +230,7 @@ export default {
           }),
           {
             label: this.$t('common.batchAction'),
+            requireListSelect: true,
             actions: () => {
               return [
                 getDomainChangeOwnerAction(this, {
@@ -257,6 +266,7 @@ export default {
                 {
                   label: this.$t('compute.text_540'),
                   permission: 'hosts_perform_set_schedtag',
+                  requireListSelect: true,
                   action: (obj) => {
                     this.createDialog('HostsAdjustLabelDialog', {
                       data: this.list.selectedItems,
@@ -266,7 +276,7 @@ export default {
                     })
                   },
                   meta: () => ({
-                    validate: this.list.selectedItems.length && ownerDomain,
+                    validate: ownerDomain,
                   }),
                   extraMeta: obj => {
                     return getDisabledProvidersActionMeta({
@@ -278,6 +288,9 @@ export default {
                 {
                   label: this.$t('compute.text_508'),
                   permission: 'hosts_perform_undo_convert',
+                  requireListSelect: {
+                    tooltip: () => this.$t('compute.text_509'),
+                  },
                   action: (obj) => {
                     // this.list.batchPerformAction('disable', null)
                     this.createDialog('HostUnconvertDialog', {
@@ -289,12 +302,6 @@ export default {
                     })
                   },
                   meta: () => {
-                    if (!this.list.selectedItems.length) {
-                      return {
-                        validate: false,
-                        tooltip: this.$t('compute.text_509'),
-                      }
-                    }
                     for (let i = 0; i < this.list.selectedItems.length; i++) {
                       const obj = this.list.selectedItems[i]
                       if (obj.host_type !== 'hypervisor') {
@@ -313,14 +320,20 @@ export default {
                           tooltip: this.$t('compute.text_512'),
                         }
                       } else if (!obj.is_baremetal) {
+                        if (obj.host_type === 'hypervisor') {
+                          return {
+                            validate: false,
+                            tooltip: this.$t('compute.tooltip.not_converted_hypervisor'),
+                          }
+                        }
                         return {
                           validate: false,
-                          tooltip: '',
+                          tooltip: this.$t('compute.tooltip.baremetal_not_support_op'),
                         }
                       } else if (!ownerDomain) {
                         return {
                           validate: false,
-                          tooltip: '',
+                          tooltip: this.$t('common_716'),
                         }
                       }
                     }
@@ -348,9 +361,18 @@ export default {
                       refresh: this.refresh,
                     })
                   },
-                  meta: () => ({
-                    validate: this.list.selectedItems.every(item => { return item.brand.toLowerCase() !== 'zstack' }) && ownerDomain,
-                  }),
+                  meta: () => {
+                    if (!ownerDomain) {
+                      return { validate: false, tooltip: this.$t('common_716') }
+                    }
+                    if (this.list.selectedItems.some(item => item.brand.toLowerCase() === 'zstack')) {
+                      return {
+                        validate: false,
+                        tooltip: this.$t('common.not_support_validate_tips', [HYPERVISORS_MAP.zstack?.label || 'ZStack']),
+                      }
+                    }
+                    return { validate: true }
+                  },
                   extraMeta: obj => {
                     return getDisabledProvidersActionMeta({
                       rows: this.list.selectedItems,
@@ -420,6 +442,7 @@ export default {
                     }
                     return {
                       validate: ownerDomain,
+                      tooltip: ownerDomain ? null : this.$t('common_716'),
                     }
                   },
                   extraMeta: obj => {
@@ -431,6 +454,7 @@ export default {
                 },
                 {
                   label: this.$t('table.action.set_tag'),
+                  requireListSelect: true,
                   permission: 'hosts_perform_set_user_metadata',
                   action: () => {
                     this.createDialog('SetTagDialog', {
@@ -454,6 +478,7 @@ export default {
                 {
                   label: this.$t('compute.perform_delete'),
                   permission: 'hosts_delete',
+                  requireListSelect: true,
                   action: () => {
                     this.createDialog('DeleteResDialog', {
                       vm: this,
@@ -484,11 +509,6 @@ export default {
                   },
                 },
               ]
-            },
-            meta: () => {
-              return {
-                validate: this.list.selected.length,
-              }
             },
           },
         ],

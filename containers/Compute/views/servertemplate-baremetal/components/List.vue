@@ -121,6 +121,7 @@ export default {
         {
           label: this.$t('compute.perform_delete'),
           permission: 'servertemplates_delete',
+          requireListSelect: true,
           action: () => {
             this.createDialog('DeleteResDialog', {
               vm: this,

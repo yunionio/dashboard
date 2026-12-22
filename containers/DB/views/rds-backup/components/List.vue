@@ -121,11 +121,13 @@ export default {
         },
         {
           label: this.$t('db.text_213'),
+          requireListSelect: true,
           actions: () => {
             return [
               {
                 label: this.$t('db.text_69'),
                 permission: 'rds_dbinstancebackups_perform_syncstatus',
+                requireListSelect: true,
                 action: () => {
                   this.onManager('batchPerformAction', {
                     steadyStatus: ['running', 'ready'],
@@ -138,6 +140,7 @@ export default {
               {
                 label: this.$t('db.text_42'),
                 permission: 'rds_dbinstancebackups_delete',
+                requireListSelect: true,
                 action: () => {
                   this.createDialog('DeleteResDialog', {
                     vm: this,
@@ -160,11 +163,6 @@ export default {
                 },
               },
             ]
-          },
-          meta: () => {
-            return {
-              validate: this.list.selected.length,
-            }
           },
         },
       ],

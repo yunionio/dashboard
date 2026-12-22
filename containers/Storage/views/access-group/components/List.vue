@@ -97,11 +97,13 @@ export default {
         },
         {
           label: this.$t('storage.text_33'),
+          requireListSelect: true,
           actions: (obj) => {
             return [
               {
                 label: this.$t('storage.text_36'),
                 permission: 'access_groups_delete',
+                requireListSelect: true,
                 action: () => {
                   this.createDialog('DeleteResDialog', {
                     vm: this,
@@ -113,15 +115,10 @@ export default {
                     onManager: this.onManager,
                   })
                 },
-                meta: () => {
-                  return {
-                    validate: this.list.allowDelete(),
-                  }
-                },
+                meta: () => this.$getDeleteResult(this.list.selectedItems),
               },
             ]
           },
-          meta: () => ({ validate: this.list.selectedItems.length > 0 }),
         },
       ],
     }

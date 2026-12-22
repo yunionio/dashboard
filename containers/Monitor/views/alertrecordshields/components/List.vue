@@ -37,6 +37,7 @@ export default {
         {
           label: this.$t('monitor.alerts.shield.dismiss'),
           permission: 'monitorresourcealerts_delete',
+          requireListSelect: true,
           action: () => {
             this.createDialog('DeleteResDialog', {
               vm: this,
@@ -47,11 +48,7 @@ export default {
               onManager: this.onManager,
             })
           },
-          meta: () => {
-            return {
-              validate: this.list.allowDelete(),
-            }
-          },
+          meta: () => this.$getDeleteResult(this.list.selectedItems),
         },
       ],
     }
