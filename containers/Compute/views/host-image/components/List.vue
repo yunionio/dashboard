@@ -74,12 +74,8 @@ export default {
           resource: 'guestimages',
         }, {
           permission: 'guestimages_perform_public,guestimages_perform_private',
+          requireListSelect: true,
           meta: () => {
-            if (!this.list.selectedItems || this.list.selectedItems.length <= 0) {
-              return {
-                validate: false,
-              }
-            }
             if (this.list.selectedItems.some(item => item.is_standard)) {
               return {
                 validate: false,
@@ -89,6 +85,7 @@ export default {
             if (this.list.selectedItems.some(item => !validateAction(item))) {
               return {
                 validate: false,
+                tooltip: this.$t('compute.tooltip.host_image_not_support'),
               }
             }
             // 1、管理后台视图可以对所有镜像进行操作；
@@ -103,6 +100,7 @@ export default {
               if (this.list.selectedItems.some(item => this.userInfo.projectId !== item.tenant_id)) {
                 return {
                   validate: false,
+                  tooltip: this.$t('common_716'),
                 }
               }
             }
@@ -110,6 +108,7 @@ export default {
               if (this.list.selectedItems.some(item => this.userInfo.projectDomainId !== item.domain_id)) {
                 return {
                   validate: false,
+                  tooltip: this.$t('common_716'),
                 }
               }
             }
@@ -120,10 +119,12 @@ export default {
         }),
         {
           label: this.$t('common.batchAction'),
+          requireListSelect: true,
           actions: () => {
             return [
               {
                 label: this.$t('compute.perform_change_owner', [this.$t('dictionary.project')]),
+                requireListSelect: true,
                 permission: 'guestimages_perform_change_owner',
                 action: () => {
                   this.createDialog('ChangeOwenrDialog', {
@@ -155,6 +156,7 @@ export default {
               },
               {
                 label: this.$t('table.action.set_tag'),
+                requireListSelect: true,
                 permission: 'guestimages_perform_set_user_metadata',
                 action: () => {
                   this.createDialog('SetTagDialog', {
@@ -171,6 +173,9 @@ export default {
               },
               {
                 label: this.$t('common_277'),
+                requireListSelect: {
+                  tooltip: () => this.$t('compute.text_616'),
+                },
                 permission: 'guestimages_update',
                 action: () => {
                   this.createDialog('ChangeDisableDelete', {
@@ -180,16 +185,10 @@ export default {
                     data: this.list.selectedItems,
                   })
                 },
-                meta: () => {
-                  const validate = this.list.selectedItems.length > 0
-                  return {
-                    validate: validate,
-                    tooltip: !validate && this.$t('compute.text_616'),
-                  }
-                },
               },
               {
                 label: this.$t('compute.perform_delete'),
+                requireListSelect: true,
                 permission: 'guestimages_delete',
                 action: () => {
                   this.createDialog('DeleteResDialog', {
@@ -208,11 +207,6 @@ export default {
                 meta: () => this.$getDeleteResult(this.list.selectedItems),
               },
             ]
-          },
-          meta: () => {
-            return {
-              validate: this.list.selectedItems && this.list.selectedItems.length > 0,
-            }
           },
         },
       ],

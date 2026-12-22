@@ -70,6 +70,9 @@ export default {
         {
           label: this.$t('k8s.text_201'),
           permission: 'k8s_priorityclasses_delete',
+          requireListSelect: {
+            tooltip: () => this.$t('k8s.text_204'),
+          },
           action: () => {
             const data = this.list.selectedItems
             this.createDialog('DeleteResDialog', {
@@ -85,12 +88,6 @@ export default {
             })
           },
           meta: () => {
-            if (this.list.selectedItems.length === 0) {
-              return {
-                validate: false,
-                tooltip: this.$t('k8s.text_204'),
-              }
-            }
             if (this.list.selectedItems.some(item => isSystemPriorityClass(item.name))) {
               return {
                 validate: false,

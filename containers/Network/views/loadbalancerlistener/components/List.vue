@@ -57,6 +57,7 @@ export default {
           {
             label: this.$t('network.text_366'),
             permission: 'lb_loadbalancerlisteners_update',
+            requireListSelect: true,
             action: () => {
               this.createDialog('LbListenerUpdateCertificate', {
                 vm: this,
@@ -68,11 +69,6 @@ export default {
               })
             },
             meta: () => {
-              if (this.list.selectedItems.length <= 0) {
-                return {
-                  validate: false,
-                }
-              }
               if (this.$store.getters.isAdminMode) {
                 const isOtherItem = this.list.selectedItems.every(item => item.project_domain !== this.list.selectedItems[0].project_domain)
                 if (isOtherItem) { // 存在不一样的 project_domain
@@ -121,6 +117,7 @@ export default {
         {
           label: this.$t('network.text_131'),
           permission: 'lb_loadbalancerlisteners_delete',
+          requireListSelect: true,
           action: () => {
             this.createDialog('DeleteResDialog', {
               vm: this,

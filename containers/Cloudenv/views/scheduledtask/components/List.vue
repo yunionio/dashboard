@@ -107,16 +107,18 @@ export default {
         },
         {
           label: this.$t('common.batchAction'),
+          requireListSelect: true,
           actions: () => {
             return [
               {
                 label: this.$t('cloudenv.text_334'),
+                requireListSelect: true,
                 permission: 'scheduledtasks_perform_enable',
                 action: () => {
                   this.list.batchPerformAction('enable', null, this.list.steadyStatus)
                 },
                 meta: () => {
-                  const validate = this.list.selectedItems.length && this.list.selectedItems.every(item => !item.enabled)
+                  const validate = this.list.selectedItems.every(item => !item.enabled)
                   return {
                     validate,
                     tooltip: !validate ? this.$t('cloudenv.text_429') : '',
@@ -125,6 +127,7 @@ export default {
               },
               {
                 label: this.$t('cloudenv.text_335'),
+                requireListSelect: true,
                 permission: 'scheduledtasks_perform_disable',
                 action: () => {
                   this.createDialog('ScheduledtaskDisabledDialog', {
@@ -134,7 +137,7 @@ export default {
                   })
                 },
                 meta: () => {
-                  const validate = this.list.selectedItems.length && this.list.selectedItems.every(item => item.enabled)
+                  const validate = this.list.selectedItems.every(item => item.enabled)
                   return {
                     validate,
                     tooltip: !validate ? this.$t('cloudenv.text_430') : '',
@@ -144,6 +147,7 @@ export default {
               {
                 label: this.$t('cloudenv.text_108'),
                 permission: 'scheduledtasks_delete',
+                requireListSelect: true,
                 action: () => {
                   this.createDialog('DeleteResDialog', {
                     vm: this,
@@ -154,15 +158,10 @@ export default {
                     onManager: this.onManager,
                   })
                 },
-                meta: () => {
-                  return {
-                    validate: this.list.allowDelete(),
-                  }
-                },
+                meta: () => this.$getDeleteResult(this.list.selectedItems),
               },
             ]
           },
-          meta: () => ({ validate: this.list.selectedItems.length > 0 }),
         },
       ],
     }

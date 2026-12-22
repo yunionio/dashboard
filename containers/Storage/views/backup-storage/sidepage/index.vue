@@ -81,6 +81,7 @@ export default {
             {
               label: this.$t('storage.text_90'),
               permission: 'hostbackupstorages_delete',
+              requireListSelect: true,
               action: () => {
                 this.createDialog('HostDetachBackupStorageDialog', {
                   title: this.$t('storage.text_90'),
@@ -89,11 +90,6 @@ export default {
                   list: this.list,
                   resId: me.getParams.backupstorage,
                 })
-              },
-              meta: () => {
-                return {
-                  validate: this.list.selectedItems.length > 0,
-                }
               },
             },
           ]

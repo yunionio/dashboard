@@ -74,10 +74,12 @@ export default {
         },
         {
           label: this.$t('system.text_166'),
+          requireListSelect: true,
           actions: () => {
             return [
               {
                 label: this.$t('system.management_notify_channels'),
+                requireListSelect: true,
                 permission: 'contacts_update',
                 action: () => {
                   this.createDialog('SetupNotifyChannelsDialog', {
@@ -106,6 +108,7 @@ export default {
               {
                 label: this.$t('system.text_129'),
                 permission: 'contacts_delete',
+                requireListSelect: true,
                 action: (obj) => {
                   this.createDialog('DeleteResDialog', {
                     vm: this,
@@ -119,11 +122,6 @@ export default {
                 meta: () => this.$getDeleteResult(this.list.selectedItems),
               },
             ]
-          },
-          meta: () => {
-            return {
-              validate: !!this.list.selectedItems.length,
-            }
           },
         },
       ],

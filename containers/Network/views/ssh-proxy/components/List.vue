@@ -81,10 +81,12 @@ export default {
         },
         {
           label: this.$t('network.text_200'),
+          requireListSelect: true,
           actions: () => {
             return [
               {
                 label: this.$t('network.text_349'),
+                requireListSelect: true,
                 permission: 'proxy_endpoints_update',
                 action: () => {
                   this.createDialog('UpdateSSHPortDialog', {
@@ -100,6 +102,7 @@ export default {
               {
                 label: this.$t('network.text_131'),
                 permission: 'proxy_endpoints_delete',
+                requireListSelect: true,
                 action: () => {
                   this.createDialog('DeleteResDialog', {
                     vm: this,
@@ -110,18 +113,9 @@ export default {
                     onManager: this.onManager,
                   })
                 },
-                meta: () => {
-                  return {
-                    validate: this.list.allowDelete(),
-                  }
-                },
+                meta: () => this.$getDeleteResult(this.list.selectedItems),
               },
             ]
-          },
-          meta: () => {
-            return {
-              validate: this.list.selected.length,
-            }
           },
         },
       ],

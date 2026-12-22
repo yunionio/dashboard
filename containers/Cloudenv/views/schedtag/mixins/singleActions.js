@@ -22,6 +22,7 @@ export default {
           }
           if (!this.isAdminMode) {
             ret.validate = false
+            ret.tooltip = i18n.t('cloudenv.text_315')
             return ret
           }
           return ret
@@ -53,6 +54,7 @@ export default {
                 }
                 if (!this.isAdminMode) {
                   ret.validate = false
+                  ret.tooltip = i18n.t('cloudenv.text_315')
                 }
                 return ret
               },
@@ -75,6 +77,7 @@ export default {
                 }
                 if (!this.isAdminMode) {
                   ret.validate = false
+                  ret.tooltip = i18n.t('cloudenv.text_315')
                 }
                 return ret
               },
@@ -96,14 +99,13 @@ export default {
                 })
               },
               meta: obj => {
-                const ret = {
-                  validate: obj.can_delete,
-                  tooltip: null,
-                }
                 if (!this.isAdminMode) {
-                  ret.validate = false
+                  return {
+                    validate: false,
+                    tooltip: i18n.t('cloudenv.text_315'),
+                  }
                 }
-                return ret
+                return this.$getDeleteResult(obj)
               },
             },
           ]

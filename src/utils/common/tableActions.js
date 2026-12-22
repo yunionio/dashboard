@@ -5,10 +5,47 @@ function getSelectedData (row, vm) {
   return row ? [row] : (vm.list && vm.list.selectedItems) || []
 }
 
+export function resolveBatchTooltip ({ tooltip } = {}) {
+  let resolved = tooltip
+  if (typeof tooltip === 'function') {
+    try {
+      resolved = tooltip()
+    } catch (e) {
+      resolved = null
+    }
+  }
+  if (resolved) return resolved
+  return i18n.t('common_278', [i18n.t('common_92')])
+}
+
+export function hasBatchSelection (rows) {
+  if (!rows) return false
+  if (Array.isArray(rows)) return rows.length > 0
+  if (rows.selectedItems && rows.selectedItems.length > 0) return true
+  if (rows.selected && rows.selected.length > 0) return true
+  return false
+}
+
+/** PageList `requireListSelect`：未选禁用 meta（rows 为 Header 传入的 selectedItems） */
+export function getListSelectMeta (rows, options = {}) {
+  if (!hasBatchSelection(rows)) {
+    return {
+      validate: false,
+      tooltip: resolveBatchTooltip(options),
+    }
+  }
+  return { validate: true }
+}
+
 export function disableDeleteAction (params = {}, dialogParams = {}) {
   const { name = i18n.t('common_92'), hidden } = dialogParams
-  const { list, onManager, columns, createDialog, ...optionParams } = params
-  const getData = (row) => row ? [row] : list.selectedItems
+  const list = params.list
+  const onManager = params.onManager
+  const columns = params.columns
+  const createDialog = params.createDialog
+  const permission = params.permission || dialogParams.permission
+  const extraMeta = params.extraMeta || dialogParams.extraMeta
+  const getData = (row) => row ? [row] : (list && list.selectedItems)
   const options = {
     label: i18n.t('common_277'),
     action: (row) => {
@@ -33,8 +70,22 @@ export function disableDeleteAction (params = {}, dialogParams = {}) {
       }
     },
     hidden,
-    ...optionParams,
   }
+  if (permission) options.permission = permission
+  if (extraMeta) options.extraMeta = extraMeta
+  let requireListSelect = params.requireListSelect || dialogParams.requireListSelect
+  if (requireListSelect === true) {
+    requireListSelect = { tooltip: () => i18n.t('common_278', [name]) }
+  }
+  if (requireListSelect) options.requireListSelect = requireListSelect
+  const passthroughKeys = ['label', 'permission', 'hidden', 'extraMeta', 'requireListSelect']
+  Object.keys(params).forEach((key) => {
+    if (passthroughKeys.includes(key)) return
+    if (['list', 'onManager', 'columns', 'createDialog'].includes(key)) return
+    if (options[key] === undefined && params[key] !== undefined) {
+      options[key] = params[key]
+    }
+  })
   return options
 }
 
@@ -69,9 +120,14 @@ export function getDomainChangeOwnerAction (vm, dialogParams = {}, params = {}) 
       const data = getSelectedData(row, vm)
       const ret = {
         validate: data && data.length > 0,
-        tooltip: null,
+        tooltip: data && data.length > 0 ? null : resolveBatchTooltip(),
       }
-      if (!store.getters.l3PermissionEnable || !store.getters.isAdminMode) ret.validate = false
+      if (!store.getters.l3PermissionEnable || !store.getters.isAdminMode) {
+        ret.validate = false
+        ret.tooltip = !store.getters.l3PermissionEnable
+          ? i18n.t('common_281')
+          : i18n.t('common_716')
+      }
       if (data.some(item => item.is_public && item.public_scope !== 'none')) {
         ret.validate = false
         ret.tooltip = i18n.t('common_280')
@@ -83,6 +139,7 @@ export function getDomainChangeOwnerAction (vm, dialogParams = {}, params = {}) 
     options.permission = params.permission
   }
   if (params.extraMeta) options.extraMeta = params.extraMeta
+  if (params.requireListSelect) options.requireListSelect = params.requireListSelect
   return options
 }
 
@@ -125,17 +182,14 @@ export function getSetPublicAction (vm, dialogParams = {}, params = {}) {
       const data = getSelectedData(row, vm)
       const ret = {
         validate: data && data.length > 0,
-        tooltip: null,
+        tooltip: data && data.length > 0 ? null : resolveBatchTooltip(),
       }
-      // 不管是否开启了三级权限都可以设置共享 -> luxiangjie
-      // if (!store.getters.l3PermissionEnable) {
-      //   ret.validate = false
-      //   return ret
-      // }
+      if (!ret.validate) return ret
       // 如果是域资源则只有管理员可以设置
       if (scope === 'domain') {
         if (!store.getters.isAdminMode) {
           ret.validate = false
+          ret.tooltip = i18n.t('common_716')
           return ret
         }
       }
@@ -152,12 +206,14 @@ export function getSetPublicAction (vm, dialogParams = {}, params = {}) {
         }
       }
       ret.validate = false
+      ret.tooltip = i18n.t('common_716')
       return ret
     },
   }
   if (params.permission) options.permission = params.permission
   if (params.extraMeta) options.extraMeta = params.extraMeta
   if (params.hidden) options.hidden = params.hidden
+  if (params.requireListSelect) options.requireListSelect = params.requireListSelect
   return options
 }
 
@@ -197,12 +253,13 @@ export function getSetApplicationScopeAction (vm, dialogParams = {}, params = {}
       const data = getSelectedData(row, vm)
       const ret = {
         validate: data && data.length > 0,
-        tooltip: null,
+        tooltip: data && data.length > 0 ? null : resolveBatchTooltip(),
       }
-      // 如果是域资源则只有管理员可以设置
+      if (!ret.validate) return ret
       if (scope === 'domain') {
         if (!store.getters.isAdminMode) {
           ret.validate = false
+          ret.tooltip = i18n.t('common_716')
           return ret
         }
       }
@@ -219,12 +276,14 @@ export function getSetApplicationScopeAction (vm, dialogParams = {}, params = {}
         }
       }
       ret.validate = false
+      ret.tooltip = i18n.t('common_716')
       return ret
     },
   }
   if (params.permission) options.permission = params.permission
   if (params.extraMeta) options.extraMeta = params.extraMeta
   if (params.hidden) options.hidden = params.hidden
+  if (params.requireListSelect) options.requireListSelect = params.requireListSelect
   return options
 }
 
@@ -232,8 +291,21 @@ export function getEnabledSwitchActions (vm, row, permissions = [], params = {})
   if (!vm) {
     throw Error('not found vm instance')
   }
-  const { resourceName = '', fields, actions, metas, extraMetas } = params
-  // const data = getSelectedData(row, vm)
+  const {
+    resourceName = '',
+    fields,
+    actions,
+    metas,
+    extraMetas,
+    resource: paramResource,
+    requireListSelect: requireListSelectParam,
+  } = params
+  let requireListSelect = true
+  if (requireListSelectParam === false) {
+    requireListSelect = null
+  } else if (requireListSelectParam != null) {
+    requireListSelect = requireListSelectParam
+  }
   const openDialog = (rowItem, type, index) => {
     const { list = {} } = vm
     const { resource } = list
@@ -242,7 +314,7 @@ export function getEnabledSwitchActions (vm, row, permissions = [], params = {})
       resourceName,
       vm,
       data: rowItem ? [rowItem] : getSelectedData(row, vm),
-      resource: vm.resource || resource,
+      resource: paramResource || vm.resource || resource,
       onManager: vm.onManager,
       refresh: vm.refresh,
       columns: vm.columns,
@@ -259,7 +331,7 @@ export function getEnabledSwitchActions (vm, row, permissions = [], params = {})
   const btns = ['enable', 'disable'].map((type, index) => {
     const _permissions = permissions || []
     const data = getSelectedData(row, vm)
-    return {
+    const btn = {
       permission: _permissions[index],
       label: i18n.t('status.enabled')[type],
       action: (rowItem) => openDialog(rowItem, type, index),
@@ -269,16 +341,21 @@ export function getEnabledSwitchActions (vm, row, permissions = [], params = {})
           return meta && meta(rowItem)
         }
         const item = (data && data.length === 1) ? data[0] : rowItem
-        // 批量选择1条，或者单个操作
         if (item) {
           const validate = index ? item.enabled : !item.enabled
+          let tooltip = null
+          if (!validate) {
+            tooltip = index
+              ? i18n.t('common.enabled_switch.already_disabled')
+              : i18n.t('common.enabled_switch.already_enabled')
+          }
           return {
             validate,
+            tooltip,
           }
         }
-        // 批量N条操作
         return {
-          validate: data.length > 0, // 批量数量大于0才可以操作
+          validate: true,
         }
       },
       extraMeta: (rowItem) => {
@@ -289,6 +366,10 @@ export function getEnabledSwitchActions (vm, row, permissions = [], params = {})
         return { validate: true }
       },
     }
+    if (requireListSelect) {
+      btn.requireListSelect = requireListSelect
+    }
+    return btn
   })
   return btns
 }

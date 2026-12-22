@@ -132,6 +132,7 @@ export default {
             },
             {
               label: this.$t('storage.text_90'),
+              requireListSelect: true,
               action: () => {
                 this.createDialog('UnAssociatedHostDialog', {
                   title: this.$t('storage.text_90'),
@@ -143,7 +144,8 @@ export default {
               },
               meta: () => {
                 return {
-                  validate: this.list.selectedItems.length > 0 && me.isBlockStorage,
+                  validate: me.isBlockStorage,
+                  tooltip: !me.isBlockStorage && this.$t('storage.text_67', [STORAGE_TYPES[me.detailData.storage_type] || me.detailData.storage_type]),
                 }
               },
             },

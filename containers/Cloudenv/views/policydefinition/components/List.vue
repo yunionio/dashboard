@@ -50,14 +50,9 @@ export default {
         {
           label: this.$t('cloudenv.text_354'),
           permission: 'policydefinition_perform_syncstatus',
+          requireListSelect: { tooltip: this.$t('common_278', [this.$t('cloudenv.text_21')]) },
           action: () => {
             this.list.batchPerformAction('syncstatus', {}, { status: Object.values(expectStatus.policydefinition).flat() })
-          },
-          meta: () => {
-            return {
-              validate: this.list.selectedItems && this.list.selectedItems.length > 0,
-              tooltip: '',
-            }
           },
         },
       ],

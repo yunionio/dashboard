@@ -131,13 +131,12 @@ export default {
               },
             })
           },
-          meta: () => ({
-            validate: this.list.selected.length,
-          }),
+          requireListSelect: true,
         },
         {
           label: this.$t('compute.perform_delete'),
           permission: 'snapshots_delete',
+          requireListSelect: true,
           action: () => {
             this.createDialog('DeleteResDialog', {
               vm: this,
@@ -149,20 +148,17 @@ export default {
             })
           },
           meta: () => {
-            const ret = {
-              validate: this.list.selected.length,
-              tooltip: null,
-            }
-            if (this.list.selectedItems.some(item => !item.can_delete)) {
-              ret.validate = false
-              return ret
+            const deleteResult = this.$getDeleteResult(this.list.selectedItems)
+            if (!deleteResult.validate) {
+              return deleteResult
             }
             if (this.list.selectedItems.some(item => item.is_sub_snapshot)) {
-              ret.validate = false
-              ret.tooltip = this.$t('compute.text_1062')
-              return ret
+              return {
+                validate: false,
+                tooltip: this.$t('compute.text_1062'),
+              }
             }
-            return ret
+            return { validate: true }
           },
         },
       ],

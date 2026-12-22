@@ -295,17 +295,24 @@ export default {
                 if (obj.cloud_env === 'public') {
                   return {
                     validate: false,
+                    tooltip: i18n.t('compute.tooltip.public_cloud_not_support'),
                   }
                 }
                 if (obj.guest && !guestStatus.includes(obj.guest_status)) {
                   return {
                     validate: false,
+                    tooltip: i18n.t('compute.text_1306', [
+                      [
+                        i18n.t('status.server.running'),
+                        i18n.t('status.server.ready'),
+                      ].join('，'),
+                    ]),
                   }
                 }
-                if (!obj.guest && obj.storage_type === 'local') {
+                if (!obj.guest && obj.provider === HYPERVISORS_MAP.kvm.provider) {
                   return {
                     validate: false,
-                    tooltip: '',
+                    tooltip: i18n.t('compute.tooltip.disk_backup_need_guest'),
                   }
                 }
                 return {

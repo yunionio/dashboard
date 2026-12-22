@@ -138,12 +138,16 @@ export default {
         },
         {
           label: this.$t('storage.text_33'),
+          requireListSelect: {
+            tooltip: () => this.$t('storage.filesystem.select.at.least.one'),
+          },
           actions: (obj) => {
-            const selectedLength = this.list.selectedItems.length
-            const notSelectedTooltip = selectedLength <= 0 ? this.$t('storage.filesystem.select.at.least.one') : ''
             return [
               {
                 label: this.$t('compute.text_283'),
+                requireListSelect: {
+                  tooltip: () => this.$t('storage.filesystem.select.at.least.one'),
+                },
                 permission: 'file_systems_perform_set_user_metadata',
                 action: () => {
                   this.createDialog('SetTagDialog', {
@@ -159,6 +163,9 @@ export default {
               },
               {
                 label: this.$t('storage.text_100'),
+                requireListSelect: {
+                  tooltip: () => this.$t('storage.filesystem.select.at.least.one'),
+                },
                 permission: 'file_systems_perform_syncstatus',
                 action: () => {
                   this.onManager('batchPerformAction', {
@@ -168,13 +175,12 @@ export default {
                     },
                   })
                 },
-                meta: () => ({
-                  validate: selectedLength,
-                  tooltip: notSelectedTooltip,
-                }),
               },
               {
                 label: this.$t('common_641', [this.$t('dictionary.project')]),
+                requireListSelect: {
+                  tooltip: () => this.$t('storage.filesystem.select.at.least.one'),
+                },
                 action: () => {
                   this.createDialog('ChangeOwenrDialog', {
                     data: this.list.selectedItems,
@@ -185,13 +191,11 @@ export default {
                   })
                 },
                 meta: () => {
-                  const ret = {
-                    validate: false,
-                    tooltip: '',
-                  }
                   if (this.isProjectMode) {
-                    ret.tooltip = this.$t('storage.check_sys_permission', [this.$t('dictionary.domain')])
-                    return ret
+                    return {
+                      validate: false,
+                      tooltip: this.$t('storage.check_sys_permission', [this.$t('dictionary.domain')]),
+                    }
                   }
                   return {
                     validate: true,
@@ -216,20 +220,9 @@ export default {
                     onManager: this.onManager,
                   })
                 },
-                meta: () => {
-                  return {
-                    validate: this.list.allowDelete(),
-                  }
-                },
+                meta: () => this.$getDeleteResult(this.list.selectedItems),
               },
             ]
-          },
-          meta: () => {
-            const selectedLength = this.list.selectedItems.length
-            return {
-              validate: selectedLength,
-              tooltip: '',
-            }
           },
         },
       ],
