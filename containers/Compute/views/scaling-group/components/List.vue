@@ -98,11 +98,13 @@ export default {
         },
         {
           label: this.$t('common.batchAction'),
+          requireListSelect: true,
           actions: () => {
             return [
               {
                 label: this.$t('compute.text_656'),
                 permission: 'scalinggroups_perform_enable',
+                requireListSelect: true,
                 action: () => {
                   this.createDialog('ScalingGroupEnable', {
                     data: this.list.selectedItems,
@@ -110,13 +112,11 @@ export default {
                     onManager: this.onManager,
                   })
                 },
-                meta: () => ({
-                  validate: this.list.selectedItems.length,
-                }),
               },
               {
                 label: this.$t('compute.text_569'),
                 permission: 'scalinggroups_perform_disable',
+                requireListSelect: true,
                 action: () => {
                   this.createDialog('ScalingGroupDisable', {
                     data: this.list.selectedItems,
@@ -124,13 +124,11 @@ export default {
                     onManager: this.onManager,
                   })
                 },
-                meta: () => ({
-                  validate: this.list.selectedItems.length,
-                }),
               },
               {
                 label: this.$t('compute.perform_delete'),
                 permission: 'scalinggroups_delete',
+                requireListSelect: true,
                 action: () => {
                   this.createDialog('DeleteResDialog', {
                     title: this.$t('compute.perform_delete'),
@@ -145,9 +143,6 @@ export default {
               },
             ]
           },
-          meta: () => ({
-            validate: this.list.selectedItems.length > 0,
-          }),
         },
       ],
     }

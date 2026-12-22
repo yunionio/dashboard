@@ -91,6 +91,7 @@ export default {
         },
         {
           label: this.$t('common.batchAction'),
+          requireListSelect: true,
           actions: obj => {
             return [
               // 启用禁用
@@ -122,6 +123,7 @@ export default {
               {
                 label: this.$t('system.text_129'),
                 permission: 'subscribers_delete',
+                requireListSelect: true,
                 fields: ['resource_scope', 'enabled', 'type', 'receivers'],
                 action: () => {
                   this.createDialog('DeleteResDialog', {
@@ -137,14 +139,6 @@ export default {
                 meta: () => this.$getDeleteResult(this.list.selectedItems),
               },
             ]
-          },
-          meta: () => {
-            let validate = true
-            if (this.list.selectedItems.length <= 0) {
-              validate = false
-            }
-
-            return { validate }
           },
         },
       ],

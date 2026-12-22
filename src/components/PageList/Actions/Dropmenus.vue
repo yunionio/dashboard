@@ -3,7 +3,7 @@
     v-model="visible"
     :trigger="['click']"
     @visibleChange="handleVisibleChange">
-    <action-button ref="dropdown-button" :class="{ 'ml-2': group }" :button-size="buttonSize" :row="row" :item="item" :button-type="buttonType" :button-style="buttonStyle" :button-block="buttonBlock" popover-trigger @clear-selected="clearSelected" />
+    <action-button ref="dropdown-button" :class="{ 'ml-2': group }" :button-size="buttonSize" :row="row" :rows="rows" :item="item" :button-type="buttonType" :button-style="buttonStyle" :button-block="buttonBlock" popover-trigger @clear-selected="clearSelected" />
     <a-menu slot="overlay">
       <template v-if="!isSubmenus">
         <template v-for="item of options">
@@ -14,6 +14,7 @@
               :button-style="{ fontSize: '12px' }"
               :item="item"
               :row="row"
+              :rows="rows"
               @hidden-popover="hiddenPopover"
               @clear-selected="clearSelected" />
           </a-menu-item>
@@ -27,6 +28,7 @@
                 <action-button
                   :item="submenu"
                   :row="row"
+                  :rows="rows"
                   button-size="small"
                   :button-block="true"
                   :button-style="{ fontSize: '12px' }"
@@ -72,6 +74,9 @@ export default {
     },
     buttonBlock: {
       type: Boolean,
+    },
+    rows: {
+      type: Array,
     },
   },
   data () {

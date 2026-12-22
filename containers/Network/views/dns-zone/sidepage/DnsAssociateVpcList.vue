@@ -105,6 +105,7 @@ export default {
         {
           label: this.$t('cloudenv.text_452'),
           permission: 'dns_zones_remove_vpcs',
+          requireListSelect: true,
           action: () => {
             this.createDialog('RemoveVpcDialog', {
               title: this.$t('cloudenv.text_452'),
@@ -118,10 +119,6 @@ export default {
           meta: () => {
             const ret = this.$isOwner(this.data)
             if (!ret.validate) return ret
-            if (!this.list.selectedItems.length) {
-              ret.validate = false
-              return ret
-            }
             if (!this.isAvailable) {
               ret.validate = false
               ret.tooltip = this.$t('network.text_730')

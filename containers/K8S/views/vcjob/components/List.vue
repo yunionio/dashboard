@@ -80,6 +80,9 @@ export default {
         {
           label: this.$t('k8s.text_201'),
           permission: 'k8s_vcjobs_delete',
+          requireListSelect: {
+            tooltip: () => this.$t('k8s.text_204'),
+          },
           action: () => {
             const data = this.list.selectedItems
             const requestData = {
@@ -100,17 +103,13 @@ export default {
           meta: () => {
             let validate = true
             let tooltip = ''
-            if (this.list.selectedItems.length > 0) {
-              const namespaces = this.list.selectedItems.map(v => v.namespace)
-              const unique = Array.from(new Set(namespaces))
-              if (unique.length > 1) {
-                validate = false
-                tooltip = this.$t('k8s.text_203')
-              }
-            } else {
+            const namespaces = this.list.selectedItems.map(v => v.namespace)
+            const unique = Array.from(new Set(namespaces))
+            if (unique.length > 1) {
               validate = false
-              tooltip = this.$t('k8s.text_204')
+              tooltip = this.$t('k8s.text_203')
             }
+
             return {
               validate,
               tooltip,

@@ -20,6 +20,7 @@ import WindowsMixin from '@/mixins/windows'
 import ListMixin from '@/mixins/list'
 import ResTemplateListMixin from '@/mixins/resTemplateList'
 import GlobalSearchMixin from '@/mixins/globalSearch'
+import { BRAND_MAP } from '@/constants'
 import { typeClouds } from '@/utils/common/hypervisor'
 import { isCE } from '@/utils/utils'
 import CancelSyncMixin from '@Cloudenv/views/cloudaccountsynctasks/mixins/cancelSync'
@@ -111,11 +112,13 @@ export default {
         },
         {
           label: this.$t('common.batchAction'),
+          requireListSelect: true,
           actions: () => {
             const ownerDomain = this.$store.getters.isAdminMode || this.list.selectedItems.every(obj => obj.domain_id === this.$store.getters.userInfo.projectDomainId)
             return [
               {
                 label: this.$t('cloudenv.sync_account'),
+                requireListSelect: true,
                 permission: 'cloudaccounts_perform_sync',
                 action: () => {
                   // this.list.batchPerformAction('sync', { full_sync: true, force: true }, this.list.steadyStatus)
@@ -146,6 +149,7 @@ export default {
               // },
               {
                 label: this.$t('cloudenv.text_107'),
+                requireListSelect: true,
                 permission: 'cloudaccounts_perform_sync',
                 action: () => {
                   this.list.batchPerformAction('sync', null, this.list.steadyStatus)
@@ -154,6 +158,7 @@ export default {
               },
               {
                 label: this.$t('cloudenv.read_only'),
+                requireListSelect: true,
                 permission: 'cloudaccounts_update',
                 action: () => {
                   this.createDialog('CloudaccountSetReadOnlyDialog', {
@@ -163,23 +168,25 @@ export default {
                   })
                 },
                 meta: () => {
+                  const denied = [
+                    providerMap.vmware.key,
+                    providerMap.jdcloud.key,
+                    providerMap.ecloud.key,
+                    providerMap.s3.key,
+                    providerMap.ceph.key,
+                    providerMap.xsky.key,
+                  ]
+                  const bad = this.list.selectedItems.find(item => denied.includes(item.brand))
                   return {
-                    validate: !this.list.selectedItems.some(item => {
-                      return [
-                        providerMap.vmware.key,
-                        providerMap.jdcloud.key,
-                        providerMap.ecloud.key,
-                        providerMap.s3.key,
-                        providerMap.ceph.key,
-                        providerMap.xsky.key,
-                      ].includes(item.brand)
-                    }),
+                    validate: !bad,
+                    tooltip: bad ? this.$t('cloudenv.text_605', [BRAND_MAP[bad.brand]?.label || bad.brand]) : null,
                   }
                 },
               },
               {
                 label: this.$t('cloudenv.set_project_mapping'),
                 permission: 'cloudaccounts_perform_project_mapping',
+                requireListSelect: true,
                 action: () => {
                   this.createDialog('CloudaccountSetPojectmappingDialog', {
                     data: this.list.selectedItems,
@@ -187,15 +194,11 @@ export default {
                     onManager: this.onManager,
                   })
                 },
-                meta: () => {
-                  return {
-                    validate: !!this.list.selectedItems.length,
-                  }
-                },
               },
               {
                 label: this.$t('cloudenv.action.update_credential'),
                 permission: 'cloudaccounts_update',
+                requireListSelect: true,
                 action: () => {
                   this.createDialog('CloudaccountRerunBillDialog', {
                     data: this.list.selectedItems,
@@ -204,15 +207,16 @@ export default {
                   })
                 },
                 meta: () => {
-                  const ret = { validate: !!this.list.selectedItems.length }
-                  if (!ret.validate) return ret
+                  const ret = { validate: true, tooltip: null }
                   this.list.selectedItems.map(obj => {
                     const ownerDomain = this.isAdminMode || obj.domain_id === this.userInfo.projectDomainId
                     if (!ownerDomain) {
                       ret.validate = false
+                      ret.tooltip = ret.tooltip || this.$t('common_716')
                     }
                     if (obj.status === 'deleted') {
                       ret.validate = false
+                      ret.tooltip = ret.tooltip || this.$t('cloudenv.text_368', [this.$t('status.cloudaccount.deleted')])
                     }
                     if (!obj.tenant_id) {
                       ret.validate = false
@@ -248,21 +252,33 @@ export default {
                 ],
                 metas: [
                   () => {
-                    const isDisable = !!this.list.selectedItems.find(item => !item.enabled)
-                    return {
-                      validate: this.list.selectedItems.length && ownerDomain && isDisable,
+                    if (!ownerDomain) {
+                      return { validate: false, tooltip: this.$t('common_716') }
                     }
+                    const isDisable = !!this.list.selectedItems.find(item => !item.enabled)
+                    if (!isDisable) {
+                      return {
+                        validate: false,
+                        tooltip: this.$t('cloudenv.text_368', [this.$t('status.enabled.true')]),
+                      }
+                    }
+                    return { validate: true }
                   },
                   () => {
-                    const isEnable = !!this.list.selectedItems.find(item => item.enabled)
-                    return {
-                      validate: this.list.selectedItems.length && ownerDomain && isEnable,
+                    if (!ownerDomain) {
+                      return { validate: false, tooltip: this.$t('common_716') }
                     }
+                    const isEnable = !!this.list.selectedItems.find(item => item.enabled)
+                    if (!isEnable) {
+                      return { validate: false, tooltip: this.$t('cloudenv.text_312') }
+                    }
+                    return { validate: true }
                   },
                 ],
               }),
               {
                 label: this.$t('cloudenv.text_108'),
+                requireListSelect: true,
                 permission: 'cloudaccounts_delete',
                 action: () => {
                   const supportBillBrands = ['Aws', 'Aliyun', 'Google', 'Huawei', 'Azure', 'Qcloud', 'Ksyun', 'OracleCloud']
@@ -316,15 +332,11 @@ export default {
                   }
                   return {
                     validate: ownerDomain,
+                    tooltip: ownerDomain ? null : this.$t('common_716'),
                   }
                 },
               },
             ]
-          },
-          meta: () => {
-            return {
-              validate: this.list.selectedItems && this.list.selectedItems.length > 0,
-            }
           },
         },
       ],

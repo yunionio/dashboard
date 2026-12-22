@@ -151,12 +151,11 @@ export default {
               },
             })
           },
-          meta: () => ({
-            validate: this.list.selectedItems.length > 0,
-          }),
+          requireListSelect: true,
         },
         {
           label: this.$t('table.action.delete'),
+          requireListSelect: true,
           action: () => {
             this.createDialog('DeleteResDialog', {
               vm: this,
@@ -167,13 +166,7 @@ export default {
               onManager: this.onManager,
             })
           },
-          meta: () => {
-            const ret = { validate: this.list.selected.length }
-            if (this.list.selectedItems.some(item => !item.can_delete)) {
-              ret.validate = false
-            }
-            return ret
-          },
+          meta: () => this.$getDeleteResult(this.list.selectedItems),
         },
       ],
     }
@@ -204,7 +197,10 @@ export default {
     getBatchLifecycleMeta (metaFn) {
       const items = this.list.selectedItems || []
       if (!items.length) {
-        return { validate: false }
+        return {
+          validate: false,
+          tooltip: this.$t('common_278', [this.$t('aice.llm_deployment')]),
+        }
       }
       for (const item of items) {
         const meta = metaFn(item, this)

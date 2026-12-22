@@ -64,6 +64,7 @@ export default {
         {
           label: this.$t('helm.text_69'),
           permission: 'k8s_releases_delete',
+          requireListSelect: true,
           action: () => {
             const data = this.list.selectedItems
             this.createDialog('DeleteResDialog', {

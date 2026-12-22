@@ -15,8 +15,10 @@ export default {
           })
         },
         meta: (obj) => {
+          const validate = !obj.enabled
           return {
-            validate: !obj.enabled,
+            validate,
+            tooltip: validate ? null : i18n.t('cloudenv.text_368', [i18n.t('status.enabled.true')]),
           }
         },
       },
@@ -33,8 +35,10 @@ export default {
           })
         },
         meta: (obj) => {
+          const validate = obj.enabled
           return {
-            validate: obj.enabled,
+            validate,
+            tooltip: validate ? null : i18n.t('cloudenv.text_368', [i18n.t('status.enabled.false')]),
           }
         },
       },

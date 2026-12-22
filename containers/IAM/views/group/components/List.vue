@@ -83,6 +83,7 @@ export default {
         {
           label: this.$t('system.text_129'),
           permission: 'groupss_delete',
+          requireListSelect: true,
           action: () => {
             this.createDialog('DeleteResDialog', {
               vm: this,
@@ -93,11 +94,7 @@ export default {
               name: this.$t('dictionary.group'),
             })
           },
-          meta: () => {
-            return {
-              validate: this.list.selectedItems.length > 0 && this.list.selectedItems.every(item => item.can_delete),
-            }
-          },
+          meta: () => this.$getDeleteResult(this.list.selectedItems),
         },
       ],
     }

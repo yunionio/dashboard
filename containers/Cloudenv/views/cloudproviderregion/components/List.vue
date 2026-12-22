@@ -65,6 +65,7 @@ export default {
       groupActions: [
         {
           label: this.$t('cloudenv.text_363'),
+          requireListSelect: true,
           action: () => {
             this.createDialog('cloudproviderregionsSetAutoSyncDialog', {
               data: this.list.selectedItems,
@@ -72,11 +73,6 @@ export default {
               refresh: this.refresh,
               cloudproviderId: this.cloudproviderId,
             })
-          },
-          meta: () => {
-            return {
-              validate: this.list.selectedItems.length,
-            }
           },
         },
       ],

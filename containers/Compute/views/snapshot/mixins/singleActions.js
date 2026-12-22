@@ -18,7 +18,10 @@ export default {
         meta: obj => {
           const brand = obj.brand && obj.brand.toLowerCase()
           if (!obj.disk_name) {
-            return { validate: false }
+            return {
+              validate: false,
+              tooltip: i18n.t('compute.tooltip.snapshot_no_disk'),
+            }
           }
           if (brand && RollbackDiskValidate[brand]) {
             return { ...RollbackDiskValidate[brand](obj) }

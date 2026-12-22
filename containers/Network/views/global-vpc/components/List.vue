@@ -86,10 +86,12 @@ export default {
         },
         {
           label: this.$t('common.batchAction'),
+          requireListSelect: true,
           actions: () => {
             return [
               {
                 label: this.$t('network.text_201'),
+                requireListSelect: true,
                 permission: 'network_globalvpcs_perform_syncstatus',
                 action: () => {
                   this.onManager('batchPerformAction', {
@@ -126,6 +128,7 @@ export default {
               }),
               {
                 label: this.$t('table.action.set_tag'),
+                requireListSelect: true,
                 permission: 'network_globalvpcs_perform_set_user_metadata',
                 action: () => {
                   this.createDialog('SetTagDialog', {
@@ -154,6 +157,7 @@ export default {
               {
                 label: this.$t('network.text_131'),
                 permission: 'network_globalvpcs_delete',
+                requireListSelect: true,
                 action: () => {
                   this.createDialog('DeleteResDialog', {
                     vm: this,
@@ -164,18 +168,9 @@ export default {
                     onManager: this.onManager,
                   })
                 },
-                meta: () => {
-                  return {
-                    validate: this.list.allowDelete(),
-                  }
-                },
+                meta: () => this.$getDeleteResult(this.list.selectedItems),
               },
             ]
-          },
-          meta: () => {
-            return {
-              validate: this.list.selectedItems && this.list.selectedItems.length,
-            }
           },
         },
       ],

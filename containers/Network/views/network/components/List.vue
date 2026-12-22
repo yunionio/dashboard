@@ -197,10 +197,12 @@ export default {
         },
         {
           label: this.$t('common.batchAction'),
+          requireListSelect: true,
           actions: () => {
             return [
               {
                 label: this.$t('network.text_606'),
+                requireListSelect: true,
                 permission: 'networks_update',
                 action: () => {
                   this.$router.push({ path: '/network/batch-edit', query: { id: this.list.selectedItems.map((item) => { return item.id }) } })
@@ -235,6 +237,7 @@ export default {
               },
               {
                 label: this.$t('network.text_225', [this.$t('dictionary.project')]),
+                requireListSelect: true,
                 permission: 'networks_perform_change_owner',
                 action: () => {
                   this.createDialog('ChangeOwenrDialog', {
@@ -246,19 +249,18 @@ export default {
                   })
                 },
                 meta: () => {
-                  const ret = {
-                    validate: false,
-                    tooltip: '',
-                  }
                   if (this.isProjectMode) {
-                    ret.tooltip = this.$t('monitor.text_9', [this.$t('dictionary.domain')])
-                    return ret
+                    return {
+                      validate: false,
+                      tooltip: this.$t('monitor.text_9', [this.$t('dictionary.domain')]),
+                    }
                   }
                   const f = this.eachValidates((obj) => {
                     return this.isPower(obj)
                   })
                   return {
                     validate: f,
+                    tooltip: !f ? this.$t('network.text_627') : null,
                   }
                 },
                 extraMeta: obj => {
@@ -370,6 +372,7 @@ export default {
               },
               {
                 label: this.$t('common_564'),
+                requireListSelect: true,
                 permission: 'networks_update',
                 action: () => {
                   this.createDialog('NetworkUpdateIsAutoAllocDialog', {
@@ -407,6 +410,7 @@ export default {
               },
               {
                 label: this.$t('network.switch_wire'),
+                requireListSelect: true,
                 permission: 'networks_perform_switch_wire',
                 action: () => {
                   this.createDialog('NetworkSwitchWireDialog', {
@@ -425,13 +429,12 @@ export default {
                       tooltip: !isOneCloud && this.$t('common.brand_support', [PROVIDER_MAP[provider].label]),
                     }
                   }
-                  return {
-                    validate: this.list.selectedItems.every(item => item.can_delete),
-                  }
+                  return this.$getDeleteResult(this.list.selectedItems)
                 },
               },
               {
                 label: this.$t('network.text_201'),
+                requireListSelect: true,
                 permission: 'networks_perform_syncstatus',
                 action: () => {
                   this.onManager('batchPerformAction', {
@@ -461,6 +464,7 @@ export default {
               },
               {
                 label: this.$t('table.action.set_tag'),
+                requireListSelect: true,
                 permission: 'networks_perform_set_user_metadata',
                 action: () => {
                   this.createDialog('SetTagDialog', {
@@ -495,6 +499,7 @@ export default {
               {
                 label: this.$t('network.text_131'),
                 permission: 'networks_delete',
+                requireListSelect: true,
                 action: () => {
                   this.createDialog('DeleteResDialog', {
                     vm: this,
@@ -512,9 +517,7 @@ export default {
                       tooltip: this.$t('network.text_627'),
                     }
                   }
-                  return {
-                    validate: this.list.allowDelete(),
-                  }
+                  return this.$getDeleteResult(this.list.selectedItems)
                 },
                 extraMeta: obj => {
                   return getDisabledProvidersActionMeta({
@@ -524,11 +527,6 @@ export default {
                 },
               },
             ]
-          },
-          meta: () => {
-            return {
-              validate: this.list.selected.length,
-            }
           },
         },
       ],

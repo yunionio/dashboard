@@ -77,6 +77,7 @@ export default {
         {
           label: this.$t('cloudenv.text_108'),
           permission: 'zones_delete',
+          requireListSelect: true,
           action: () => {
             this.createDialog('DeleteResDialog', {
               vm: this,
