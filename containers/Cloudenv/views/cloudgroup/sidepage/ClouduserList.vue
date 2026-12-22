@@ -57,6 +57,7 @@ export default {
         {
           label: this.$t('common.remove'),
           permission: 'clouduser_perform_leave_group',
+          requireListSelect: true,
           action: () => {
             this.createDialog('DeleteResDialog', {
               vm: this,

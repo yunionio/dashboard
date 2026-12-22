@@ -47,6 +47,7 @@ export default {
         return [
           {
             label: this.$t('common.remove'),
+            requireListSelect: true,
             action: () => {
               const nics = that.data.nics || []
               const mac = nics.length > 0 ? nics[0].mac : null

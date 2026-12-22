@@ -63,7 +63,10 @@ export default {
         meta: obj => {
           const { dev_type } = obj
           if (!dev_type) {
-            return { validate: false }
+            return {
+              validate: false,
+              tooltip: this.$t('compute.tooltip.unknown_device_type'),
+            }
           }
           if (dev_type.indexOf('GPU') === -1) {
             return {

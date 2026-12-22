@@ -1,5 +1,11 @@
+import i18n from '@/locales'
 import { isEvalRunning, EVAL_TERMINAL_STATES } from '../constants'
 import { downloadEvalArtifact, fetchEvalLog } from '../utils/artifacts'
+import { formatEvalState } from '../utils/state'
+
+function stateActionTooltip (vm, state, validate) {
+  return validate ? null : i18n.t('cloudenv.text_368', [formatEvalState(vm, state)])
+}
 
 export default {
   created () {
@@ -8,17 +14,25 @@ export default {
         label: this.$t('aice.llm_eval.retry'),
         permission: 'llm_eval_tasks_perform_retry',
         action: obj => this.handleRetry(obj),
-        meta: obj => ({
-          validate: EVAL_TERMINAL_STATES.includes(obj.state),
-        }),
+        meta: obj => {
+          const validate = EVAL_TERMINAL_STATES.includes(obj.state)
+          return {
+            validate,
+            tooltip: stateActionTooltip(this, obj.state, validate),
+          }
+        },
       },
       {
         label: this.$t('aice.llm_eval.stop'),
         permission: 'llm_eval_tasks_perform_stop',
         action: obj => this.handleStop(obj),
-        meta: obj => ({
-          validate: isEvalRunning(obj.state),
-        }),
+        meta: obj => {
+          const validate = isEvalRunning(obj.state)
+          return {
+            validate,
+            tooltip: stateActionTooltip(this, obj.state, validate),
+          }
+        },
       },
       {
         label: this.$t('common.more'),
@@ -27,19 +41,37 @@ export default {
             label: this.$t('common.view_logs'),
             permission: 'llm_eval_tasks_get',
             action: () => this.handleViewLog(obj),
-            meta: () => ({ validate: EVAL_TERMINAL_STATES.includes(obj.state) }),
+            meta: () => {
+              const validate = EVAL_TERMINAL_STATES.includes(obj.state)
+              return {
+                validate,
+                tooltip: stateActionTooltip(this, obj.state, validate),
+              }
+            },
           },
           {
             label: this.$t('aice.llm_eval.download_log'),
             permission: 'llm_eval_tasks_get',
             action: () => this.handleDownloadLog(obj),
-            meta: () => ({ validate: EVAL_TERMINAL_STATES.includes(obj.state) }),
+            meta: () => {
+              const validate = EVAL_TERMINAL_STATES.includes(obj.state)
+              return {
+                validate,
+                tooltip: stateActionTooltip(this, obj.state, validate),
+              }
+            },
           },
           {
             label: this.$t('aice.llm_eval.edit_timeout'),
             permission: 'llm_eval_tasks_update',
             action: () => this.handleEditTimeout(obj),
-            meta: () => ({ validate: EVAL_TERMINAL_STATES.includes(obj.state) }),
+            meta: () => {
+              const validate = EVAL_TERMINAL_STATES.includes(obj.state)
+              return {
+                validate,
+                tooltip: stateActionTooltip(this, obj.state, validate),
+              }
+            },
           },
           {
             label: this.$t('table.action.delete'),

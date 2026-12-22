@@ -70,6 +70,7 @@ export default {
         {
           label: this.$t('compute.perform_create'),
           permission: 'snapshotpolicy_create',
+          requireListSelect: true,
           action: () => {
             this.createDialog('CreateSnapshotPolicyDialog', {
               data: this.list.selectedItems,
@@ -87,6 +88,7 @@ export default {
         {
           label: this.$t('compute.perform_delete'),
           permission: 'snapshotpolicy_delete',
+          requireListSelect: true,
           action: () => {
             this.createDialog('DeleteResDialog', {
               vm: this,

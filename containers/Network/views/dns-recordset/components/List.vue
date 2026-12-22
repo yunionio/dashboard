@@ -97,11 +97,13 @@ export default {
         },
         {
           label: this.$t('common.batchAction'),
+          requireListSelect: true,
           actions: () => {
             return [
               {
                 label: this.$t('compute.text_283'),
                 permission: 'dns_recordsets_perform_set_user_metadata',
+                requireListSelect: true,
                 action: () => {
                   this.createDialog('SetTagDialog', {
                     data: this.list.selectedItems,
@@ -118,6 +120,7 @@ export default {
               {
                 label: this.$t('network.text_131'),
                 permission: 'dns_recordsets_delete',
+                requireListSelect: true,
                 action: () => {
                   this.createDialog('DeleteResDialog', {
                     vm: this,
@@ -131,17 +134,10 @@ export default {
                 meta: () => {
                   const ret = { ...this.$isOwner(this.data) }
                   if (!ret.validate) return ret
-                  return {
-                    validate: this.list.allowDelete(),
-                  }
+                  return this.$getDeleteResult(this.list.selectedItems)
                 },
               },
             ]
-          },
-          meta: () => {
-            return {
-              validate: this.list.selectedItems.length > 0,
-            }
           },
         },
       ],

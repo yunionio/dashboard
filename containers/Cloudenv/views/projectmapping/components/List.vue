@@ -65,6 +65,7 @@ export default {
         },
         {
           label: this.$t('common.batchAction'),
+          requireListSelect: true,
           actions: () => {
             return [
               ...getEnabledSwitchActions(this, undefined, ['projectmappings_perform_enable', 'projectmappings_perform_disable'], {
@@ -73,13 +74,13 @@ export default {
                   () => {
                     const isEnable = !!this.list.selectedItems.find(item => item.enabled)
                     return {
-                      validate: this.list.selectedItems.length && !isEnable,
+                      validate: !isEnable,
                     }
                   },
                   () => {
                     const isDisable = !!this.list.selectedItems.find(item => !item.enabled)
                     return {
-                      validate: this.list.selectedItems.length && !isDisable,
+                      validate: !isDisable,
                     }
                   },
                 ],
@@ -90,10 +91,12 @@ export default {
                 resource: 'project_mappings',
               }, {
                 permission: 'project_mappings_perform_public',
+                requireListSelect: true,
               }),
               {
                 label: this.$t('cloudenv.text_108'),
                 permission: 'projectmappings_delete',
+                requireListSelect: true,
                 action: () => {
                   this.createDialog('DeleteResDialog', {
                     vm: this,
@@ -125,7 +128,7 @@ export default {
               }
             }
             return {
-              validate: this.list.selectedItems && this.list.selectedItems.length > 0,
+              validate: true,
             }
           },
         },

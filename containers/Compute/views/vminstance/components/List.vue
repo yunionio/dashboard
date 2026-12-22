@@ -57,7 +57,7 @@ import { KVM_SHARE_STORAGES } from '@/constants/storage'
 import SingleActionsMixin from '../mixins/singleActions'
 import ColumnsMixin from '../mixins/columns'
 import { getHostIsolatedDeviceAvailableTypes } from '../constants/actions'
-import { cloudEnabled, cloudUnabledTip, commonEnabled, validateRescueMode } from '../utils'
+import { cloudEnabled, cloudUnabledTip, commonEnabled, commonTip, validateRescueMode } from '../utils'
 import { getBatchRenewAction } from '../utils/renewActions'
 import { getBatchAutoRenewAction } from '../utils/autoRenewActions'
 import { getBatchStartAction } from '../utils/startActions'
@@ -250,6 +250,7 @@ export default {
         {
           label: this.$t('compute.text_273'),
           permission: 'server_perform_stop',
+          requireListSelect: true,
           action: () => {
             this.createDialog('VmShutDownDialog', {
               data: this.list.selectedItems,
@@ -258,23 +259,22 @@ export default {
             })
           },
           meta: () => {
-            let ret = {
+            const ret = {
               validate: true,
               tooltip: null,
             }
-            ret.validate = this.list.selectedItems.length > 0
-            if (!ret.validate) return ret
-            // 某些云不支持
             const unenableCloudCheck = this.hasSomeCloud(this.list.selectedItems)
             if (!unenableCloudCheck.validate) {
-              ret = unenableCloudCheck
-              return ret
+              return unenableCloudCheck
             }
-            ret = this.$isValidateResourceLock(this.list.selectedItems, () => {
-              ret.validate = this.list.selectedItems.some(item => item.status === 'running' || item.status === 'stop_fail') && this.list.selectedItems.every(item => item.status === 'running' || item.status === 'stop_fail' || item.status === 'ready')
+            return this.$isValidateResourceLock(this.list.selectedItems, () => {
+              const batchOk = this.list.selectedItems.some(item => item.status === 'running' || item.status === 'stop_fail') && this.list.selectedItems.every(item => item.status === 'running' || item.status === 'stop_fail' || item.status === 'ready')
+              ret.validate = batchOk
+              if (!batchOk && !ret.tooltip) {
+                ret.tooltip = this.$t('compute.text_1397')
+              }
               return ret
             })
-            return ret
           },
           hidden: () => this.$isScopedPolicyMenuHidden('vminstance_hidden_menus.server_perform_stop'),
         },
@@ -282,6 +282,7 @@ export default {
         {
           label: this.$t('compute.text_274'),
           permission: 'server_perform_restart',
+          requireListSelect: true,
           action: () => {
             this.createDialog('VmRestartDialog', {
               data: this.list.selectedItems,
@@ -290,23 +291,22 @@ export default {
             })
           },
           meta: () => {
-            let ret = {
+            const ret = {
               validate: true,
               tooltip: null,
             }
-            ret.validate = this.list.selectedItems.length > 0
-            if (!ret.validate) return ret
-            // 某些云不支持
             const unenableCloudCheck = this.hasSomeCloud(this.list.selectedItems, [typeClouds.hypervisorMap.bingocloud.key, typeClouds.hypervisorMap.sangfor.key])
             if (!unenableCloudCheck.validate) {
-              ret = unenableCloudCheck
-              return ret
+              return unenableCloudCheck
             }
-            ret = this.$isValidateResourceLock(this.list.selectedItems, () => {
-              ret.validate = this.list.selectedItems.every(item => ['running', 'stop_fail'].includes(item.status))
+            return this.$isValidateResourceLock(this.list.selectedItems, () => {
+              const batchOk = this.list.selectedItems.every(item => ['running', 'stop_fail'].includes(item.status))
+              ret.validate = batchOk
+              if (!batchOk && !ret.tooltip) {
+                ret.tooltip = this.$t('compute.text_1397')
+              }
               return ret
             })
-            return ret
           },
           hidden: () => this.$isScopedPolicyMenuHidden('vminstance_hidden_menus.server_perform_restart'),
         },
@@ -322,16 +322,13 @@ export default {
               },
             })
           },
-          meta: () => {
-            return {
-              validate: this.list.selectedItems.length > 0,
-            }
-          },
+          requireListSelect: true,
           hidden: () => this.$isScopedPolicyMenuHidden('vminstance_hidden_menus.server_perform_syncstatus'),
         },
         /* 批量操作 */
         {
           label: this.$t('compute.text_275'),
+          requireListSelect: true,
           actions: () => {
             return [
               {
@@ -341,6 +338,7 @@ export default {
                   // 挂起
                   {
                     label: this.$t('compute.text_1128'),
+                    requireListSelect: true,
                     permission: 'server_perform_suspend',
                     action: () => {
                       this.createDialog('VmSuspendDialog', {
@@ -379,6 +377,7 @@ export default {
                   // 恢复
                   {
                     label: this.$t('compute.text_478'),
+                    requireListSelect: true,
                     permission: 'server_perform_resume',
                     action: () => {
                       this.createDialog('VmResumeDialog', {
@@ -412,6 +411,7 @@ export default {
                   // 进入紧急模式
                   {
                     label: this.$t('compute.start_rescue'),
+                    requireListSelect: true,
                     permission: 'server_perform_start_rescue',
                     action: () => {
                       this.createDialog('VmStartRescueDialog', {
@@ -450,6 +450,7 @@ export default {
                   // 退出紧急模式
                   {
                     label: this.$t('compute.stop_rescue'),
+                    requireListSelect: true,
                     permission: 'server_perform_stop_rescue',
                     action: () => {
                       this.createDialog('VmStopRescueDialog', {
@@ -488,6 +489,7 @@ export default {
                   // 推送配置
                   {
                     label: this.$t('compute.sync_config'),
+                    requireListSelect: true,
                     permission: 'server_perform_sync_config',
                     action: () => {
                       this.createDialog('VmSyncConfigDialog', {
@@ -527,6 +529,7 @@ export default {
                   // 修改属性
                   {
                     label: this.$t('compute.text_247'),
+                    requireListSelect: true,
                     permission: 'server_update',
                     action: () => {
                       this.createDialog('VmUpdateDialog', {
@@ -549,6 +552,7 @@ export default {
                   // 更改项目
                   {
                     label: this.$t('compute.perform_change_owner', [this.$t('dictionary.project')]),
+                    requireListSelect: true,
                     permission: 'server_perform_change_owner',
                     action: () => {
                       this.createDialog('ChangeOwenrDialog', {
@@ -568,7 +572,7 @@ export default {
                       if (!rescueModeValid.validate) return rescueModeValid
                       if (!this.isAdminMode && !this.isDomainMode) {
                         ret.validate = false
-                        ret.tooltip = `仅系统或${this.$t('dictionary.domain')}管理员支持该操作`
+                        ret.tooltip = this.$t('compute.text_1279', [this.$t('dictionary.domain')])
                         return ret
                       }
                       // 某些云不支持
@@ -590,6 +594,7 @@ export default {
                   // 到期释放
                   {
                     label: this.$t('compute.text_1132'),
+                    requireListSelect: true,
                     permission: 'server_perform_cancel_expire',
                     action: () => {
                       this.createDialog('SetDurationDialog', {
@@ -640,6 +645,7 @@ export default {
                   // 主机克隆
                   {
                     label: this.$t('compute.text_1208'),
+                    requireListSelect: true,
                     permission: 'server_perform_snapshot_and_clone',
                     action: () => {
                       this.$openNewWindowForMenuHook('vminstance_configured_callback_address.host_clone_callback_address', () => {
@@ -686,6 +692,7 @@ export default {
                   // 更改计费模式
                   {
                     label: this.$t('compute.change_billing_type'),
+                    requireListSelect: true,
                     permission: 'server_perform_change_billing_type',
                     action: () => {
                       this.createDialog('VmChangeBillingTypeDialog', {
@@ -718,6 +725,7 @@ export default {
                   // 编辑标签
                   {
                     label: this.$t('compute.text_283'),
+                    requireListSelect: true,
                     permission: 'server_perform_set_user_metadata',
                     action: () => {
                       this.createDialog('SetTagDialog', {
@@ -753,6 +761,7 @@ export default {
                   // 重装系统
                   {
                     label: this.$t('compute.text_357'),
+                    requireListSelect: true,
                     permission: 'server_perform_rebuild_root',
                     action: () => {
                       this.createDialog('VmRebuildRootDialog', {
@@ -795,6 +804,7 @@ export default {
                   // 调整配置
                   {
                     label: this.$t('compute.text_1100'),
+                    requireListSelect: true,
                     permission: 'server_perform_change_config',
                     action: () => {
                       this.$openNewWindowForMenuHook('vminstance_configured_callback_address.adjust_configuration_callback_address', () => {
@@ -862,6 +872,7 @@ export default {
                   {
                     label: this.$t('compute.set_host_isolated_device'),
                     permission: 'attach-isolated-device,server_perform_detach_isolated_device,server_perform_set_isolated_device',
+                    requireListSelect: true,
                     action: () => {
                       const selected = this.list.selectedItems
                       const availableTypes = selected.length === 1
@@ -909,6 +920,7 @@ export default {
                   {
                     label: this.$t('compute.vminstance.monitor.install_agent'),
                     permission: 'server_perform_install_agent',
+                    requireListSelect: true,
                     action: () => {
                       this.createDialog('InstallAgentDialog', {
                         data: this.list.selectedItems,
@@ -921,10 +933,12 @@ export default {
                         validate: true,
                         tooltip: null,
                       }
-                      ret.validate = this.list.selectedItems.length > 0
-                      if (!ret.validate) return ret
                       ret = this.$isValidateResourceLock(this.list.selectedItems, () => {
-                        ret.validate = this.list.selectedItems.every(item => ['running'].includes(item.status))
+                        const batchOk = this.list.selectedItems.every(item => ['running'].includes(item.status))
+                        ret.validate = batchOk
+                        if (!batchOk && !ret.tooltip) {
+                          ret.tooltip = this.$t('compute.text_1397')
+                        }
                         return ret
                       })
                       return ret
@@ -940,6 +954,7 @@ export default {
                   // 重置密码
                   {
                     label: this.$t('compute.text_276'),
+                    requireListSelect: true,
                     permission: 'server_perform_set_password',
                     action: () => {
                       this.createDialog('VmResetPasswordDialog', {
@@ -971,6 +986,7 @@ export default {
                   // 设置免密登录
                   {
                     label: this.$t('compute.vminstance.actions.setup_ssh_authentication'),
+                    requireListSelect: true,
                     permission: 'server_perform_setup_ssh_proxy',
                     action: () => {
                       this.createDialog('SetupSSHDialog', {
@@ -1016,7 +1032,7 @@ export default {
                       for (const obj of this.list.selectedItems) {
                         if (!commonEnabled(obj, ['running'])) {
                           ret.validate = false
-                          ret.tooltip = this.$t('db.text_156')
+                          ret.tooltip = commonTip(obj, ['running'])
                           return ret
                         }
                       }
@@ -1027,6 +1043,7 @@ export default {
                   // 探测免密登录
                   {
                     label: this.$t('compute.vminstance.actions.detect_ssh_authentication'),
+                    requireListSelect: true,
                     permission: 'server_perform_make_sshable',
                     action: () => {
                       this.createDialog('DetectSSHDialog', {
@@ -1051,7 +1068,7 @@ export default {
                       for (const obj of this.list.selectedItems) {
                         if (!commonEnabled(obj, ['running'])) {
                           ret.validate = false
-                          ret.tooltip = this.$t('db.text_156')
+                          ret.tooltip = commonTip(obj, ['running'])
                           return ret
                         }
                       }
@@ -1068,6 +1085,7 @@ export default {
                   // 关联安全组
                   {
                     label: this.$t('compute.text_1116'),
+                    requireListSelect: true,
                     permission: 'server_perform_add_secgroup',
                     action: () => {
                       this.createDialog('VmSetSecgroupDialog', {
@@ -1090,6 +1108,7 @@ export default {
                   // 公网IP转EIP
                   {
                     label: this.$t('compute.text_1121'),
+                    requireListSelect: true,
                     permission: 'server_perform_publicip_to_eip',
                     action: () => {
                       this.createDialog('VmPublicIpToEipDialog', {
@@ -1126,6 +1145,7 @@ export default {
                   // 设置源/目标检查
                   {
                     label: this.$t('compute.text_1124'),
+                    requireListSelect: true,
                     permission: 'server_perform_modify_src_check',
                     action: () => {
                       this.createDialog('VmSourceTargetCheckDialog', {
@@ -1158,6 +1178,7 @@ export default {
                   // 添加到堡垒机
                   {
                     label: this.$t('compute.add_to_bastion'),
+                    requireListSelect: true,
                     permission: 'bastion_servers_create',
                     action: () => {
                       this.createDialog('VmAddToBastionDialog', {
@@ -1194,6 +1215,7 @@ export default {
                   // 从堡垒机移除
                   {
                     label: this.$t('compute.remove_from_bastion'),
+                    requireListSelect: true,
                     permission: 'bastion_servers_delete',
                     action: () => {
                       this.createDialog('VmRemoveFromBastionDialog', {
@@ -1208,6 +1230,7 @@ export default {
                       const isEveryBastionServer = this.list.selectedItems.every((item) => { return item.metadata?.bastion_server })
                       if (!isEveryBastionServer) {
                         ret.validate = false
+                        ret.tooltip = this.$t('compute.bastionHost.bastion_host.switch_disabled')
                         return ret
                       }
                       const isEveryRunning = this.list.selectedItems.every((item) => { return item.status === 'running' || item.status === 'ready' })
@@ -1234,6 +1257,7 @@ export default {
                   // 迁移
                   {
                     label: this.$t('compute.text_1127'),
+                    requireListSelect: true,
                     permission: 'server_perform_migrate,server_perform_live_migrate',
                     action: () => {
                       this.createDialog('VmTransferDialog', {
@@ -1303,6 +1327,7 @@ export default {
                   // V2V迁移
                   {
                     label: this.$t('compute.v2vtransfer.label'),
+                    requireListSelect: true,
                     permission: 'server_perform_migrate',
                     action: () => {
                       this.createDialog('VmV2vTransferDialog', {
@@ -1375,6 +1400,7 @@ export default {
                   // 快速恢复
                   {
                     label: this.$t('compute.server.quick.recovery'),
+                    requireListSelect: true,
                     action: () => {
                       this.createDialog('VmQuickRecoveryDialog', {
                         data: this.list.selectedItems,
@@ -1434,6 +1460,7 @@ export default {
                   {
                     label: this.$t('compute.perform_delete'),
                     permission: 'server_delete',
+                    requireListSelect: true,
                     action: () => {
                       this.$openNewWindowForMenuHook('vminstance_configured_callback_address.delete_callback_address', () => {
                         this.createDialog('DeleteVmDialog', {
@@ -1471,8 +1498,6 @@ export default {
               validate: true,
               tooltip: null,
             }
-            ret.validate = this.list.selectedItems.length > 0
-            if (!ret.validate) return ret
             ret = this.$isValidateResourceLock(this.list.selectedItems)
             return ret
           },

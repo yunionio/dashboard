@@ -81,6 +81,7 @@ export default {
     groupActions.push({
       label: this.$t('compute.image_cache.perform_batch_precache'),
       permission: 'storagecachedimages_create',
+      requireListSelect: true,
       action: (obj) => {
         this.createDialog('ImageBatchCreateCache', {
           data: [obj],
@@ -96,6 +97,7 @@ export default {
     groupActions.push({
       label: this.$t('compute.perform_delete'),
       permission: 'storagecachedimages_delete',
+      requireListSelect: true,
       action: (obj) => {
         this.createDialog('DeleteCacheDialog', {
           data: this.list.selectedItems,
@@ -112,14 +114,8 @@ export default {
             return result
           }
         }
-        if (this.list.selectedItems.length > 0) {
-          return {
-            validate: true,
-            tooltip: '',
-          }
-        }
         return {
-          validate: false,
+          validate: true,
           tooltip: '',
         }
       },
@@ -256,6 +252,7 @@ export default {
         {
           label: this.$t('compute.perform_delete'),
           permission: 'storagecachedimages_delete',
+          requireListSelect: true,
           action: (obj) => {
             this.createDialog('DeleteCacheDialog', {
               data: this.list.selectedItems,
@@ -272,14 +269,8 @@ export default {
                 return result
               }
             }
-            if (this.list.selectedItems.length > 0) {
-              return {
-                validate: true,
-                tooltip: '',
-              }
-            }
             return {
-              validate: false,
+              validate: true,
               tooltip: '',
             }
           },

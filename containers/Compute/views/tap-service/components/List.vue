@@ -87,6 +87,7 @@ export default {
         },
         {
           label: this.$t('common.batchAction'),
+          requireListSelect: true,
           actions: () => {
             return [
               ...getEnabledSwitchActions(this, undefined, ['tapservices_perform_enable', 'tapservices_perform_disable'], {
@@ -94,13 +95,13 @@ export default {
                   () => {
                     const isEnable = !!this.list.selectedItems.find(item => item.enabled)
                     return {
-                      validate: this.list.selectedItems.length && !isEnable,
+                      validate: !isEnable,
                     }
                   },
                   () => {
                     const isDisable = !!this.list.selectedItems.find(item => !item.enabled)
                     return {
-                      validate: this.list.selectedItems.length && !isDisable,
+                      validate: !isDisable,
                     }
                   },
                 ],
@@ -109,6 +110,7 @@ export default {
               {
                 label: this.$t('cloudenv.text_108'),
                 permission: 'tapservices_delete',
+                requireListSelect: true,
                 action: () => {
                   this.createDialog('DeleteResDialog', {
                     vm: this,
@@ -131,11 +133,6 @@ export default {
                 },
               },
             ]
-          },
-          meta: () => {
-            return {
-              validate: this.list.selectedItems && this.list.selectedItems.length > 0,
-            }
           },
         },
       ],

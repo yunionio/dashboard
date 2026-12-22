@@ -149,6 +149,7 @@ export default {
         {
           label: this.$t('compute.text_950'),
           permission: 'projects_perform_leave',
+          requireListSelect: true,
           action: () => {
             this.createDialog('ProjectDeleteResDialog', {
               vm: this,
@@ -162,21 +163,6 @@ export default {
                 this.$bus.$emit('SystemProjectsListRefresh')
               },
             })
-          },
-          meta: () => {
-            if (this.list.selectedItems.length <= 0) {
-              return {
-                validate: false,
-              }
-            }
-            // if (this.list.selectedItems.some(item => { return item.groupId && item.groupName })) {
-            //   return {
-            //     validate: false,
-            //   }
-            // }
-            return {
-              validate: true,
-            }
           },
         },
       ],

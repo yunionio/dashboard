@@ -124,13 +124,11 @@ export default {
                 })
               },
               meta: () => {
-                const ret = {
-                  validate: false,
-                  tooltip: '',
-                }
                 if (this.isProjectMode) {
-                  ret.tooltip = i18n.t('common_601')
-                  return ret
+                  return {
+                    validate: false,
+                    tooltip: i18n.t('common_601'),
+                  }
                 }
                 return {
                   validate: true,

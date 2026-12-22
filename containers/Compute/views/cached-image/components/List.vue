@@ -142,6 +142,7 @@ export default {
       const batchActions = [
         {
           label: this.$t('compute.text_275'),
+          requireListSelect: true,
           actions: obj => {
             return [
               getSetPublicAction(this, {
@@ -224,6 +225,7 @@ export default {
               {
                 label: this.$t('table.action.set_tag'),
                 permission: 'images_perform_set_user_metadata',
+                requireListSelect: true,
                 action: () => {
                   this.createDialog('SetTagDialog', {
                     data: this.list.selectedItems,
@@ -386,11 +388,6 @@ export default {
                 hidden: () => this.$isScopedPolicyMenuHidden('image_hidden_menus.image_delete'),
               },
             ]
-          },
-          meta: () => {
-            return {
-              validate: this.list.selectedItems && this.list.selectedItems.length > 0,
-            }
           },
         },
       ]

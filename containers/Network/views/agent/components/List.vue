@@ -116,11 +116,7 @@ export default {
               tipName: this.$t('network.text_20'),
             })
           },
-          meta: () => {
-            return {
-              validate: this.list.selectedItems.length > 0,
-            }
-          },
+          requireListSelect: true,
         },
       ],
     }
