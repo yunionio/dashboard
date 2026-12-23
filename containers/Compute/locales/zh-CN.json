@@ -1398,6 +1398,7 @@
   "compute.text_1243": "最多关联一个",
   "compute.text_1244": "最多关联五个",
   "compute.text_1245": "提示信息：安全组最多可关联五个",
+  "compute.secgroup_bind_max_tip": "提示信息：安全组最多可关联{0}个",
   "compute.text_1246": "提示信息：安全组最多可关联一个",
   "compute.text_1247": "是否限速",
   "compute.text_1248": "最大IOPS",
