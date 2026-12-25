@@ -49,9 +49,10 @@
           :extra-opts="virtualKeyExtraOpts"
           filterable
           version="v2"
-          :loading="virtualKeyLoading"
-          :select-props="{ placeholder: $t('common.tips.select', [$t('aice.aiproxy.virtual_key')]) }"
+          class="flex-fill"
+          :select-props="{ placeholder: $t('common.tips.select', [$t('aice.aiproxy.virtual_key')]), loading: virtualKeyLoading }"
           @change="onVirtualKeyChange" />
+        <div v-if="virtualKeyRevealError" class="text-color-danger mt-1">{{ virtualKeyRevealError }}</div>
       </div>
     </div>
     <a-alert
@@ -269,8 +270,7 @@ export default {
   },
   mounted () {
     if (this.initialVirtualKeyId) {
-      this.selectedVirtualKeyId = this.initialVirtualKeyId
-      this.fetchVirtualKeySecret(this.initialVirtualKeyId)
+      this.onVirtualKeyChange(this.initialVirtualKeyId)
     }
     if (this.locked) {
       this.reloadLockedTarget()

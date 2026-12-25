@@ -11,44 +11,35 @@
           <div v-if="categoryHintKey" class="text-color-help mt-1">{{ $t(categoryHintKey) }}</div>
         </a-form-model-item>
         <a-form-model-item :label="$t('aice.aiproxy.context_window')">
-          <a-input-number v-model="form.context_window" :min="0" :step="1024" style="width: 100%" />
+          <a-select
+            :value="contextWindowChoice"
+            :options="contextWindowOptions"
+            style="width: 100%"
+            @change="handleContextWindowChoice" />
+          <a-input-number
+            v-if="contextWindowChoice === 'custom'"
+            v-model="form.context_window"
+            :min="0"
+            :step="1024"
+            style="width: 100%"
+            class="mt-2"
+            @change="handleContextWindowCustomInput" />
+          <div v-if="form.context_window > 0" class="text-color-help mt-1">
+            {{ formatContextWindow(form.context_window) }}
+          </div>
+          <div v-if="contextWindowSuggestion > 0 && !isCurrentContextWindowSuggestion" class="text-color-help mt-1">
+            {{ $t('aice.aiproxy.context_window_suggestion') }}: {{ formatContextWindow(contextWindowSuggestion) }}
+            <a-button type="link" size="small" @click="applyContextWindowSuggestion">
+              {{ $t('aice.aiproxy.context_window_use_suggestion') }}
+            </a-button>
+          </div>
+          <div v-else-if="contextWindowSuggestion > 0 && isCurrentContextWindowSuggestion && !contextWindowTouched" class="text-color-help mt-1">
+            {{ $t('aice.aiproxy.context_window_auto') }}: {{ formatContextWindow(contextWindowSuggestion) }}
+          </div>
+          <div v-else-if="!contextWindowSuggestion && !contextWindowTouched" class="text-color-help mt-1">
+            {{ $t('aice.aiproxy.context_window_unknown') }}
+          </div>
         </a-form-model-item>
-        <template v-if="isChatModel">
-          <a-form-model-item :label="$t('aice.aiproxy.capability_vision')">
-            <a-switch v-model="form.native_vision" />
-          </a-form-model-item>
-          <a-divider orientation="left">{{ $t('aice.aiproxy.visual') }}</a-divider>
-          <a-form-model-item :label="$t('aice.aiproxy.visual_enabled')">
-            <a-switch v-model="form.visual_enabled" />
-          </a-form-model-item>
-          <template v-if="form.visual_enabled">
-            <a-form-model-item :label="$t('aice.aiproxy.visual_provider_id')" prop="visual_provider_id">
-              <base-select
-                v-model="form.visual_provider_id"
-                resource="ai_providers"
-                :params="aiproxySelectParams('ai_providers')"
-                filterable
-                version="v2"
-                :select-props="{ placeholder: $t('common.tips.select', [$t('aice.aiproxy.provider')]) }" />
-            </a-form-model-item>
-            <a-form-model-item :label="$t('aice.aiproxy.visual_model_key')" prop="visual_model_key">
-              <a-select
-                v-model="form.visual_model_key"
-                show-search
-                allow-clear
-                :options="visualModelKeyOptions"
-                :placeholder="$t('common.tips.select', [$t('aice.aiproxy.visual_model_key')])"
-                :disabled="!form.visual_provider_id"
-                :filter-option="filterOption" />
-            </a-form-model-item>
-            <a-form-model-item :label="$t('aice.aiproxy.visual_max_rounds')">
-              <a-input-number v-model="form.max_rounds" :min="1" placeholder="4" />
-            </a-form-model-item>
-            <a-form-model-item :label="$t('aice.aiproxy.visual_max_tokens')">
-              <a-input-number v-model="form.max_tokens" :min="1" placeholder="2048" />
-            </a-form-model-item>
-          </template>
-        </template>
       </a-form-model>
     </div>
     <div slot="footer">
@@ -61,8 +52,15 @@
 import DialogMixin from '@/mixins/dialog'
 import WindowsMixin from '@/mixins/windows'
 import { validateModelForm } from '@/utils/validate'
-import { getAiproxySelectParams } from '@Ai/constants/aiproxyResources'
-import { fetchProviderModelKeyOptions } from '@Ai/utils/aiModelNames'
+import {
+  CONTEXT_WINDOW_PRESETS,
+  defaultModelEndpoints,
+  formatContextWindow,
+  isContextWindowPreset,
+  pricingFromForm,
+  pricingToForm,
+} from '@Ai/utils/aiproxyFormat'
+import { fetchModelContextWindowSuggestion } from '@Ai/utils/aiproxyModelSuggestion'
 import ModelCategorySelect from '@Ai/sections/ModelCategorySelect'
 import {
   isChatCategory,
@@ -71,17 +69,11 @@ import {
   normalizeAiModelCategory,
 } from '@Ai/constants/aiModelCategory'
 
-function visualFromData (data = {}) {
-  const visual = data.config?.extensions?.visual || {}
+function modelFromData (data = {}) {
   const modalities = data.input_modalities || data.config?.input_modalities || []
   return {
     category: normalizeAiModelCategory(data.config?.category) || 'llm',
     native_vision: Array.isArray(modalities) && modalities.includes('image'),
-    visual_enabled: !!visual.enabled,
-    visual_provider_id: data.visual_provider_id || '',
-    visual_model_key: data.visual_model_key || '',
-    max_rounds: visual.max_rounds || undefined,
-    max_tokens: visual.max_tokens || undefined,
   }
 }
 
@@ -91,104 +83,179 @@ export default {
   mixins: [DialogMixin, WindowsMixin],
   data () {
     const data = this.params.data[0] || {}
+    const storedContextWindow = Number(data.context_window) || 0
+    const suggestionContextWindow = Number(data.context_window_suggestion) || 0
+    const initialContextWindow = storedContextWindow > 0 ? storedContextWindow : suggestionContextWindow
+    const initialTouched = storedContextWindow > 0 &&
+      (suggestionContextWindow <= 0 || storedContextWindow !== suggestionContextWindow)
     return {
       loading: false,
-      visualModelKeyOptions: [],
+      contextWindowTouched: initialTouched,
+      contextWindowUserChanged: false,
+      contextWindowCustom: initialContextWindow <= 0 || !isContextWindowPreset(initialContextWindow),
+      contextWindowSuggestion: suggestionContextWindow,
+      contextWindowSource: data.context_window_source || '',
+      suggestionLoading: false,
+      suggestionSeq: 0,
+      suggestionTimer: null,
       form: {
         ai_provider_id: data.ai_provider_id || '',
         model_key: data.model_key || '',
-        context_window: data.context_window || undefined,
-        ...visualFromData(data),
+        context_window: initialContextWindow > 0 ? initialContextWindow : undefined,
+        ...modelFromData(data),
+        supported_endpoints: (Array.isArray(data.supported_endpoints) && data.supported_endpoints.length)
+          ? [...data.supported_endpoints]
+          : defaultModelEndpoints(normalizeAiModelCategory(data.config?.category) || 'llm'),
+        protocols: (Array.isArray(data.protocols) && data.protocols.length)
+          ? [...data.protocols]
+          : ['openai', 'anthropic'],
+        pricing: pricingToForm(data.pricing || {}),
+        cost_tier: data.cost_tier || '',
+        capability_tier: data.capability_tier || '',
+        source: data.source || '',
+        last_synced_at: data.last_synced_at || '',
+        unpriced: !!data.unpriced,
       },
       rules: {
         model_key: [{ required: true, message: this.$t('common.tips.input', [this.$t('aice.aiproxy.model_key')]) }],
-        visual_provider_id: [{ required: true, message: this.$t('common.tips.select', [this.$t('aice.aiproxy.visual_provider_id')]) }],
-        visual_model_key: [{ required: true, message: this.$t('common.tips.select', [this.$t('aice.aiproxy.visual_model_key')]) }],
       },
     }
   },
   computed: {
-    isChatModel () {
-      return isChatCategory(this.form.category)
-    },
     categoryHintKey () {
       if (isEmbeddingCategory(this.form.category)) return 'aice.aiproxy.category_hint.embedding'
       if (isRerankCategory(this.form.category)) return 'aice.aiproxy.category_hint.reranker'
       return ''
     },
+    contextWindowOptions () {
+      return [
+        ...CONTEXT_WINDOW_PRESETS.map(item => ({ value: item.value, label: item.label })),
+        { value: 'custom', label: this.$t('aice.aiproxy.context_window_custom') },
+      ]
+    },
+    contextWindowChoice () {
+      if (this.contextWindowCustom) return 'custom'
+      const value = Number(this.form.context_window)
+      if (value > 0 && isContextWindowPreset(value)) return value
+      return 'custom'
+    },
+    isCurrentContextWindowSuggestion () {
+      return this.contextWindowSuggestion > 0 &&
+        Number(this.form.context_window) === Number(this.contextWindowSuggestion)
+    },
   },
   watch: {
-    'form.visual_enabled' (enabled) {
-      if (enabled) this.loadVisualModelKeyOptions()
-      else this.visualModelKeyOptions = []
-    },
-    'form.visual_provider_id' (providerId, prev) {
-      if (providerId !== prev) {
-        if (prev) this.form.visual_model_key = ''
-        this.loadVisualModelKeyOptions()
-      }
-    },
     'form.category' (category) {
-      // Embedding/reranker models never serve chat completions, so the vision
-      // extension (which is chat-only tool delegation) does not apply.
       if (!isChatCategory(category)) {
         this.form.native_vision = false
-        this.form.visual_enabled = false
-        this.form.visual_provider_id = ''
-        this.form.visual_model_key = ''
-        this.form.max_rounds = undefined
-        this.form.max_tokens = undefined
-        this.visualModelKeyOptions = []
       }
+    },
+    'form.model_key' (modelKey, oldModelKey) {
+      if (modelKey === oldModelKey) return
+      this.scheduleContextWindowSuggestion(modelKey)
     },
   },
   created () {
-    if (this.form.visual_enabled && this.form.visual_provider_id) {
-      this.loadVisualModelKeyOptions()
+    if (this.form.model_key && !(this.contextWindowSuggestion > 0)) {
+      this.loadContextWindowSuggestion(this.form.model_key)
+    }
+  },
+  beforeDestroy () {
+    if (this.suggestionTimer) {
+      clearTimeout(this.suggestionTimer)
+      this.suggestionTimer = null
     }
   },
   methods: {
-    aiproxySelectParams (resource, extra) {
-      return getAiproxySelectParams(this, resource, extra)
-    },
-    filterOption (input, option) {
-      const label = option.componentOptions?.children?.[0]?.text || option.label || ''
-      return String(label).toLowerCase().includes(String(input || '').toLowerCase())
-    },
-    async loadVisualModelKeyOptions () {
-      const providerId = this.form.visual_provider_id
-      if (!providerId) {
-        this.visualModelKeyOptions = []
+    formatContextWindow,
+    handleContextWindowChoice (value) {
+      this.contextWindowTouched = true
+      this.contextWindowUserChanged = true
+      if (value === 'custom') {
+        this.contextWindowCustom = true
         return
       }
-      this.visualModelKeyOptions = await fetchProviderModelKeyOptions(providerId, { vm: this })
+      this.contextWindowCustom = false
+      this.form.context_window = Number(value)
+      this.contextWindowSource = Number(value) === Number(this.contextWindowSuggestion) ? 'catalog' : 'custom'
+    },
+    handleContextWindowCustomInput (value) {
+      this.contextWindowTouched = true
+      this.contextWindowUserChanged = true
+      this.form.context_window = value
+      this.contextWindowCustom = true
+      this.contextWindowSource = 'custom'
+    },
+    applyContextWindowSuggestion () {
+      if (!(this.contextWindowSuggestion > 0)) return
+      this.form.context_window = this.contextWindowSuggestion
+      this.contextWindowCustom = !isContextWindowPreset(this.contextWindowSuggestion)
+      this.contextWindowTouched = true
+      this.contextWindowUserChanged = true
+      this.contextWindowSource = 'catalog'
+    },
+    scheduleContextWindowSuggestion (modelKey) {
+      if (this.suggestionTimer) {
+        clearTimeout(this.suggestionTimer)
+        this.suggestionTimer = null
+      }
+      const key = String(modelKey || '').trim()
+      if (!key) {
+        this.contextWindowSuggestion = 0
+        return
+      }
+      this.suggestionTimer = setTimeout(() => {
+        this.suggestionTimer = null
+        this.loadContextWindowSuggestion(key)
+      }, 300)
+    },
+    async loadContextWindowSuggestion (modelKey) {
+      const key = String(modelKey || '').trim()
+      const seq = ++this.suggestionSeq
+      if (!key) {
+        this.contextWindowSuggestion = 0
+        this.suggestionLoading = false
+        return
+      }
+      this.suggestionLoading = true
+      const suggestion = await fetchModelContextWindowSuggestion(key, { vm: this })
+      if (seq !== this.suggestionSeq || this._isDestroyed) return
+      this.suggestionLoading = false
+      const value = suggestion && suggestion.context_window > 0 ? Number(suggestion.context_window) : 0
+      this.contextWindowSuggestion = value
+      if (!this.contextWindowUserChanged && value > 0 && Number(this.form.context_window) === value) {
+        this.contextWindowTouched = false
+      }
+      if (!this.contextWindowTouched) {
+        if (value > 0) {
+          this.form.context_window = value
+          this.contextWindowCustom = !isContextWindowPreset(value)
+          this.contextWindowSource = 'catalog'
+        } else {
+          this.form.context_window = undefined
+          this.contextWindowCustom = true
+          this.contextWindowSource = 'unknown'
+        }
+      }
     },
     buildPayload () {
       const chatModel = isChatCategory(this.form.category)
       const category = normalizeAiModelCategory(this.form.category)
       const config = {}
       if (category) config.category = category
-      if (chatModel) {
-        const visual = { enabled: !!this.form.visual_enabled }
-        if (this.form.max_rounds > 0) visual.max_rounds = this.form.max_rounds
-        if (this.form.max_tokens > 0) visual.max_tokens = this.form.max_tokens
-        config.extensions = { visual }
-        if (this.form.native_vision) {
-          config.input_modalities = ['text', 'image']
-        }
+      if (chatModel && this.form.native_vision) {
+        config.input_modalities = ['text', 'image']
       }
       const data = {
         ai_provider_id: this.form.ai_provider_id,
         model_key: this.form.model_key,
         config,
         context_window: this.form.context_window > 0 ? this.form.context_window : 0,
-      }
-      if (chatModel && this.form.visual_enabled) {
-        data.visual_provider_id = this.form.visual_provider_id
-        data.visual_model_key = this.form.visual_model_key
-      } else {
-        data.visual_provider_id = ''
-        data.visual_model_key = ''
+        supported_endpoints: this.form.supported_endpoints || [],
+        protocols: this.form.protocols || [],
+        pricing: pricingFromForm(this.form.pricing) || {},
+        cost_tier: this.form.cost_tier || '',
+        capability_tier: this.form.capability_tier || '',
       }
       return data
     },

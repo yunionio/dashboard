@@ -39,7 +39,7 @@ describe('buildRoutingClientModelOptions', () => {
     expect(options[0].kind).toBe('flat')
   })
 
-  it('emits flat plus hierarchical ids when routing binds distinct catalogs', () => {
+  it('emits only route.model_key even when routing binds distinct catalogs', () => {
     const options = buildRoutingClientModelOptions({
       routing,
       routingModels: [
@@ -50,9 +50,8 @@ describe('buildRoutingClientModelOptions', () => {
     })
     expect(options.map(o => ({ id: o.id, kind: o.kind }))).toEqual([
       { id: 'qwen38-Qwen3.8-27B-NVFP4', kind: 'flat' },
-      { id: 'qwen38-Qwen3.8-27B-NVFP4/Qwen3.8-27B-NVFP4', kind: 'hierarchical' },
-      { id: 'qwen38-Qwen3.8-27B-NVFP4/Qwen3.8-27B-Instruct', kind: 'hierarchical' },
     ])
+    expect(options[0].catalogKey).toBe('Qwen3.8-27B-NVFP4')
   })
 })
 

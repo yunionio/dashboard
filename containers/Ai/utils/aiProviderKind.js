@@ -1,7 +1,6 @@
 import { Manager } from '@/utils/manager'
 import { uuid } from '@/utils/utils'
-import { getAiproxyResourceScope, getAiproxySelectParams } from '@Ai/constants/aiproxyResources'
-import { fetchAiModelNameMap } from '@Ai/utils/aiModelNames'
+import { getAiproxyProjectScopedParams, getAiproxyResourceScope, getAiproxySelectParams } from '@Ai/constants/aiproxyResources'
 import { fetchLlmDeploymentNameMap } from '@Ai/utils/llmDeploymentNames'
 
 export const PROVIDER_KIND_PUBLIC = 'public'
@@ -76,19 +75,8 @@ export async function enrichProviderMetaDeploymentNames (metaMap, vm) {
   })
 }
 
-function buildProviderExtraOpt (providerId, meta) {
-  if (!providerId || !meta) return null
-  return {
-    id: providerId,
-    name: meta.name || providerId,
-    provider_key: meta.provider_key || '',
-    llm_deployment_id: meta.llm_deployment_id || '',
-    llm_deployment_name: meta.llm_deployment_name || '',
-  }
-}
-
 /** Batch resolve ai_provider id -> { name, llm_deployment_id, llm_id }. */
-export async function fetchAiProviderMetaMap (ids, { vm, useCache = true } = {}) {
+export async function fetchAiProviderMetaMap (ids, { vm, useCache = true, projectId = '' } = {}) {
   const uniqueIds = [...new Set((ids || []).filter(Boolean))]
   if (!uniqueIds.length) return {}
 
@@ -105,20 +93,20 @@ export async function fetchAiProviderMetaMap (ids, { vm, useCache = true } = {})
 
   if (!missing.length) return result
 
-  const listScope = vm ? getAiproxyResourceScope('ai_providers', vm) : 'system'
+  const extra = {
+    details: true,
+    filter: `id.in(${missing.map(id => `'${id}'`).join(',')})`,
+    limit: missing.length,
+    // 与 BaseSelect 列表请求区分，避免同 url 并发被 http 层 cancel
+    $t: `ai-provider-meta-${uuid()}`,
+  }
+  const params = vm
+    ? getAiproxyProjectScopedParams(vm, 'ai_providers', extra, projectId)
+    : { ...extra, scope: 'system' }
 
   try {
     const manager = new Manager('ai_providers')
-    const { data: { data = [] } } = await manager.list({
-      params: {
-        scope: listScope,
-        details: true,
-        filter: `id.in(${missing.map(id => `'${id}'`).join(',')})`,
-        limit: missing.length,
-        // 与 BaseSelect 列表请求区分，避免同 url 并发被 http 层 cancel
-        $t: `ai-provider-meta-${uuid()}`,
-      },
-    })
+    const { data: { data = [] } } = await manager.list({ params })
     ;(data || []).forEach(item => {
       if (!item?.id) return
       const meta = {
@@ -159,55 +147,4 @@ export async function fetchRoutingModelsForRouting (routingId, vm) {
     },
   })
   return data || []
-}
-
-export async function buildRoutingModelBindings (rows, { vm, useCache = false, keySeqRef } = {}) {
-  const metaMap = await fetchAiProviderMetaMap(
-    (rows || []).map(m => m.ai_provider_id),
-    { vm, useCache },
-  )
-  const modelNameMap = await fetchAiModelNameMap(
-    (rows || []).map(m => m.ai_model_id),
-    { vm },
-  )
-  return (rows || []).map(m => {
-    const fetched = metaMap[m.ai_provider_id] || {}
-    const meta = {
-      name: fetched.name || m.ai_provider_name || '',
-      provider_key: fetched.provider_key || m.ai_provider_key || '',
-      llm_deployment_id: fetched.llm_deployment_id || m.llm_deployment_id || '',
-      llm_deployment_name: fetched.llm_deployment_name || m.llm_deployment_name || '',
-    }
-    const binding = {
-      provider_kind: m.provider_kind || inferProviderKind({
-        llm_deployment_id: meta.llm_deployment_id,
-      }),
-      ai_provider_id: m.ai_provider_id || '',
-      ai_model_id: m.ai_model_id || '',
-      priority: m.priority || 0,
-      cost_tier: m.cost_tier || undefined,
-      capability_tier: m.capability_tier || undefined,
-    }
-    const providerExtra = buildProviderExtraOpt(m.ai_provider_id, {
-      name: meta.name || m.ai_provider_id,
-      provider_key: meta.provider_key,
-      llm_deployment_id: meta.llm_deployment_id,
-      llm_deployment_name: meta.llm_deployment_name,
-    })
-    if (providerExtra) {
-      binding._provider_extra = providerExtra
-    }
-    const modelName = modelNameMap[m.ai_model_id] || m.ai_model_name || m.model_key || ''
-    if (m.ai_model_id && modelName) {
-      binding._model_extra = {
-        id: m.ai_model_id,
-        name: modelName,
-        model_key: m.model_key || '',
-      }
-    }
-    if (keySeqRef) {
-      binding._key = ++keySeqRef.value
-    }
-    return binding
-  })
 }

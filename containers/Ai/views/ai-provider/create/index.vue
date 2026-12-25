@@ -1,102 +1,112 @@
 <template>
   <div>
-    <page-header :title="$t('common.create') + $t('aice.aiproxy.provider')" />
+    <page-header :title="$t('aice.aiproxy.add_provider')" />
     <page-body needMarginBottom>
-      <a-form-model ref="form" :model="form" :rules="rules" :label-col="{ span: 4 }" :wrapper-col="{ span: 16 }" class="mt-4">
-        <a-form-model-item :label="$t('aice.aiproxy.provider_type')">
-          <a-radio-group v-model="form.provider_type" :options="providerTypeOptions" />
-        </a-form-model-item>
-        <a-form-model-item :label="$t('common.name')" prop="generate_name">
-          <a-input v-model="form.generate_name" />
-        </a-form-model-item>
-        <template v-if="isBuiltin">
-          <a-form-model-item :label="$t('aice.aiproxy.provider_key')" prop="provider_key">
-            <aiproxy-provider-key-auto-complete
-              v-model="form.provider_key"
-              :placeholder="$t('common.tips.input', [$t('aice.aiproxy.provider_key')])" />
-          </a-form-model-item>
-          <template v-if="showBuiltinProviderConfig">
-            <a-form-model-item v-if="showApiMode" :label="$t('aice.aiproxy.api_mode')">
-              <a-select v-model="form.api_mode" :options="apiModeOptions" />
-            </a-form-model-item>
-            <a-form-model-item v-if="showMoonshotRegion" :label="$t('aice.aiproxy.moonshot_region')">
-              <a-radio-group v-model="form.moonshot_region" :options="moonshotRegionOptions" />
-            </a-form-model-item>
-            <a-form-model-item v-if="showMoonshotRegion" :label="$t('aice.aiproxy.api_url')">
-              <a-input :value="form.base_url" readonly />
-            </a-form-model-item>
-            <a-form-model-item v-if="showBaseUrl" :label="$t('aice.aiproxy.api_url')" prop="base_url">
-              <a-input v-model="form.base_url" />
-            </a-form-model-item>
-            <a-form-model-item :label="$t('aice.aiproxy.api_key_field')" prop="api_key">
-              <a-input-password v-model="form.api_key" />
-            </a-form-model-item>
-          </template>
-        </template>
-        <template v-else>
-          <a-form-model-item :label="$t('aice.aiproxy.api_mode')">
-            <a-select v-model="form.api_mode" :options="apiModeOptions" />
-          </a-form-model-item>
-          <a-form-model-item :label="$t('aice.aiproxy.api_url')" prop="base_url" :required="isCustom">
-            <a-input v-model="form.base_url" :placeholder="baseUrlPlaceholder" />
-          </a-form-model-item>
-          <a-form-model-item :label="$t('aice.aiproxy.api_key_field')" prop="api_key">
-            <a-input-password v-model="form.api_key" />
-          </a-form-model-item>
-        </template>
-        <a-form-model-item v-if="connectivityTested" :label="$t('aice.aiproxy.model_key')" required>
-          <div class="d-flex mb-2" style="gap: 8px">
-            <a-input
-              v-model="manualModelInput"
-              allow-clear
-              :placeholder="$t('aice.aiproxy.manual_model_placeholder')"
-              @pressEnter="handleAddManualModel" />
-            <a-button @click="handleAddManualModel">{{ $t('aice.aiproxy.manual_model_add') }}</a-button>
-          </div>
+      <div class="provider-create-page">
+        <template v-if="!completed">
           <a-alert
-            type="info"
+            v-if="submitError"
+            type="error"
             show-icon
-            :message="$t('aice.aiproxy.manual_model_hint')"
-            class="mb-2" />
-          <a-input
-            v-model="modelSearch"
-            allow-clear
-            :placeholder="$t('common.search')"
-            class="mb-2" />
-          <div class="provider-model-list">
-            <a-table
-              v-if="filteredModelRows.length"
-              size="small"
-              :pagination="false"
-              :row-key="row => row.model_key"
-              :columns="modelColumns"
-              :data-source="filteredModelRows"
-              :row-selection="rowSelection"
-              :scroll="{ y: 280 }" />
-            <div v-else class="provider-model-list-empty">
-              {{ emptyModelListText }}
+            class="mb-3"
+            :message="submitError" />
+          <a-form-model
+            ref="form"
+            :model="form"
+            :rules="rules"
+            :label-col="{ span: 4 }"
+            :wrapper-col="{ span: 16 }">
+            <a-divider orientation="left">{{ $t('aice.aiproxy.wizard.step_connection') }}</a-divider>
+            <provider-connection-fields :form="form" />
+
+            <a-divider orientation="left">{{ $t('aice.aiproxy.initial_credential') }}</a-divider>
+            <a-alert
+              type="info"
+              show-icon
+              class="mb-3"
+              :message="$t('aice.aiproxy.initial_credential_hint')" />
+            <a-form-model-item :label="$t('aice.aiproxy.credential_name')">
+              <a-input v-model="form.key_name" :placeholder="$t('aice.aiproxy.credential_name_default')" />
+            </a-form-model-item>
+            <a-form-model-item :label="$t('aice.aiproxy.secret')" prop="secret">
+              <a-input-password v-model="form.secret" />
+            </a-form-model-item>
+
+            <div class="d-flex align-items-center mb-2">
+              <a-button :loading="testing" @click="testConnectivity">{{ $t('aice.aiproxy.test_connection') }}</a-button>
+              <span class="text-color-help ml-3">{{ $t('aice.aiproxy.test_connection_hint') }}</span>
             </div>
+            <a-alert
+              v-if="connectivity.tested && connectivity.ok"
+              type="success"
+              show-icon
+              class="mb-3"
+              :message="$t('aice.aiproxy.test_connection_ok')">
+              <template v-slot:description>
+                {{ connectivitySummary }}
+              </template>
+            </a-alert>
+            <a-alert
+              v-if="connectivity.error"
+              type="error"
+              show-icon
+              class="mb-3"
+              :message="connectivity.error" />
+            <a-alert
+              v-if="!connectivity.tested && !connectivity.error"
+              type="warning"
+              show-icon
+              class="mb-3"
+              :message="$t('aice.aiproxy.connectivity_not_tested')" />
+
+            <template v-if="connectivity.tested && connectivity.ok">
+              <a-divider orientation="left">{{ $t('aice.aiproxy.wizard.select_models') }}</a-divider>
+              <a-alert
+                v-if="modelsSource === 'catalog'"
+                type="info"
+                show-icon
+                class="mb-3"
+                :message="$t('aice.aiproxy.connectivity_models_catalog_hint')" />
+              <provider-model-picker
+                v-model="selectedModelKeys"
+                :models="availableModels"
+                :scroll-y="280" />
+              <p class="text-color-help mt-2">{{ $t('aice.aiproxy.wizard.no_default_select_hint') }}</p>
+            </template>
+
+            <p class="text-color-help mb-0">{{ $t('aice.aiproxy.provider_create_draft_hint') }}</p>
+          </a-form-model>
+        </template>
+
+        <a-card v-else class="provider-create-done">
+          <a-alert type="success" show-icon :message="$t('aice.aiproxy.wizard.done_title')" class="mb-3">
+            <template v-slot:description>
+              {{ $t('aice.aiproxy.wizard.done_provider', [createdProvider.name || form.generate_name]) }}
+            </template>
+          </a-alert>
+          <p v-if="createdProvider.selectedCount" class="mb-3">
+            {{ $t('aice.aiproxy.wizard.done_models', [createdProvider.selectedCount]) }}
+          </p>
+          <div class="d-flex flex-wrap">
+            <a-button
+              type="primary"
+              class="mr-2"
+              @click="goCreateRoute">
+              {{ $t('aice.aiproxy.create_route') }}
+            </a-button>
+            <a-button @click="goProviderDetail()">
+              {{ $t('aice.aiproxy.view_provider_detail') }}
+            </a-button>
           </div>
-          <a-alert
-            v-if="modelsSource === 'catalog'"
-            type="info"
-            show-icon
-            :message="$t('aice.aiproxy.connectivity_models_catalog_hint')"
-            class="mt-2 mb-0" />
-        </a-form-model-item>
-        <a-alert
-          v-if="!connectivityTested"
-          type="info"
-          show-icon
-          :message="$t('aice.aiproxy.connectivity_models_hint')"
-          class="mb-0" />
-      </a-form-model>
+        </a-card>
+      </div>
     </page-body>
-    <page-footer>
+    <page-footer v-if="!completed">
+      <template v-slot:left>
+        <a-button @click="handleCancel">{{ $t('dialog.cancel') }}</a-button>
+      </template>
       <template v-slot:right>
-        <form-actions :loading="loading" :ok-disabled="createDisabled" :ok-text="$t('common.create')" @ok="handleSubmit" @cancel="handleCancel">
-          <test-button slot="between" class="ml-2" :post="testPost" :disabled="testConnectivityDisabled" :is-success-alert="false" />
-        </form-actions>
+        <a-button type="primary" :loading="loading" @click="handleSubmit">{{ $t('aice.aiproxy.wizard.create_provider') }}</a-button>
       </template>
     </page-footer>
   </div>
@@ -104,66 +114,65 @@
 
 <script>
 import { validateModelForm } from '@/utils/validate'
-import TestButton from '@/sections/TestButton'
-import AiproxyProviderKeyAutoComplete from '@Ai/components/AiproxyProviderKeyAutoComplete'
-import { aiModelCategoryOptions, isChatCategory } from '@Ai/constants/aiModelCategory'
-import { getApiModeOptions, supportsDualAPIMode } from '@Ai/utils/aiproxyProviderApiMode'
-import { getDefaultPublicBaseURL, shouldShowBuiltinBaseURL } from '@Ai/utils/aiproxyProviderDefaults'
+import { Manager } from '@/utils/manager'
+import { getAiproxyResourceScope } from '@Ai/constants/aiproxyResources'
 import {
-  MOONSHOT_REGION_CN,
-  getMoonshotBaseURL,
-  getMoonshotRegionOptions,
-  isMoonshotProviderKey,
-} from '@Ai/utils/aiproxyMoonshotRegion'
-import {
-  CUSTOM_PROVIDER_KEY,
-  PROVIDER_TYPE_BUILTIN,
-  PROVIDER_TYPE_CUSTOM,
-  getProviderTypeOptions,
-  isCustomProviderKey,
-} from '@Ai/utils/aiproxyProviderTypes'
-import providerConnectivityModels from '@Ai/mixins/providerConnectivityModels'
+  buildProviderConnectionPayload,
+  buildProviderCreatePayload,
+  defaultProviderCreateForm,
+  hasCustomProtocolBaseURL,
+  normalizeConnectivityModels,
+  syncProviderModelSelection,
+} from '@Ai/utils/aiproxyProviderCreate'
+import { extractAiproxyError } from '@Ai/utils/aiproxyFormat'
+import { enrichModelContextWindowSuggestions } from '@Ai/utils/aiproxyModelSuggestion'
+import ProviderConnectionFields from '../components/ProviderConnectionFields'
+import ProviderModelPicker from '../components/ProviderModelPicker'
 
 export default {
   name: 'AiProviderCreate',
-  components: { AiproxyProviderKeyAutoComplete, TestButton },
-  mixins: [providerConnectivityModels],
+  components: { ProviderConnectionFields, ProviderModelPicker },
   data () {
     return {
       loading: false,
-      connectivityTested: false,
-      modelsSource: '',
+      testing: false,
+      completed: false,
+      submitError: '',
+      form: defaultProviderCreateForm(),
       availableModels: [],
       selectedModelKeys: [],
-      modelMeta: {},
-      modelSearch: '',
-      form: {
-        provider_type: PROVIDER_TYPE_BUILTIN,
-        generate_name: '',
-        provider_key: '',
-        api_mode: 'openai',
-        base_url: '',
-        moonshot_region: MOONSHOT_REGION_CN,
-        api_key: '',
+      modelsSource: '',
+      connectivity: {
+        tested: false,
+        ok: false,
+        modelsSource: '',
+        models: [],
+        error: '',
+      },
+      createdProvider: {
+        id: '',
+        name: '',
+        modelIds: [],
+        selectedCount: 0,
       },
       rules: {
         generate_name: [{ required: true, validator: this.$validate('resourceName') }],
         provider_key: [{ required: true, message: this.$t('common.tips.input', [this.$t('aice.aiproxy.provider_key')]) }],
-        api_key: [{
+        base_url: [{
           validator: (rule, value, callback) => {
-            if (this.isBuiltin && !this.showBuiltinProviderConfig) return callback()
-            if (!String(value || '').trim()) {
-              return callback(new Error(this.$t('common.tips.input', [this.$t('aice.aiproxy.api_key_field')])))
+            if (this.isBuiltin) return callback()
+            if (!hasCustomProtocolBaseURL(this.form)) {
+              return callback(new Error(this.$t('aice.aiproxy.custom_api_url_required')))
             }
             callback()
           },
           trigger: 'blur',
         }],
-        base_url: [{
+        secret: [{
+          required: true,
           validator: (rule, value, callback) => {
-            if (!this.isCustom) return callback()
             if (!String(value || '').trim()) {
-              return callback(new Error(this.$t('common.tips.input', [this.$t('aice.aiproxy.api_url')])))
+              return callback(new Error(this.$t('aice.aiproxy.credential_secret_required')))
             }
             callback()
           },
@@ -173,349 +182,238 @@ export default {
     }
   },
   computed: {
-    providerTypeOptions () {
-      return getProviderTypeOptions(this)
-    },
     isBuiltin () {
-      return this.form.provider_type === PROVIDER_TYPE_BUILTIN
+      return this.form.provider_type !== 'custom'
     },
-    isCustom () {
-      return this.form.provider_type === PROVIDER_TYPE_CUSTOM
-    },
-    effectiveProviderKey () {
-      return this.isCustom ? CUSTOM_PROVIDER_KEY : this.form.provider_key
-    },
-    showBuiltinProviderConfig () {
-      return this.isBuiltin && Boolean(String(this.form.provider_key || '').trim())
-    },
-    showApiMode () {
-      return this.showBuiltinProviderConfig && supportsDualAPIMode(this.form.provider_key)
-    },
-    showBaseUrl () {
-      return this.showBuiltinProviderConfig && shouldShowBuiltinBaseURL(this.form.provider_key)
-    },
-    showMoonshotRegion () {
-      return this.showBuiltinProviderConfig && isMoonshotProviderKey(this.form.provider_key)
-    },
-    moonshotRegionOptions () {
-      return getMoonshotRegionOptions(this)
-    },
-    apiModeOptions () {
-      return getApiModeOptions(this)
-    },
-    baseUrlPlaceholder () {
-      return this.form.api_mode === 'anthropic'
-        ? 'https://api.example.com/anthropic'
-        : 'https://api.example.com/v1'
-    },
-    testConnectivityDisabled () {
-      if (!String(this.form.api_key || '').trim()) return true
-      if (this.isCustom && !String(this.form.base_url || '').trim()) return true
-      if (this.isBuiltin && !this.showBuiltinProviderConfig) return true
-      return false
-    },
-    filteredModelRows () {
-      const q = String(this.modelSearch || '').trim().toLowerCase()
-      return this.availableModels
-        .filter(item => !q || String(item.model_key).toLowerCase().includes(q))
-        .map(item => ({
-          model_key: item.model_key,
-          ...(this.modelMeta[item.model_key] || { category: 'llm', context_window: item.context_window, vision: false }),
-        }))
-    },
-    modelColumns () {
-      return [
-        {
-          title: this.$t('aice.aiproxy.model_key'),
-          dataIndex: 'model_key',
-          key: 'model_key',
-          ellipsis: true,
-        },
-        {
-          title: this.$t('aice.aiproxy.category'),
-          key: 'category',
-          width: 150,
-          customRender: (text, row) => (
-            <a-select
-              value={this.modelMeta[row.model_key]?.category || 'llm'}
-              style="width: 100%"
-              options={this.categoryOptions}
-              onChange={val => this.updateModelMeta(row.model_key, 'category', val)}
-            />
-          ),
-        },
-        {
-          title: this.$t('aice.aiproxy.context_window'),
-          key: 'context_window',
-          width: 160,
-          customRender: (text, row) => (
-            <a-input-number
-              value={this.modelMeta[row.model_key]?.context_window}
-              min={0}
-              step={1024}
-              style="width: 100%"
-              onChange={val => this.updateModelMeta(row.model_key, 'context_window', val)}
-            />
-          ),
-        },
-        {
-          title: this.$t('aice.aiproxy.capability_vision'),
-          key: 'vision',
-          width: 100,
-          align: 'center',
-          customRender: (text, row) => (
-            <a-checkbox
-              disabled={!this.isChatRow(row)}
-              checked={!!this.modelMeta[row.model_key]?.vision}
-              onChange={e => this.updateModelMeta(row.model_key, 'vision', e.target.checked)}
-            />
-          ),
-        },
-      ]
-    },
-    categoryOptions () {
-      return aiModelCategoryOptions(k => this.$t(k))
-    },
-    rowSelection () {
-      return {
-        selectedRowKeys: this.selectedModelKeys,
-        onChange: keys => {
-          this.selectedModelKeys = keys
-        },
+    connectivitySummary () {
+      const count = this.connectivity.models.length
+      if (this.connectivity.modelsSource === 'catalog') {
+        return this.$t('aice.aiproxy.connectivity_models_catalog_found', [count])
       }
-    },
-    emptyModelListText () {
-      if (String(this.modelSearch || '').trim() && this.availableModels.length) {
-        return this.$t('aice.aiproxy.set_models_search_empty')
-      }
-      return this.$t('aice.aiproxy.set_models_none')
-    },
-    createDisabled () {
-      return !this.connectivityTested || this.selectedModelKeys.length < 1
-    },
-  },
-  watch: {
-    'form.provider_key' (key) {
-      this.resetConnectivityState()
-      if (this.isBuiltin) {
-        if (isMoonshotProviderKey(key)) {
-          this.form.moonshot_region = MOONSHOT_REGION_CN
-          this.form.base_url = getMoonshotBaseURL(MOONSHOT_REGION_CN)
-        } else {
-          this.form.moonshot_region = MOONSHOT_REGION_CN
-          this.form.base_url = getDefaultPublicBaseURL(key)
-        }
-      }
-    },
-    'form.moonshot_region' (region) {
-      if (!this.showMoonshotRegion) return
-      this.form.base_url = getMoonshotBaseURL(region)
-      this.resetConnectivityState()
-    },
-    'form.api_key' () {
-      this.resetConnectivityState()
-    },
-    'form.base_url' () {
-      this.resetConnectivityState()
-    },
-    'form.api_mode' () {
-      this.resetConnectivityState()
-    },
-    'form.provider_type' (type) {
-      this.resetConnectivityState()
-      if (type === PROVIDER_TYPE_CUSTOM) {
-        this.form.provider_key = CUSTOM_PROVIDER_KEY
-        return
-      }
-      if (isCustomProviderKey(this.form.provider_key)) {
-        this.form.provider_key = ''
-      }
+      return this.$t('aice.aiproxy.connectivity_models_found', [count])
     },
   },
   methods: {
-    resetConnectivityState () {
-      this.connectivityTested = false
-      this.modelsSource = ''
-      this.availableModels = []
-      this.selectedModelKeys = []
-      this.modelMeta = {}
-      this.modelSearch = ''
-      this.resetManualModels()
-    },
-    updateModelMeta (modelKey, field, value) {
-      const prev = this.modelMeta[modelKey] || { category: 'llm', context_window: undefined, vision: false }
-      this.$set(this.modelMeta, modelKey, {
-        ...prev,
-        [field]: value,
-      })
-    },
-    applyConnectivityTestResult (data, preserveSelection = false) {
-      const models = Array.isArray(data?.models) ? data.models : []
-      this.modelsSource = data?.models_source || ''
-      this.availableModels = models
-        .map(item => ({
-          model_key: String(item?.model_key || '').trim(),
-          context_window: item?.context_window > 0 ? item.context_window : undefined,
-        }))
-        .filter(item => item.model_key)
-      const nextMeta = { ...this.modelMeta }
-      this.availableModels.forEach(item => {
-        if (!nextMeta[item.model_key]) {
-          nextMeta[item.model_key] = { category: 'llm', context_window: item.context_window, vision: false }
-        } else if (!nextMeta[item.model_key].context_window && item.context_window) {
-          nextMeta[item.model_key] = {
-            ...nextMeta[item.model_key],
-            context_window: item.context_window,
-          }
-        }
-      })
-      this.modelMeta = nextMeta
-      this.mergeManualModelsIntoAvailable()
-      this.ensureDecisionModelSuggestion(this.form.base_url)
-      const keys = this.availableModels.map(item => item.model_key)
-      if (preserveSelection && this.selectedModelKeys.length) {
-        const kept = this.selectedModelKeys.filter(key => keys.includes(key))
-        this.selectedModelKeys = kept.length ? kept : [...keys]
-      } else {
-        this.selectedModelKeys = [...keys]
-      }
-      this.connectivityTested = true
-    },
-    buildCreateModelsPayload () {
-      return this.selectedModelKeys.map(key => {
-        const meta = this.modelMeta[key] || {}
-        const item = { model_key: key }
-        if (meta.category) item.category = meta.category
-        if (meta.context_window > 0) item.context_window = meta.context_window
-        if (meta.vision && isChatCategory(meta.category)) item.input_modalities = ['text', 'image']
-        return item
-      })
-    },
-    isChatRow (row) {
-      const meta = this.modelMeta[row.model_key] || { category: 'llm' }
-      return isChatCategory(meta.category)
-    },
     handleCancel () {
       this.$router.push('/ai-provider')
     },
-    buildBuiltinProviderConfig () {
-      const config = {}
-      if (this.showMoonshotRegion) {
-        config.base_url = getMoonshotBaseURL(this.form.moonshot_region)
-      } else if (this.showBaseUrl) {
-        const url = String(this.form.base_url || '').trim() || getDefaultPublicBaseURL(this.form.provider_key)
-        if (url) config.base_url = url
+    buildTestConnectivityPayload () {
+      const secret = String(this.form.secret || '').trim()
+      if (!secret) return { error: 'aice.aiproxy.connectivity_secret_required' }
+      const built = buildProviderConnectionPayload(this.form)
+      if (built.error) {
+        return { error: built.error }
       }
-      if (this.showApiMode && this.form.api_mode) config.api_mode = this.form.api_mode
-      return config
-    },
-    buildConnectivityPayload () {
-      const config = {}
-      if (this.isCustom) {
-        config.base_url = this.form.base_url
-        config.api_mode = this.form.api_mode
-      } else {
-        Object.assign(config, this.buildBuiltinProviderConfig())
-      }
+      const payload = built.payload
       return {
-        provider_key: this.effectiveProviderKey,
-        secret: this.form.api_key,
-        config: Object.keys(config).length ? config : undefined,
+        data: {
+          provider_key: payload.provider_key,
+          secret,
+          config: payload.config,
+        },
       }
     },
-    validateConnectivityFields () {
-      const fields = []
-      if (!this.isBuiltin || this.showBuiltinProviderConfig) {
-        fields.push('api_key')
-      }
-      if (this.isCustom) {
-        fields.push('base_url')
-      }
-      if (!fields.length) {
-        return Promise.reject(new Error(this.$t('common.tips.input', [this.$t('aice.aiproxy.provider_key')])))
-      }
-      return new Promise((resolve, reject) => {
-        let pending = fields.length
-        let failed = false
-        fields.forEach(field => {
-          this.$refs.form.validateField(field, (msg) => {
-            if (msg) failed = true
-            pending -= 1
-            if (pending === 0) {
-              if (failed) reject(new Error(msg || 'validation failed'))
-              else resolve()
-            }
-          })
-        })
-      })
+    clearConnectivityModels () {
+      this.availableModels = []
+      this.selectedModelKeys = []
+      this.modelsSource = ''
     },
-    async probeConnectivity ({ preserveSelection = false } = {}) {
-      await this.validateConnectivityFields()
-      const { data } = await new this.$Manager('ai_providers').performClassAction({
-        action: 'test-connectivity',
-        data: this.buildConnectivityPayload(),
-        timeout: 65000,
-      })
-      this.applyConnectivityTestResult(data, preserveSelection)
-      return data
+    applyConnectivityModels (models) {
+      this.availableModels = models
+      this.selectedModelKeys = syncProviderModelSelection(this.selectedModelKeys, models)
     },
-    async testPost () {
-      await this.probeConnectivity()
-      const count = this.availableModels.length
-      const description = this.modelsSource === 'catalog'
-        ? this.$t('aice.aiproxy.connectivity_models_catalog_found', [count])
-        : this.$t('aice.aiproxy.connectivity_models_found', [count])
-      this.$notification.success({
-        message: this.$t('common_270'),
-        description,
-      })
-    },
-    async handleSubmit () {
-      if (this.createDisabled) {
-        this.$message.warning(this.$t('aice.aiproxy.connectivity_models_required'))
+    async testConnectivity () {
+      const built = this.buildTestConnectivityPayload()
+      if (built.error) {
+        this.connectivity = {
+          tested: false,
+          ok: false,
+          modelsSource: '',
+          models: [],
+          error: this.$t(built.error),
+        }
+        this.clearConnectivityModels()
         return
       }
-      await validateModelForm(this.$refs.form)
-      this.loading = true
+      this.testing = true
+      this.connectivity = { tested: false, ok: false, modelsSource: '', models: [], error: '' }
       try {
-        await this.probeConnectivity({ preserveSelection: true })
-        const config = {}
-        if (this.isCustom) {
-          config.base_url = this.form.base_url
-          config.api_mode = this.form.api_mode
-        } else {
-          Object.assign(config, this.buildBuiltinProviderConfig())
+        const res = await new Manager('ai_providers').performClassAction({
+          action: 'test-connectivity',
+          data: built.data,
+          timeout: 65000,
+        })
+        const raw = (res && res.data) || {}
+        const body = raw.ai_provider || raw.ai_providers || raw
+        const models = await enrichModelContextWindowSuggestions(
+          normalizeConnectivityModels(body.models || [], body.models_source || ''),
+          { vm: this },
+        )
+        this.modelsSource = body.models_source || ''
+        this.applyConnectivityModels(models)
+        this.connectivity = {
+          tested: true,
+          ok: true,
+          modelsSource: this.modelsSource,
+          models,
+          error: '',
         }
-        await new this.$Manager('ai_providers').create({
-          data: {
-            generate_name: this.form.generate_name,
-            provider_key: this.effectiveProviderKey,
-            secret: this.form.api_key,
-            models: this.buildCreateModelsPayload(),
-            config: Object.keys(config).length ? config : undefined,
+      } catch (e) {
+        this.connectivity = {
+          tested: true,
+          ok: false,
+          modelsSource: '',
+          models: [],
+          error: extractAiproxyError(e) || this.$t('aice.aiproxy.test_connection_failed'),
+        }
+        this.clearConnectivityModels()
+      } finally {
+        this.testing = false
+      }
+    },
+    selectedModelSpecs () {
+      const wanted = new Set(this.selectedModelKeys)
+      return this.availableModels.filter(item => wanted.has(item.model_key))
+    },
+    async listProviderChildren (managerName, scopeName, providerId) {
+      if (!providerId) return []
+      try {
+        const manager = new Manager(managerName)
+        const res = await manager.list({
+          params: {
+            scope: getAiproxyResourceScope(scopeName, this),
+            ai_provider_id: providerId,
+            details: true,
+            limit: 500,
           },
         })
-        this.handleCancel()
+        const body = (res && res.data) || {}
+        if (Array.isArray(body)) return body
+        return body.data || body[managerName] || []
+      } catch (e) {
+        return []
+      }
+    },
+    async loadCreatedModelIds (providerId) {
+      if (!providerId || !this.selectedModelKeys.length) return []
+      const rows = await this.listProviderChildren('ai_models', 'ai_models', providerId)
+      const wanted = new Set(this.selectedModelKeys.map(key => String(key).toLowerCase()))
+      return (rows || []).filter(row => wanted.has(String(row?.model_key || '').toLowerCase())).map(row => row.id).filter(Boolean)
+    },
+    async loadCreatedKeys (providerId) {
+      if (!providerId) return []
+      return this.listProviderChildren('ai_keys', 'ai_keys', providerId)
+    },
+    throwVerifyError () {
+      throw new Error(this.$t('aice.aiproxy.provider_create_verify_failed'))
+    },
+    async verifyCreatedResources (providerId, created, expectedKeyCount, expectedModelCount) {
+      let verifiedModelIds = null
+      if (expectedKeyCount > 0) {
+        const hasKeyCount = created.key_count !== undefined
+        const hasUsableCount = created.usable_key_count !== undefined
+        if (hasKeyCount && Number(created.key_count) < expectedKeyCount) {
+          this.throwVerifyError()
+        }
+        if (hasUsableCount && Number(created.usable_key_count) <= 0) {
+          this.throwVerifyError()
+        }
+        if (!hasKeyCount && !hasUsableCount) {
+          const keys = await this.loadCreatedKeys(providerId)
+          if (keys.length < expectedKeyCount) {
+            this.throwVerifyError()
+          }
+        }
+      }
+      if (expectedModelCount > 0) {
+        const hasModelCount = created.model_count !== undefined
+        const hasEnabledModelCount = created.enabled_model_count !== undefined
+        if (hasModelCount && Number(created.model_count) < expectedModelCount) {
+          this.throwVerifyError()
+        }
+        if (hasEnabledModelCount && Number(created.enabled_model_count) <= 0) {
+          this.throwVerifyError()
+        }
+        if (!hasModelCount && !hasEnabledModelCount) {
+          verifiedModelIds = await this.loadCreatedModelIds(providerId)
+          if (verifiedModelIds.length < expectedModelCount) {
+            this.throwVerifyError()
+          }
+        }
+      }
+      return verifiedModelIds
+    },
+    async handleSubmit () {
+      try {
+        await validateModelForm(this.$refs.form)
+      } catch (e) {
+        return
+      }
+      const modelSpecs = this.selectedModelSpecs()
+      const built = buildProviderCreatePayload(this.form, { models: modelSpecs })
+      if (built.error) {
+        this.$message.warning(this.$t(built.error))
+        return
+      }
+      this.submitError = ''
+      this.loading = true
+      try {
+        const res = await new Manager('ai_providers').create({ data: built.payload })
+        const raw = (res && res.data) || {}
+        const created = raw.ai_provider || raw
+        const providerId = created.id || created.ai_provider_id || ''
+        if (!providerId) {
+          this.throwVerifyError()
+        }
+        const expectedKeyCount = built.payload.key ? 1 : 0
+        const expectedModelCount = modelSpecs.length
+        const verifiedModelIds = await this.verifyCreatedResources(
+          providerId,
+          created,
+          expectedKeyCount,
+          expectedModelCount,
+        )
+        const modelIds = verifiedModelIds || await this.loadCreatedModelIds(providerId)
+        this.createdProvider = {
+          id: providerId,
+          name: created.name || this.form.generate_name,
+          modelIds,
+          selectedCount: modelSpecs.length,
+        }
+        this.completed = true
+      } catch (e) {
+        const message = extractAiproxyError(e) || this.$t('aice.aiproxy.provider_create_verify_failed')
+        this.submitError = message
+        this.$message.error(message)
       } finally {
         this.loading = false
       }
+    },
+    goCreateRoute () {
+      if (!this.createdProvider.id) return
+      this.$router.push({
+        name: 'AiRoutingCreate',
+        query: {
+          provider_id: this.createdProvider.id,
+          model_ids: this.createdProvider.modelIds.join(','),
+        },
+      })
+    },
+    goProviderDetail (tab = '') {
+      if (!this.createdProvider.id) return
+      const query = { id: this.createdProvider.id }
+      if (tab) query.tab = tab
+      this.$router.push({ name: 'AiProviderList', query })
     },
   },
 }
 </script>
 
-<style scoped>
-.provider-model-list {
-  width: 100%;
-  border: 1px solid #f0f0f0;
-  border-radius: 4px;
-  overflow: hidden;
+<style lang="less" scoped>
+.provider-create-page {
+  max-width: 1080px;
 }
-
-.provider-model-list-empty {
-  color: rgba(0, 0, 0, 0.45);
-  text-align: center;
-  padding: 24px 8px;
-  line-height: 1.5;
+.provider-create-done {
+  max-width: 780px;
 }
 </style>

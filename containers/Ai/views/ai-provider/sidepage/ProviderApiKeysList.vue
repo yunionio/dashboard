@@ -1,10 +1,18 @@
 <template>
-  <page-list
-    :list="list"
-    :columns="columns"
-    :group-actions="groupActions"
-    :single-actions="singleActions"
-    :show-searchbox="false" />
+  <div>
+    <div v-if="isEmpty" class="provider-tab-empty">
+      <a-empty :description="$t('aice.aiproxy.provider_keys_empty')">
+        <a-button type="primary" @click="openAddCredential">{{ $t('aice.aiproxy.add_credential') }}</a-button>
+      </a-empty>
+    </div>
+    <page-list
+      v-else
+      :list="list"
+      :columns="columns"
+      :group-actions="groupActions"
+      :single-actions="singleActions"
+      :show-searchbox="false" />
+  </div>
 </template>
 
 <script>
@@ -18,6 +26,7 @@ import {
   getTimeTableColumn,
 } from '@/utils/common/tableColumn'
 import SingleActionsMixin from '../../ai-key/mixins/singleActions'
+import { getAiKeyHealthColumns, getAiKeyModelRestrictionsSummary, getAiKeySourceColumn } from '../../ai-key/mixins/columns'
 
 export default {
   name: 'AiProviderApiKeysList',
@@ -28,6 +37,7 @@ export default {
   },
   data () {
     return {
+      emptyLoaded: false,
       list: this.$list.createList(this, {
         id: this.id,
         resource: 'ai_keys',
@@ -46,33 +56,33 @@ export default {
           ),
         }),
         getEnabledTableColumn(),
-        { field: 'weight', title: this.$t('aice.aiproxy.weight'), width: 80 },
+        ...getAiKeyHealthColumns(this),
         {
-          field: 'routing',
-          title: this.$t('aice.aiproxy.routing_config'),
-          minWidth: 160,
-          formatter: ({ row }) => {
-            const r = row.routing || {}
-            const parts = []
-            if (r.allowed_model_keys?.length) parts.push(`+${r.allowed_model_keys.length}`)
-            if (r.blocked_model_keys?.length) parts.push(`-${r.blocked_model_keys.length}`)
-            return parts.length ? parts.join(' ') : '-'
-          },
+          field: 'priority',
+          title: this.$t('aice.aiproxy.credential_priority'),
+          minWidth: 210,
+          formatter: ({ row }) => (row.priority || 100),
         },
+        {
+          field: 'weight',
+          title: this.$t('aice.aiproxy.credential_weight'),
+          minWidth: 230,
+          formatter: ({ row }) => (row.weight || 1),
+        },
+        {
+          field: 'model_restrictions',
+          title: this.$t('aice.aiproxy.model_restrictions'),
+          minWidth: 160,
+          formatter: ({ row }) => getAiKeyModelRestrictionsSummary(row),
+        },
+        getAiKeySourceColumn(this),
         getTimeTableColumn(),
       ],
       groupActions: [
         {
-          label: this.$t('common.create'),
+          label: this.$t('aice.aiproxy.add_credential'),
           permission: 'ai_keys_create',
-          action: () => {
-            this.createDialog('AiKeyFormDialog', {
-              type: 'create',
-              ai_provider_id: this.data.id,
-              onManager: this.onManager,
-              refresh: () => this.list.fetchData(),
-            })
-          },
+          action: () => this.openAddCredential(),
           meta: () => ({ buttonType: 'primary', validate: true }),
         },
         {
@@ -101,10 +111,25 @@ export default {
       ],
     }
   },
+  computed: {
+    isEmpty () {
+      return this.emptyLoaded && !this.list.loading && this.list.total === 0
+    },
+  },
   created () {
-    this.list.fetchData()
+    this.list.fetchData().then(() => {
+      this.emptyLoaded = true
+    })
   },
   methods: {
+    openAddCredential () {
+      this.createDialog('AiKeyFormDialog', {
+        type: 'create',
+        ai_provider_id: this.data.id,
+        onManager: this.onManager,
+        refresh: () => this.list.fetchData(),
+      })
+    },
     handleOpenSidepage (row) {
       this.sidePageTriggerHandle(this, 'AiKeySidePage', {
         id: row.id,
@@ -119,3 +144,9 @@ export default {
   },
 }
 </script>
+
+<style lang="less" scoped>
+.provider-tab-empty {
+  padding: 48px 16px;
+}
+</style>
