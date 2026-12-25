@@ -1,6 +1,5 @@
 <template>
-  <a-card size="small" class="aiproxy-client-access-detail mt-3">
-    <div slot="title">{{ $t('aice.aiproxy.access_protocol_detail') }}</div>
+  <div class="aiproxy-client-access-detail">
     <template v-if="protocol === 'anthropic' && anthropicBlocked">
       <a-alert type="warning" show-icon>
         <template slot="message">{{ $t('aice.aiproxy.provider_client_hint.anthropic_unsupported') }}</template>
@@ -120,7 +119,7 @@
         </a-tab-pane>
       </a-tabs>
     </template>
-  </a-card>
+  </div>
 </template>
 
 <script>
@@ -393,6 +392,7 @@ export default {
       return !value
     },
     canCopy (field) {
+      if (this.isPlaceholder(field)) return false
       return !!String(this.fieldValue(field) || '').trim()
     },
     copyField (field) {

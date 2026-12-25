@@ -1,8 +1,10 @@
-import { Manager } from '@/utils/manager'
 import { getAiproxyVirtualKeySelectParams } from '@Ai/constants/aiproxyResources'
+import { hasPermission } from '@/utils/auth'
 import { isPlaceholderApiKey } from '@Ai/utils/aiproxyEndpoint'
+import { revealVirtualKey } from '@Ai/utils/aiproxyVirtualKeyApi'
+import { extractAiproxyError } from '@Ai/utils/aiproxyFormat'
 
-/** Shared virtual key select + secret fetch for aiproxy access panels. */
+/** Shared virtual key selector: selecting a key automatically fetches its secret. */
 export default {
   data () {
     return {
@@ -10,9 +12,10 @@ export default {
       selectedVirtualKey: '',
       virtualKeyExtraOpts: [],
       virtualKeyLoading: false,
-      // Tracks the in-flight secret request so consumers can await it instead of
-      // racing it (a fresh selection has an id before its secret arrives).
+      virtualKeyRevealError: '',
+      // Pending secret request, so consumers can await the auto-fetch.
       virtualKeyFetchPromise: null,
+      virtualKeyRequestSeq: 0,
     }
   },
   computed: {
@@ -26,75 +29,91 @@ export default {
     virtualKeySelectParams () {
       return getAiproxyVirtualKeySelectParams(this, { enabled: true, limit: 100 }, this.virtualKeyOwnerSource)
     },
-    hasConfiguredApiKey () {
+    canRevealVirtualKey () {
+      return hasPermission({ key: 'ai_virtual_keys_perform_reveal' })
+    },
+    selectedVirtualKeyKnown () {
       return !!this.selectedVirtualKey && !isPlaceholderApiKey(`Bearer ${this.selectedVirtualKey}`)
     },
+    hasConfiguredApiKey () {
+      return this.selectedVirtualKeyKnown
+    },
     selectedVirtualKeyRef () {
-      const name = this.virtualKeyExtraOpts?.[0]?.name
-      if (name) return name
       if (this.selectedVirtualKeyId) return this.selectedVirtualKeyId
       return '<virtual-key>'
     },
   },
   methods: {
+    resolveVirtualKeyId (id) {
+      if (!id) return ''
+      if (typeof id === 'object') return String(id.key || id.id || '').trim()
+      return String(id).trim()
+    },
     clearVirtualKeySelection () {
+      this.virtualKeyRequestSeq += 1
       this.selectedVirtualKeyId = ''
       this.selectedVirtualKey = ''
       this.virtualKeyExtraOpts = []
+      this.virtualKeyRevealError = ''
       this.virtualKeyFetchPromise = null
       this.virtualKeyLoading = false
     },
-    async onVirtualKeyChange (id) {
-      if (!id) {
-        this.selectedVirtualKey = ''
-        this.virtualKeyExtraOpts = []
-        return
+    onVirtualKeyChange (id) {
+      const virtualKeyId = this.resolveVirtualKeyId(id)
+      this.virtualKeyRequestSeq += 1
+      this.selectedVirtualKeyId = virtualKeyId
+      this.selectedVirtualKey = ''
+      this.virtualKeyExtraOpts = []
+      this.virtualKeyRevealError = ''
+      this.virtualKeyFetchPromise = null
+      this.virtualKeyLoading = false
+      if (!virtualKeyId) {
+        this.clearVirtualKeySelection()
+        return Promise.resolve('')
       }
-      await this.fetchVirtualKeySecret(id)
+      return this.fetchVirtualKeySecret(virtualKeyId)
     },
     async fetchVirtualKeySecret (id) {
-      if (!id) {
+      const virtualKeyId = this.resolveVirtualKeyId(id)
+      if (!virtualKeyId) {
         this.selectedVirtualKey = ''
+        this.virtualKeyRevealError = ''
         this.virtualKeyFetchPromise = null
-        return
+        return ''
       }
+      if (!this.canRevealVirtualKey) {
+        this.selectedVirtualKey = ''
+        this.virtualKeyRevealError = this.$t('aice.aiproxy.virtual_key_unavailable_hint')
+        return ''
+      }
+      const seq = ++this.virtualKeyRequestSeq
       this.virtualKeyLoading = true
-      // Clear any secret from a previously selected key so a stale value is
-      // never sent while the new one loads.
       this.selectedVirtualKey = ''
-      const request = (async () => {
+      this.virtualKeyRevealError = ''
+      const task = Promise.resolve().then(async () => {
         try {
-          const manager = new Manager('ai_virtual_keys')
-          const { data } = await manager.get({
-            id,
-            params: getAiproxyVirtualKeySelectParams(this, {}, this.virtualKeyOwnerSource),
-          })
-          // A slower response for an older selection must not overwrite the
-          // secret of the key the user picked last.
-          if (String(this.selectedVirtualKeyId || '') !== String(id)) return ''
-          this.selectedVirtualKey = data?.virtual_key || ''
-          if (data?.id && data?.name) {
-            this.virtualKeyExtraOpts = [{
-              id: data.id,
-              name: data.name,
-            }]
-          }
-          return this.selectedVirtualKey
+          const entry = await revealVirtualKey(virtualKeyId)
+          if (seq !== this.virtualKeyRequestSeq) return ''
+          this.selectedVirtualKey = entry.secret
+          this.virtualKeyExtraOpts = entry.name
+            ? [{ id: virtualKeyId, name: entry.name }]
+            : []
+          return entry.secret
         } catch (e) {
-          if (String(this.selectedVirtualKeyId || '') === String(id)) {
+          if (seq === this.virtualKeyRequestSeq) {
             this.selectedVirtualKey = ''
+            this.virtualKeyRevealError = extractAiproxyError(e) || this.$t('aice.aiproxy.reveal_failed')
           }
           return ''
         } finally {
-          if (this.virtualKeyFetchPromise === request) {
-            this.virtualKeyFetchPromise = null
+          if (seq === this.virtualKeyRequestSeq) {
             this.virtualKeyLoading = false
+            this.virtualKeyFetchPromise = null
           }
         }
-      })()
-      this.virtualKeyFetchPromise = request
-      // Resolves to the secret so callers can use it without racing the state.
-      return request
+      })
+      this.virtualKeyFetchPromise = task
+      return task
     },
   },
 }
