@@ -7,7 +7,7 @@
     :current-tab="params.windowData.currentTab"
     :tabs="detailTabs"
     :loaded="loaded"
-    @tab-change="handleTabChange">
+    @tab-change="onTabChange">
     <template v-slot:actions>
       <actions :options="singleActions" :row="detailData" button-type="link" button-size="small" />
     </template>
@@ -19,10 +19,10 @@
       :on-manager="onManager"
       :detail-on-manager="onManager"
       :columns="columns"
-      :initial-kind="chatTestKind"
-      :initial-virtual-key-id="chatTestVirtualKeyId"
-      :initial-virtual-key="chatTestVirtualKey"
-      :initial-chat-model="chatTestClientModel" />
+      :params="tabParams"
+      :hide-scope="params.windowData.currentTab !== 'health-event-table'"
+      @go-tab="handleTabChange"
+      @view-requests="handleViewTrafficTargetRequests" />
   </base-side-page>
 </template>
 
@@ -30,9 +30,11 @@
 import SidePageMixin from '@/mixins/sidePage'
 import WindowsMixin from '@/mixins/windows'
 import Actions from '@/components/PageList/Actions'
+import AiproxyRequestRecordsPanel from '@Ai/views/aiproxy-usage/components/AiproxyRequestRecordsPanel'
+import AiproxyHealthEventTable from '@Ai/components/AiproxyHealthEventTable'
 import Detail from './Detail'
 import AiRoutingAccessPanel from './AiRoutingAccessPanel'
-import ChatTest from './ChatTest'
+import Playground from './Playground'
 import RoutingModelsList from './RoutingModelsList'
 import SingleActionsMixin from '../mixins/singleActions'
 import ColumnsMixin from '../mixins/columns'
@@ -42,22 +44,24 @@ export default {
   components: {
     Detail,
     'routing-access-panel': AiRoutingAccessPanel,
-    'chat-test': ChatTest,
+    'routing-playground': Playground,
+    'request-record-table': AiproxyRequestRecordsPanel,
+    'health-event-table': AiproxyHealthEventTable,
     RoutingModelsList,
     Actions,
   },
   mixins: [SidePageMixin, WindowsMixin, ColumnsMixin, SingleActionsMixin],
   data () {
     return {
-      chatTestKind: '',
-      chatTestVirtualKeyId: '',
-      chatTestVirtualKey: '',
-      chatTestClientModel: '',
+      requestTargetId: '',
+      requestAttemptTargetId: '',
       detailTabs: [
-        { label: this.$t('common_386'), key: 'detail' },
+        { label: this.$t('aice.aiproxy.detail'), key: 'detail' },
         { label: this.$t('aice.aiproxy.routing_access'), key: 'routing-access-panel' },
-        { label: this.$t('aice.llm_deployment.chat_test'), key: 'chat-test' },
-        { label: this.$t('aice.aiproxy.routing_models'), key: 'routing-models-list' },
+        { label: this.$t('aice.aiproxy.playground.title'), key: 'routing-playground' },
+        { label: this.$t('aice.aiproxy.routing_targets_tab'), key: 'routing-models-list' },
+        { label: this.$t('aice.aiproxy.request_records'), key: 'request-record-table' },
+        { label: this.$t('aice.aiproxy.health_events'), key: 'health-event-table' },
         { label: this.$t('aice.event'), key: 'event-drawer' },
       ],
     }
@@ -69,25 +73,54 @@ export default {
           return 'EventListForAiRoutingSidePage'
         case 'routing-models-list':
           return 'AiRoutingModelsListForSidePage'
+        case 'request-record-table':
+          return 'AiRoutingRequestRecordTableForSidePage'
+        case 'health-event-table':
+          return 'AiRoutingHealthEventTableForSidePage'
         default:
           return ''
       }
     },
+    tabParams () {
+      if (this.params.windowData.currentTab === 'request-record-table') {
+        return {
+          route_id: this.data.id,
+          ...(this.requestTargetId ? { target_id: this.requestTargetId } : {}),
+          ...(this.requestAttemptTargetId ? { attempt_target_id: this.requestAttemptTargetId } : {}),
+        }
+      }
+      if (this.params.windowData.currentTab === 'health-event-table') {
+        return { route_id: this.data.id }
+      }
+      return {}
+    },
   },
-  mounted () {
-    this.$bus.$on('aiRoutingOpenChatTest', this.handleOpenChatTest)
-  },
-  beforeDestroy () {
-    this.$bus.$off('aiRoutingOpenChatTest', this.handleOpenChatTest)
+  watch: {
+    'data.id' () {
+      this.requestTargetId = ''
+      this.requestAttemptTargetId = ''
+    },
   },
   methods: {
-    handleOpenChatTest ({ routingId, virtualKeyId, virtualKey, clientModel, kind }) {
-      if (routingId !== this.data.id) return
-      this.chatTestKind = kind || ''
-      this.chatTestVirtualKeyId = virtualKeyId || ''
-      this.chatTestVirtualKey = virtualKey || ''
-      this.chatTestClientModel = clientModel || ''
-      this.handleTabChange('chat-test')
+    onTabChange (tab) {
+      if (tab !== 'request-record-table') {
+        this.requestTargetId = ''
+        this.requestAttemptTargetId = ''
+      }
+      this.handleTabChange(tab)
+    },
+    handleViewTrafficTargetRequests (payload) {
+      let targetId = ''
+      let mode = 'final'
+      if (payload && typeof payload === 'object') {
+        targetId = payload.targetId || ''
+        mode = payload.mode || 'final'
+      } else {
+        targetId = payload || ''
+      }
+      this.requestTargetId = mode === 'attempt' ? '' : targetId
+      this.requestAttemptTargetId = mode === 'attempt' ? targetId : ''
+      this.handleTabChange('request-record-table')
     },
   },
 }

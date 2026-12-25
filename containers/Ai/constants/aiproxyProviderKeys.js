@@ -16,6 +16,7 @@ export const AIPROXY_PROVIDER_KEYS = [
   'sglang',
   // 'vertex', // uncommon
   'openrouter',
+  'opencode-go',
   // 'elevenlabs', // uncommon
   'huggingface',
   // 'nebius', // uncommon

@@ -76,7 +76,7 @@ export function buildChatPayload ({
 /** curl / Python / Node snippets for chat playground (non-stream example). */
 export function buildChatCodeSnippets ({
   endpoint,
-  virtualKey = '<API Key>',
+  virtualKey = '<YOUR_API_KEY>',
   model,
   messages,
   system,
@@ -89,7 +89,7 @@ export function buildChatCodeSnippets ({
   const url = endpoint || (protocol === 'anthropic'
     ? '<endpoint>/ai/anthropic/v1/messages'
     : '<endpoint>/ai/openai/v1/chat/completions')
-  const key = virtualKey || '<API Key>'
+  const key = virtualKey || '<YOUR_API_KEY>'
   const body = buildChatPayload({
     model,
     messages,
@@ -217,7 +217,7 @@ export function buildImagesPayload ({
 /** Multipart /v1/images/edits View Code snippets (GPUStack parity). */
 export function buildImagesEditCodeSnippets ({
   endpoint,
-  virtualKey = '<API Key>',
+  virtualKey = '<YOUR_API_KEY>',
   model,
   prompt,
   size,
@@ -228,7 +228,7 @@ export function buildImagesEditCodeSnippets ({
   maskFile = 'mask.png',
 } = {}) {
   const url = endpoint || '<endpoint>'
-  const key = virtualKey || '<API Key>'
+  const key = virtualKey || '<YOUR_API_KEY>'
   const m = model || 'your-model'
   const p = String(prompt || '').trim() || 'make it sunny'
   const sz = String(size || '').trim() || '1024x1024'
@@ -375,13 +375,13 @@ const SPEECH_STD_KEYS = new Set(['model', 'input', 'voice', 'response_format'])
 /** Multipart /v1/audio/transcriptions View Code snippets. */
 export function buildTranscriptionCodeSnippets ({
   endpoint,
-  virtualKey = '<API Key>',
+  virtualKey = '<YOUR_API_KEY>',
   model,
   language,
   fileName = 'audio.wav',
 } = {}) {
   const url = endpoint || '<endpoint>'
-  const key = virtualKey || '<API Key>'
+  const key = virtualKey || '<YOUR_API_KEY>'
   const m = model || 'your-model'
   const lang = String(language || '').trim()
   const file = fileName || 'audio.wav'
@@ -444,9 +444,9 @@ export function buildTranscriptionCodeSnippets ({
   }
 }
 
-export function buildCodeSnippets ({ endpoint, virtualKey = '<API Key>', payload, kind = 'embeddings' } = {}) {
+export function buildCodeSnippets ({ endpoint, virtualKey = '<YOUR_API_KEY>', payload, kind = 'embeddings' } = {}) {
   const url = endpoint || '<endpoint>'
-  const key = virtualKey || '<API Key>'
+  const key = virtualKey || '<YOUR_API_KEY>'
   const body = payload || {}
   const baseUrl = url.replace(/\/[^/]+$/, '').replace(/\/audio$/, '')
 

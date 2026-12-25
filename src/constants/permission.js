@@ -1722,6 +1722,8 @@ export const PERMISSION = {
   ai_routing_models_create: ['aiproxy', 'ai_routing_models', 'create'],
   ai_routing_models_update: ['aiproxy', 'ai_routing_models', 'update'],
   ai_routing_models_delete: ['aiproxy', 'ai_routing_models', 'delete'],
+  ai_routing_models_perform_enable: ['aiproxy', 'ai_routing_models', 'perform', 'enable'],
+  ai_routing_models_perform_disable: ['aiproxy', 'ai_routing_models', 'perform', 'disable'],
 
   ai_proxy_nodes_list: ['aiproxy', 'ai_proxy_nodes', 'list'],
   ai_proxy_nodes_get: ['aiproxy', 'ai_proxy_nodes', 'get'],
@@ -1733,6 +1735,15 @@ export const PERMISSION = {
 
   ai_proxy_usage_list: ['aiproxy', 'ai_proxy_usage', 'list'],
   ai_proxy_usage_get: ['aiproxy', 'ai_proxy_usage', 'get'],
+
+  ai_request_records_list: ['aiproxy', 'ai_request_records', 'list'],
+  ai_request_records_get: ['aiproxy', 'ai_request_records', 'get'],
+  ai_health_events_list: ['aiproxy', 'ai_health_events', 'list'],
+  ai_health_events_get: ['aiproxy', 'ai_health_events', 'get'],
+  ai_usage_rollups_list: ['aiproxy', 'ai_usage_rollups', 'list'],
+  ai_usage_rollups_get: ['aiproxy', 'ai_usage_rollups', 'get'],
+  ai_usage_ledgers_list: ['aiproxy', 'ai_usage_ledgers', 'list'],
+  ai_usage_ledgers_get: ['aiproxy', 'ai_usage_ledgers', 'get'],
 
   ai_gateways_list: ['compute', 'ai_gateways', 'list'],
   ai_gateways_get: ['compute', 'ai_gateways', 'get'],

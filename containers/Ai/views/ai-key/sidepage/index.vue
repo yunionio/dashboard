@@ -17,7 +17,9 @@
       :id="listId"
       :data="detailData"
       :on-manager="onManager"
-      :columns="columns" />
+      :columns="columns"
+      :params="tabParams"
+      :hide-scope="true" />
   </base-side-page>
 </template>
 
@@ -25,25 +27,44 @@
 import SidePageMixin from '@/mixins/sidePage'
 import WindowsMixin from '@/mixins/windows'
 import Actions from '@/components/PageList/Actions'
+import AiproxyHealthEventTable from '@Ai/components/AiproxyHealthEventTable'
 import Detail from './Detail'
 import SingleActionsMixin from '../mixins/singleActions'
 import ColumnsMixin from '../mixins/columns'
 
 export default {
   name: 'AiKeySidePage',
-  components: { Detail, Actions },
+  components: {
+    Detail,
+    Actions,
+    'health-event-table': AiproxyHealthEventTable,
+  },
   mixins: [SidePageMixin, WindowsMixin, ColumnsMixin, SingleActionsMixin],
   data () {
     return {
       detailTabs: [
         { label: this.$t('common_386'), key: 'detail' },
+        { label: this.$t('aice.aiproxy.health_events'), key: 'health-event-table' },
         { label: this.$t('aice.event'), key: 'event-drawer' },
       ],
     }
   },
   computed: {
     listId () {
-      return this.params.windowData.currentTab === 'event-drawer' ? 'EventListForAiKeySidePage' : ''
+      switch (this.params.windowData.currentTab) {
+        case 'event-drawer':
+          return 'EventListForAiKeySidePage'
+        case 'health-event-table':
+          return 'AiKeyHealthEventTableForSidePage'
+        default:
+          return ''
+      }
+    },
+    tabParams () {
+      if (this.params.windowData.currentTab === 'health-event-table') {
+        return { scope_type: 'key', scope_id: this.data.id }
+      }
+      return {}
     },
   },
 }
