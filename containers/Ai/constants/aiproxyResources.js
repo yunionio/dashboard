@@ -15,11 +15,27 @@ export function getAiproxyResourceProjectId (obj) {
   return obj.tenant_id || obj.project_id || ''
 }
 
-export function getAiproxyVirtualKeySelectParams (vm, extra = {}, owner) {
-  const params = getAiproxySelectParams(vm, 'ai_virtual_keys', extra)
-  const projectId = getAiproxyResourceProjectId(owner)
-  if (projectId) {
-    params.project_ids = [projectId]
+export function getAiproxyCurrentProjectId (vm) {
+  return String(
+    vm?.$store?.getters?.userInfo?.projectId ||
+    vm?.$store?.state?.auth?.tenant ||
+    '',
+  ).trim()
+}
+
+export function getAiproxyProjectScopedParams (vm, resource, extra = {}, projectId = '') {
+  const params = getAiproxySelectParams(vm, resource, extra)
+  const pid = String(projectId || getAiproxyCurrentProjectId(vm) || '').trim()
+  if (pid) {
+    params.project_ids = [pid]
   }
   return params
+}
+
+export function getAiproxyVirtualKeySelectParams (vm, extra = {}, owner) {
+  const projectId = getAiproxyResourceProjectId(owner)
+  if (!projectId) {
+    return getAiproxySelectParams(vm, 'ai_virtual_keys', extra)
+  }
+  return getAiproxyProjectScopedParams(vm, 'ai_virtual_keys', extra, projectId)
 }

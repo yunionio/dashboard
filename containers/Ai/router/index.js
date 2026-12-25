@@ -429,6 +429,17 @@ export default {
           ],
         },
         {
+          path: '/ai-observability',
+          meta: {
+            label: i18n.t('aice.aiproxy.observability.title'),
+            hidden: () => true,
+          },
+          component: Layout,
+          children: [
+            { path: '', redirect: '/ai-proxy-usage?tab=requests' },
+          ],
+        },
+        {
           path: '/ai-proxy-usage',
           meta: {
             label: i18n.t('aice.aiproxy.usage.aiproxy_usage'),

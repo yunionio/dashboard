@@ -1,7 +1,7 @@
 <template>
   <div class="resource-playground">
-    <div class="resource-playground__kinds mb-3">
-      <a-radio-group v-model="activeKind" size="small" button-style="solid">
+    <div class="resource-playground__kinds">
+      <a-radio-group v-model="activeKind" size="small" button-style="solid" class="playground-kind-switch">
         <a-radio-button
           v-for="k in allKinds"
           :key="k"
@@ -12,17 +12,18 @@
       </a-radio-group>
     </div>
 
-    <ai-chat
-      v-if="activeKind === 'chat'"
-      :key="chatKey"
-      mode="chatTest"
-      :data="data"
-      :res-id="resId"
-      :initial-virtual-key-id="initialVirtualKeyId"
-      :initial-virtual-key="initialVirtualKey"
-      :initial-chat-model="initialModel" />
+    <div v-if="activeKind === 'chat'" class="resource-playground__chat">
+      <ai-chat
+        :key="chatKey"
+        mode="chatTest"
+        :data="data"
+        :res-id="resId"
+        :initial-virtual-key-id="initialVirtualKeyId"
+        :initial-virtual-key="initialVirtualKey"
+        :initial-chat-model="initialModel" />
+    </div>
 
-    <template v-else>
+    <div v-else class="resource-playground__body">
       <playground-toolbar
         :key="`toolbar-${activeKind}`"
         locked
@@ -47,7 +48,7 @@
       <image-panel
         v-else-if="activeKind === 'image'"
         :selection="selection" />
-    </template>
+    </div>
   </div>
 </template>
 
@@ -157,10 +158,89 @@ export default {
 </script>
 
 <style lang="less" scoped>
+@import '~@/styles/less/theme.less';
+
 .resource-playground {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+
   &__kinds {
+    flex: none;
     display: flex;
     flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+
+  &__chat {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+
+    > .mcp-chat-container {
+      flex: 1;
+      min-height: 0;
+      height: auto;
+    }
+  }
+
+  &__body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+}
+
+.playground-kind-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+
+  /deep/ .ant-radio-button-wrapper {
+    height: 30px;
+    line-height: 28px;
+    padding: 0 14px;
+    border: 1px solid transparent;
+    border-radius: 6px !important;
+    background: transparent;
+    color: rgba(0, 0, 0, 0.65);
+    font-size: 13px;
+    transition: all 0.2s;
+
+    &:not(:first-child)::before {
+      display: none;
+    }
+
+    &:hover {
+      color: @primary-color;
+      background: #f5f7fa;
+    }
+  }
+
+  /deep/ .ant-radio-button-wrapper-checked:not(.ant-radio-button-wrapper-disabled) {
+    color: @primary-color;
+    background: #eef5ff;
+    border-color: transparent;
+    box-shadow: none;
+    font-weight: 500;
+
+    &::before {
+      display: none;
+    }
+
+    &:hover {
+      color: @primary-color;
+      background: #e6f0ff;
+    }
+  }
+
+  /deep/ .ant-radio-button-wrapper-disabled {
+    color: rgba(0, 0, 0, 0.25);
+    background: transparent;
   }
 }
 </style>

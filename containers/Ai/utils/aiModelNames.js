@@ -1,6 +1,7 @@
 import { Manager } from '@/utils/manager'
 import { uuid } from '@/utils/utils'
 import { getAiproxyResourceScope } from '@Ai/constants/aiproxyResources'
+import { fetchAiProviderMetaMap } from '@Ai/utils/aiProviderNames'
 
 const nameCache = new Map()
 
@@ -81,4 +82,64 @@ export async function fetchProviderModelKeyOptions (providerId, { vm, scope } = 
   } catch (e) {
     return []
   }
+}
+
+const briefCache = new Map()
+
+/** Batch resolve ai_model id -> { id, name, model_key, providerId, providerName } for display. */
+export async function fetchAiModelBriefMap (ids, { scope, vm, useCache = true } = {}) {
+  const uniqueIds = [...new Set((ids || []).filter(Boolean))]
+  if (!uniqueIds.length) return {}
+  const result = {}
+  const missing = []
+  uniqueIds.forEach(id => {
+    if (useCache && briefCache.has(id)) {
+      result[id] = { ...briefCache.get(id) }
+    } else {
+      missing.push(id)
+    }
+  })
+  if (missing.length) {
+    const listScope = scope || (vm ? getAiproxyResourceScope('ai_models', vm) : 'system')
+    try {
+      const manager = new Manager('ai_models')
+      const { data: { data = [] } } = await manager.list({
+        params: {
+          scope: listScope,
+          details: true,
+          filter: `id.in(${missing.map(id => `'${id}'`).join(',')})`,
+          limit: missing.length,
+        },
+      })
+      const items = (data || []).filter(item => item && item.id)
+      const providerMeta = await fetchAiProviderMetaMap(
+        items.map(item => item.ai_provider_id).filter(Boolean),
+        { vm },
+      )
+      items.forEach(item => {
+        const providerId = item.ai_provider_id || ''
+        const provider = providerMeta[providerId] || {}
+        const meta = {
+          id: item.id,
+          name: item.name || item.id,
+          model_key: item.model_key || item.name || item.id,
+          providerId,
+          providerName: item.ai_provider_name || provider.name || providerId,
+          providerKey: provider.provider_key || '',
+        }
+        briefCache.set(item.id, meta)
+        result[item.id] = { ...meta }
+      })
+    } catch (e) {
+      // Caller falls back to raw model id.
+    }
+  }
+  return result
+}
+
+export function formatAiModelBriefLabel (meta, fallbackId = '-') {
+  if (!meta) return fallbackId || '-'
+  const model = meta.model_key || meta.name || meta.id
+  const provider = meta.providerName || meta.providerKey || meta.providerId
+  return provider && provider !== meta.id ? `${model} · ${provider}` : model
 }

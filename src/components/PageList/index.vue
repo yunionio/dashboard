@@ -127,6 +127,7 @@
         :tree-toggle-open="treeToggleOpen"
         :show-tag-config="showTagConfigCheck"
         :tag-config-params="tagConfigParams"
+        :row-click="rowClick"
         :update-config="updateConfig"
         :edit-config="editConfig"
         :tableOverviewIndexs="tableOverviewIndexs"
@@ -201,6 +202,8 @@ export default {
     groupActions: Array,
     // 单行操作配置
     singleActions: Array,
+    // 整行点击回调
+    rowClick: Function,
     // 提供给标签过滤器自定义获取标签数据的Manager实例
     tagManagerInstance: Object,
     tagManagerInstance2: Object,

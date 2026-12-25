@@ -3,6 +3,7 @@
     <a-button
       size="small"
       :class="buttonClass"
+      :icon="icon"
       :disabled="disabled"
       @click="open">
       {{ $t('aice.aiproxy.playground.view_code') }}
@@ -56,6 +57,10 @@ export default {
       default: () => ({ curl: '', python: '', node: '' }),
     },
     buttonClass: {
+      type: String,
+      default: '',
+    },
+    icon: {
       type: String,
       default: '',
     },
