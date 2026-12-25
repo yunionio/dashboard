@@ -166,16 +166,21 @@ describe('RoutingModelsList merged targets and traffic', () => {
     expect(actionColumn.resizable).toBe(false)
     expect(actionColumn.className).toContain('routing-action-column')
     expect(wrapper.vm.historyColumns.some(column => column.dataIndex === 'cost_micro')).toBe(false)
-    expect(wrapper.vm.singleActions).toHaveLength(2)
+    expect(wrapper.vm.singleActions).toHaveLength(1)
+    expect(wrapper.vm.singleActions[0].label).toBe('aice.aiproxy.routing_traffic.view_requests')
+    expect(wrapper.vm.singleActions.some(item => item.label === 'common.more')).toBe(false)
     expect(wrapper.vm.singleActions[0].action).toBeInstanceOf(Function)
-    expect(wrapper.vm.singleActions[1].actions).toBeInstanceOf(Function)
     expect(wrapper.vm.singleActions[0].meta(response.data.data[0])).toEqual({ validate: true })
     expect(wrapper.vm.singleActions[0].meta({ target_id: '' })).toEqual({ validate: false })
 
     wrapper.vm.singleActions[0].action(response.data.data[0])
-    expect(wrapper.emitted()['view-requests'][0]).toEqual([{ targetId: 't1', mode: 'final' }])
+    expect(wrapper.emitted()['view-requests'][0]).toEqual([{
+      targetId: 't1',
+      mode: 'final',
+      targetLabel: 'model-a · Provider A (provider-a)',
+    }])
     wrapper.vm.singleActions[0].action({ target_id: 't2', requests: 0, attempts: 1 })
-    expect(wrapper.emitted()['view-requests'][1]).toEqual([{ targetId: 't2', mode: 'attempt' }])
+    expect(wrapper.emitted()['view-requests'][1]).toEqual([{ targetId: 't2', mode: 'attempt', targetLabel: 't2' }])
     wrapper.destroy()
   })
 })
