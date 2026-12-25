@@ -109,7 +109,7 @@ import AiproxyLlmLinkListMixin from '@Ai/mixins/aiproxyLlmLinkListMixin'
 import { getAiModelLinkColumn, getAiProviderLinkColumn } from '@Ai/utils/aiproxyLlmLinkColumns'
 import { fetchRoutingModelsForRouting } from '@Ai/utils/aiProviderKind'
 import { fetchAiModelBriefMap } from '@Ai/utils/aiModelNames'
-import { getAiproxyBatchEnabledActions, getAiproxyRowEnabledActions } from '@Ai/utils/aiproxyEnabledActions'
+import { getAiproxyBatchEnabledActions } from '@Ai/utils/aiproxyEnabledActions'
 import { getEnabledTableColumn } from '@/utils/common/tableColumn'
 import {
   errorClassLabel as formatErrorClassLabel,
@@ -259,42 +259,6 @@ export default {
               {this.$t('aice.aiproxy.routing_traffic.view_requests')}
             </a-button>
           ),
-        },
-        {
-          label: this.$t('common.more'),
-          actions: obj => [
-            {
-              label: this.$t('aice.aiproxy.routing_model_priority.action'),
-              permission: 'ai_routing_models_update',
-              action: () => {
-                this.createDialog('AiRoutingModelPriorityDialog', {
-                  data: [obj],
-                  onManager: this.onManager,
-                  refresh: () => {
-                    this.list.fetchData()
-                    this.$bus.$emit('refresh-detail')
-                  },
-                })
-              },
-              meta: () => ({ validate: !!obj.id }),
-            },
-            ...getAiproxyRowEnabledActions(this, obj, 'ai_routing_models', this.$t('aice.aiproxy.routing_models')),
-            {
-              label: this.$t('table.action.delete'),
-              permission: 'ai_routing_models_delete',
-              action: () => {
-                this.createDialog('DeleteResDialog', {
-                  vm: this,
-                  data: [obj],
-                  columns: this.columns,
-                  title: this.$t('table.action.delete'),
-                  name: this.$t('aice.aiproxy.routing_models'),
-                  onManager: this.onManager,
-                })
-              },
-              meta: () => this.$getDeleteResult(obj),
-            },
-          ],
         },
       ],
     }
@@ -593,9 +557,13 @@ export default {
     },
     viewRequests (row) {
       if (!row || !row.target_id) return
+      const modelLabel = this.targetLabel(row)
+      const provider = this.providerName(row)
+      const targetLabel = provider && provider !== modelLabel ? `${modelLabel} · ${provider}` : modelLabel
       this.$emit('view-requests', {
         targetId: row.target_id,
         mode: row.requests > 0 ? 'final' : 'attempt',
+        targetLabel,
       })
     },
     async fetchTrafficStats () {
