@@ -10,15 +10,10 @@ export default {
       aiProviderKeyMap: {},
       aiProviderDetailName: '',
       aiProviderDetailKey: '',
-      visualProviderDetailName: '',
-      visualProviderDetailKey: '',
     }
   },
   watch: {
     'data.ai_provider_id' () {
-      this.loadAiProviderLinkDetailMeta()
-    },
-    'data.visual_provider_id' () {
       this.loadAiProviderLinkDetailMeta()
     },
   },
@@ -28,13 +23,10 @@ export default {
   methods: {
     async loadAiProviderLinkDetailMeta () {
       const providerId = String(this.data?.ai_provider_id || '').trim()
-      const visualProviderId = String(this.data?.visual_provider_id || '').trim()
-      const ids = [...new Set([providerId, visualProviderId].filter(Boolean))]
+      const ids = providerId ? [providerId] : []
       if (!ids.length) {
         this.aiProviderDetailName = ''
         this.aiProviderDetailKey = ''
-        this.visualProviderDetailName = ''
-        this.visualProviderDetailKey = ''
         return
       }
 
@@ -54,21 +46,6 @@ export default {
       } else {
         this.aiProviderDetailName = ''
         this.aiProviderDetailKey = ''
-      }
-
-      if (visualProviderId) {
-        const vmeta = metaMap[visualProviderId] || {}
-        const vname = vmeta.name || this.data?.visual_provider_name || visualProviderId
-        const vkey = vmeta.provider_key || this.data?.visual_provider_key || ''
-        this.aiProviderNameMap = { ...this.aiProviderNameMap, [visualProviderId]: vname }
-        if (vkey) {
-          this.aiProviderKeyMap = { ...this.aiProviderKeyMap, [visualProviderId]: vkey }
-        }
-        this.visualProviderDetailName = vname
-        this.visualProviderDetailKey = vkey
-      } else {
-        this.visualProviderDetailName = ''
-        this.visualProviderDetailKey = ''
       }
     },
     handleOpenAiProviderSidepage (providerId) {

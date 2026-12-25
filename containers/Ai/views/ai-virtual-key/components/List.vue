@@ -1,5 +1,17 @@
 <template>
-  <page-list :list="list" :columns="columns" :group-actions="groupActions" :single-actions="singleActions" />
+  <div>
+    <div v-if="isEmpty" class="virtual-key-empty-state">
+      <a-empty :description="$t('aice.aiproxy.virtual_key_empty_hint')">
+        <a-button type="primary" @click="createVirtualKey">{{ $t('common.create') }}</a-button>
+      </a-empty>
+    </div>
+    <page-list
+      v-else
+      :list="list"
+      :columns="columns"
+      :group-actions="groupActions"
+      :single-actions="singleActions" />
+  </div>
 </template>
 
 <script>
@@ -15,13 +27,13 @@ export default {
   props: { id: String, getParams: { type: Object, default: () => ({}) } },
   data () {
     return {
+      emptyLoaded: false,
       list: this.$list.createList(this, {
         id: this.id,
         resource: 'ai_virtual_keys',
         getParams: this.getParam,
         filterOptions: {
           name: { label: this.$t('common.name'), filter: true, formatter: val => `name.contains(${val})` },
-          virtual_key: { label: this.$t('aice.aiproxy.virtual_key_field'), filter: true, formatter: val => `virtual_key.contains(${val})` },
         },
       }),
       groupActions: [
@@ -57,9 +69,15 @@ export default {
       ],
     }
   },
+  computed: {
+    isEmpty () {
+      return this.emptyLoaded && !this.list.loading && this.list.total === 0
+    },
+  },
   created () {
     this.initSidePageTab('detail')
     this.list.fetchData().then(() => {
+      this.emptyLoaded = true
       this.$nextTick(() => {
         const id = this.$route.query.id
         if (id) {
@@ -69,6 +87,9 @@ export default {
     })
   },
   methods: {
+    createVirtualKey () {
+      this.$router.push({ name: 'AiVirtualKeyCreate' })
+    },
     getParam () {
       return {
         ...this.getParams,
@@ -79,3 +100,9 @@ export default {
   },
 }
 </script>
+
+<style lang="less" scoped>
+.virtual-key-empty-state {
+  padding: 48px 16px;
+}
+</style>

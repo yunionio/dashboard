@@ -17,7 +17,8 @@
       :id="listId"
       :data="detailData"
       :on-manager="onManager"
-      :columns="columns" />
+      :columns="columns"
+      @go-tab="handleTabChange" />
   </base-side-page>
 </template>
 
@@ -28,19 +29,30 @@ import Actions from '@/components/PageList/Actions'
 import Detail from './Detail'
 import ProviderModelsList from './ProviderModelsList'
 import ProviderApiKeysList from './ProviderApiKeysList'
+import ProviderRequestRecordsPanel from './ProviderRequestRecordsPanel'
+import ProviderHealthEventsPanel from './ProviderHealthEventsPanel'
 import SingleActionsMixin from '../mixins/singleActions'
 import ColumnsMixin from '../mixins/columns'
 
 export default {
   name: 'AiProviderSidePage',
-  components: { Detail, ProviderModelsList, ProviderApiKeysList, Actions },
+  components: {
+    Detail,
+    ProviderModelsList,
+    ProviderApiKeysList,
+    'provider-request-records': ProviderRequestRecordsPanel,
+    'provider-health-events': ProviderHealthEventsPanel,
+    Actions,
+  },
   mixins: [SidePageMixin, WindowsMixin, ColumnsMixin, SingleActionsMixin],
   data () {
     return {
       detailTabs: [
-        { label: this.$t('common_386'), key: 'detail' },
+        { label: this.$t('aice.aiproxy.overview'), key: 'detail' },
         { label: this.$t('aice.aiproxy.model'), key: 'provider-models-list' },
-        { label: this.$t('aice.aiproxy.api_key'), key: 'provider-api-keys-list' },
+        { label: this.$t('aice.aiproxy.credential'), key: 'provider-api-keys-list' },
+        { label: this.$t('aice.aiproxy.request_records'), key: 'provider-request-records' },
+        { label: this.$t('aice.aiproxy.health_events'), key: 'provider-health-events' },
         { label: this.$t('aice.event'), key: 'event-drawer' },
       ],
     }
@@ -54,6 +66,10 @@ export default {
           return 'AiProviderModelsListForSidePage'
         case 'provider-api-keys-list':
           return 'AiProviderApiKeysListForSidePage'
+        case 'provider-request-records':
+          return 'AiProviderRequestRecordTableForSidePage'
+        case 'provider-health-events':
+          return 'AiProviderHealthEventTableForSidePage'
         default:
           return ''
       }

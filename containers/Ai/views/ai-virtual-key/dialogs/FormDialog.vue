@@ -6,12 +6,7 @@
         <a-form-model-item v-if="params.type !== 'edit'" :label="$t('common.name')" prop="generate_name">
           <a-input v-model="form.generate_name" />
         </a-form-model-item>
-        <a-form-model-item :label="$t('aice.aiproxy.max_tokens_per_request')" :extra="$t('aice.aiproxy.limit_unlimited_hint')">
-          <a-input-number v-model="form.max_tokens_per_request" :min="0" />
-        </a-form-model-item>
-        <a-form-model-item :label="$t('aice.aiproxy.requests_per_minute')" :extra="$t('aice.aiproxy.limit_unlimited_hint')">
-          <a-input-number v-model="form.requests_per_minute" :min="0" />
-        </a-form-model-item>
+        <virtual-key-policy-fields :form="form" :is-edit="params.type === 'edit'" :project-id="projectId" />
       </a-form-model>
     </div>
     <div slot="footer">
@@ -24,65 +19,124 @@
 import DialogMixin from '@/mixins/dialog'
 import WindowsMixin from '@/mixins/windows'
 import { validateModelForm } from '@/utils/validate'
+import { Manager } from '@/utils/manager'
+import { isValidApiKeySecret } from '@Ai/utils/aiproxyVirtualKeyApi'
+import { getAiproxyCurrentProjectId, getAiproxyResourceProjectId } from '@Ai/constants/aiproxyResources'
+import { unwrapAiproxyActionData, extractAiproxyError } from '@Ai/utils/aiproxyFormat'
+import {
+  buildVirtualKeyCreatePayload,
+  buildVirtualKeyUpdatePayload,
+  normalizeRouteIds,
+  shouldSetRoutesAfterCreate,
+  shouldSetRoutesAfterUpdate,
+  virtualKeyFormFromData,
+} from '@Ai/utils/aiproxyVirtualKeyForm'
+import VirtualKeyPolicyFields from '../components/VirtualKeyPolicyFields'
 
 export default {
   name: 'AiVirtualKeyFormDialog',
+  components: { VirtualKeyPolicyFields },
   mixins: [DialogMixin, WindowsMixin],
   data () {
-    const data = this.params.type === 'edit' ? (this.params.data[0] || {}) : {}
+    const original = this.params.type === 'edit' ? (this.params.data[0] || {}) : {}
+    const form = virtualKeyFormFromData(original)
+    if (this.params.type === 'edit') {
+      form.generate_name = original.name || ''
+    }
+    const presetRoutes = normalizeRouteIds(this.params.route_ids || this.params.routeIds || [])
+    if (this.params.type !== 'edit' && presetRoutes.length) {
+      form.route_ids = presetRoutes
+      form.allow_all_routes = false
+    }
+    if (this.params.type !== 'edit' && this.params.allow_all_routes) {
+      form.allow_all_routes = true
+      form.route_ids = []
+    }
     return {
       loading: false,
-      form: {
-        generate_name: '',
-        max_tokens_per_request: data.limits?.max_tokens_per_request || undefined,
-        requests_per_minute: data.limits?.requests_per_minute || undefined,
-      },
+      original,
+      form,
       rules: {
         generate_name: this.params.type === 'edit' ? [] : [{ required: true, validator: this.$validate('resourceName') }],
       },
     }
   },
-  methods: {
-    positiveLimit (val) {
-      const n = Number(val)
-      return Number.isFinite(n) && n > 0 ? n : 0
-    },
-    buildLimitsPayload ({ always = false } = {}) {
-      const maxTokens = this.positiveLimit(this.form.max_tokens_per_request)
-      const rpm = this.positiveLimit(this.form.requests_per_minute)
-      const limits = {}
+  computed: {
+    projectId () {
       if (this.params.type === 'edit') {
-        const prev = (this.params.data[0] && this.params.data[0].limits) || {}
-        if (Array.isArray(prev.allowed_ai_provider_ids) && prev.allowed_ai_provider_ids.length) {
-          limits.allowed_ai_provider_ids = prev.allowed_ai_provider_ids
-        }
+        return getAiproxyResourceProjectId(this.original) || getAiproxyCurrentProjectId(this)
       }
-      if (maxTokens > 0) limits.max_tokens_per_request = maxTokens
-      else if (always) limits.max_tokens_per_request = 0
-      if (rpm > 0) limits.requests_per_minute = rpm
-      else if (always) limits.requests_per_minute = 0
-      if (always) return limits
-      return Object.keys(limits).length ? limits : undefined
+      return getAiproxyCurrentProjectId(this)
     },
-    buildPayload () {
-      const isEdit = this.params.type === 'edit'
-      const data = {
-        // edit must always send limits so clearing (0 / empty) replaces the stored JSON
-        limits: this.buildLimitsPayload({ always: isEdit }),
+  },
+  methods: {
+    async authorizeRoutes (id, routes) {
+      if (!id) return true
+      try {
+        await new Manager('ai_virtual_keys').performAction({
+          id,
+          action: 'set-routes',
+          data: { routes: routes || [] },
+        })
+        return true
+      } catch (e) {
+        this.$message.warning(this.$t('aice.aiproxy.set_routes_after_create_failed', [extractAiproxyError(e) || this.$t('common.error')]))
+        return false
       }
-      if (!isEdit) data.generate_name = this.form.generate_name
-      return data
+    },
+    async handleCreate () {
+      const built = buildVirtualKeyCreatePayload(this.form)
+      if (built.error) {
+        this.$message.warning(this.$t('aice.aiproxy.quota_amount_required'))
+        return
+      }
+      const res = await this.params.onManager('create', { managerArgs: { data: built.data } })
+      const created = unwrapAiproxyActionData(res, 'ai_virtual_key')
+      if (created.id && shouldSetRoutesAfterCreate(this.form)) {
+        await this.authorizeRoutes(created.id, [...this.form.route_ids])
+      }
+      if (created.id && isValidApiKeySecret(created.virtual_key)) {
+        this.createDialog('AiVirtualKeySecretDialog', {
+          secret: created.virtual_key,
+          secretPrefix: created.secret_prefix || '',
+          name: created.name || '',
+          expiresAt: created.expires_at || '',
+        })
+      } else if (created.id) {
+        this.$message.warning(this.$t('aice.aiproxy.virtual_key_unavailable_hint'))
+      }
+    },
+    async handleEdit () {
+      const built = buildVirtualKeyUpdatePayload(this.form)
+      if (built.error) {
+        this.$message.warning(this.$t('aice.aiproxy.quota_amount_required'))
+        return false
+      }
+      const turningOffAllowAll = this.original.allow_all_routes === true && !this.form.allow_all_routes
+      if (turningOffAllowAll) {
+        const ok = await this.authorizeRoutes(this.original.id, [...this.form.route_ids])
+        if (!ok) return false
+      }
+      await this.params.onManager('update', {
+        id: this.original.id,
+        managerArgs: { data: built.data },
+      })
+      if (!turningOffAllowAll && shouldSetRoutesAfterUpdate(this.form, this.original)) {
+        await this.authorizeRoutes(this.original.id, [...this.form.route_ids])
+      }
+      return true
     },
     async handleConfirm () {
       await validateModelForm(this.$refs.form)
       this.loading = true
       try {
-        const data = this.buildPayload()
+        let shouldClose = true
         if (this.params.type === 'edit') {
-          await this.params.onManager('update', { id: this.params.data[0].id, managerArgs: { data } })
+          shouldClose = await this.handleEdit()
         } else {
-          await this.params.onManager('create', { managerArgs: { data } })
+          await this.handleCreate()
         }
+        if (!shouldClose) return
         this.cancelDialog()
         this.params.refresh && this.params.refresh()
       } finally {

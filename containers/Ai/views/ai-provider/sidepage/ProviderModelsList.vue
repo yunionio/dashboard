@@ -1,10 +1,18 @@
 <template>
-  <page-list
-    :list="list"
-    :columns="columns"
-    :group-actions="groupActions"
-    :single-actions="singleActions"
-    :show-searchbox="false" />
+  <div>
+    <div v-if="isEmpty" class="provider-tab-empty">
+      <a-empty :description="$t('aice.aiproxy.provider_models_empty')">
+        <a-button type="primary" @click="openAddModels">{{ $t('aice.aiproxy.add_model') }}</a-button>
+      </a-empty>
+    </div>
+    <page-list
+      v-else
+      :list="list"
+      :columns="columns"
+      :group-actions="groupActions"
+      :single-actions="singleActions"
+      :show-searchbox="false" />
+  </div>
 </template>
 
 <script>
@@ -12,16 +20,12 @@ import WindowsMixin from '@/mixins/windows'
 import ListMixin from '@/mixins/list'
 import { getAiproxyResourceScope } from '@Ai/constants/aiproxyResources'
 import { getAiproxyBatchEnabledActions } from '@Ai/utils/aiproxyEnabledActions'
+import { formatContextWindow } from '@Ai/utils/aiproxyFormat'
 import {
   getNameDescriptionTableColumn,
   getEnabledTableColumn,
   getTimeTableColumn,
 } from '@/utils/common/tableColumn'
-import {
-  getAiModelVisualProviderLinkColumn,
-  getAiModelVisualTableColumn,
-  shouldShowAiModelVisualColumn,
-} from '@Ai/utils/aiModelVisual'
 import AiproxyLlmLinkListMixin from '@Ai/mixins/aiproxyLlmLinkListMixin'
 import { getAiModelCategoryTableColumn } from '@Ai/views/ai-model/mixins/columns'
 import SingleActionsMixin from '../../ai-model/mixins/singleActions'
@@ -35,6 +39,7 @@ export default {
   },
   data () {
     return {
+      emptyLoaded: false,
       list: this.$list.createList(this, {
         id: this.id,
         resource: 'ai_models',
@@ -46,14 +51,9 @@ export default {
       }),
       groupActions: [
         {
-          label: this.$t('aice.aiproxy.set_models'),
+          label: this.$t('aice.aiproxy.add_model'),
           permission: 'ai_providers_perform_set_models',
-          action: () => {
-            this.createDialog('AiProviderSetModelsDialog', {
-              data: [this.data],
-              refresh: () => this.list.fetchData(),
-            })
-          },
+          action: () => this.openAddModels(),
           meta: () => ({ buttonType: 'primary', validate: true }),
         },
         {
@@ -99,33 +99,32 @@ export default {
           field: 'context_window',
           title: this.$t('aice.aiproxy.context_window'),
           minWidth: 120,
-          formatter: ({ row }) => row.context_window || '-',
-        },
-        {
-          field: 'input_modalities',
-          title: this.$t('aice.aiproxy.capability_vision'),
-          minWidth: 100,
-          formatter: ({ row }) => (Array.isArray(row.input_modalities) && row.input_modalities.includes('image')
-            ? this.$t('status.enabled.true')
-            : this.$t('status.enabled.false')),
+          formatter: ({ row }) => formatContextWindow(row.context_window),
         },
       ]
-      if (shouldShowAiModelVisualColumn(this.data)) {
-        cols.push(getAiModelVisualTableColumn(this))
-        cols.push(getAiModelVisualProviderLinkColumn(this))
-      }
       cols.push(getTimeTableColumn())
       return cols
     },
+    isEmpty () {
+      return this.emptyLoaded && !this.list.loading && this.list.total === 0
+    },
   },
   created () {
-    this.list.fetchData()
+    this.list.fetchData().then(() => {
+      this.emptyLoaded = true
+    })
     this.list.$watch('data', () => this.syncAiProviderNamesForList(), { deep: true })
   },
   activated () {
     this.syncAiProviderNamesForList()
   },
   methods: {
+    openAddModels () {
+      this.createDialog('AiProviderSetModelsDialog', {
+        data: [this.data],
+        refresh: () => this.list.fetchData(),
+      })
+    },
     handleOpenSidepage (row) {
       this.sidePageTriggerHandle(this, 'AiModelSidePage', {
         id: row.id,
@@ -140,3 +139,9 @@ export default {
   },
 }
 </script>
+
+<style lang="less" scoped>
+.provider-tab-empty {
+  padding: 48px 16px;
+}
+</style>

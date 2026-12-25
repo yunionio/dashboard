@@ -4,7 +4,7 @@ import {
   getProjectTableColumn,
   getTimeTableColumn,
 } from '@/utils/common/tableColumn'
-import { maskSecret } from '@Ai/utils/aiproxyUtils'
+import { formatLimitsSummary, virtualKeyStatusMeta } from '@Ai/utils/aiproxyFormat'
 
 export default {
   created () {
@@ -18,35 +18,74 @@ export default {
       }),
       getEnabledTableColumn(),
       {
-        field: 'virtual_key',
-        title: this.$t('aice.aiproxy.virtual_key_field'),
-        minWidth: 200,
+        field: 'lifecycle_status',
+        title: this.$t('aice.aiproxy.virtual_key_status.title'),
+        minWidth: 130,
         slots: {
-          default: ({ row }, h) => {
-            if (!row.virtual_key) return '-'
-            const text = maskSecret(row.virtual_key)
+          default: ({ row }) => {
+            const meta = virtualKeyStatusMeta(row)
+            return [<a-tag color={meta.color}>{this.$t(meta.labelKey)}</a-tag>]
+          },
+        },
+        formatter: ({ row }) => {
+          const meta = virtualKeyStatusMeta(row)
+          return this.$t(meta.labelKey)
+        },
+      },
+      {
+        field: 'secret_prefix',
+        title: this.$t('aice.aiproxy.secret_prefix'),
+        minWidth: 160,
+        slots: {
+          default: ({ row }) => {
+            if (!row.secret_prefix) return <span>-</span>
             return [
-              <div class="d-flex align-items-center">
-                <side-page-trigger onTrigger={() => this.handleOpenSidepage(row)}>{text}</side-page-trigger>
-                <copy class="ml-1" message={row.virtual_key} />
-              </div>,
+              <side-page-trigger onTrigger={() => this.handleOpenSidepage(row)}>
+                {`${row.secret_prefix}…`}
+              </side-page-trigger>,
             ]
           },
         },
-        formatter: ({ row }) => (row.virtual_key ? maskSecret(row.virtual_key) : '-'),
+        formatter: ({ row }) => (row.secret_prefix ? `${row.secret_prefix}…` : '-'),
+      },
+      {
+        field: 'allow_all_routes',
+        title: this.$t('aice.aiproxy.route_authorization'),
+        minWidth: 140,
+        formatter: ({ row }) => {
+          if (row.allow_all_routes) return this.$t('aice.aiproxy.allow_all_routes_short')
+          const count = (row.authorized_route_ids || []).length
+          return count ? this.$t('aice.aiproxy.authorized_routes_count', [count]) : '-'
+        },
+        slots: {
+          default: ({ row }) => {
+            if (row.allow_all_routes) {
+              return [<a-tag color="blue">{this.$t('aice.aiproxy.allow_all_routes_short')}</a-tag>]
+            }
+            const count = (row.authorized_route_ids || []).length
+            if (!count) return [<span>-</span>]
+            return [<a-tag>{this.$t('aice.aiproxy.authorized_routes_count', [count])}</a-tag>]
+          },
+        },
       },
       { field: 'owner_name', title: this.$t('aice.aiproxy.owner'), minWidth: 100 },
       {
         field: 'limits',
         title: this.$t('aice.aiproxy.limits'),
-        minWidth: 120,
-        formatter: ({ row }) => {
-          const l = row.limits || {}
-          const parts = []
-          if (l.max_tokens_per_request) parts.push(`tokens:${l.max_tokens_per_request}`)
-          if (l.requests_per_minute) parts.push(`rpm:${l.requests_per_minute}`)
-          return parts.length ? parts.join(', ') : '-'
-        },
+        minWidth: 160,
+        formatter: ({ row }) => formatLimitsSummary(row.limits),
+      },
+      {
+        field: 'last_used_at',
+        title: this.$t('aice.aiproxy.last_used_at'),
+        minWidth: 150,
+        formatter: ({ row }) => (row.last_used_at ? this.$moment(row.last_used_at).format('YYYY-MM-DD HH:mm:ss') : '-'),
+      },
+      {
+        field: 'expires_at',
+        title: this.$t('aice.aiproxy.expires_at'),
+        minWidth: 150,
+        formatter: ({ row }) => (row.expires_at ? this.$moment(row.expires_at).format('YYYY-MM-DD HH:mm:ss') : '-'),
       },
       getProjectTableColumn(),
       getTimeTableColumn(),
