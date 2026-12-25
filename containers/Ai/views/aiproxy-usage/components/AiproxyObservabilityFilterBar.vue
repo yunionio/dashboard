@@ -1,7 +1,10 @@
 <template>
   <a-form-model layout="inline" class="observability-filters mb-2">
     <template v-if="mode === 'requests'">
-      <a-form-model-item v-if="!isFieldHidden('route_id')" :label="$t('aice.aiproxy.routing')">
+      <a-form-model-item v-if="isFieldLocked('route_id')" :label="$t('aice.aiproxy.routing')">
+        <a-input :value="lockedFieldLabel('route_id')" disabled style="width: 190px" />
+      </a-form-model-item>
+      <a-form-model-item v-else-if="!isFieldHidden('route_id')" :label="$t('aice.aiproxy.routing')">
         <base-select
           :value="draft.route_id || undefined"
           resource="ai_routings"
@@ -11,6 +14,9 @@
           style="width: 190px"
           :select-props="{ allowClear: true, placeholder: $t('common.tips.select', [$t('aice.aiproxy.routing')]) }"
           @change="v => setField('route_id', v || '')" />
+      </a-form-model-item>
+      <a-form-model-item v-if="lockedTargetLabel" :label="$t('aice.aiproxy.observability.target_model')">
+        <a-input :value="lockedTargetLabel" disabled style="width: 220px" />
       </a-form-model-item>
       <a-form-model-item v-if="isFieldLocked('api_key_id')" :label="$t('aice.aiproxy.virtual_key')">
         <a-input :value="lockedFieldLabel('api_key_id')" disabled style="width: 190px" />
@@ -216,6 +222,9 @@ export default {
         ...this.selectParams('ai_keys'),
         ...(this.credentialParams || {}),
       }
+    },
+    lockedTargetLabel () {
+      return this.lockedFieldLabel('attempt_target_id') || this.lockedFieldLabel('target_id')
     },
     modelSelectParams () {
       return this.selectParams('ai_models')

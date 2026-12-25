@@ -129,6 +129,33 @@ describe('AiproxyRequestRecordsPanel', () => {
     providerWrapper.destroy()
   })
 
+  it('shows fixed route and target labels and keeps target params locked', () => {
+    const wrapper = shallowMount(AiproxyRequestRecordsPanel, {
+      propsData: {
+        params: { route_id: 'route-1', target_id: 'target-1' },
+        fixedFilterLabels: {
+          route_id: 'baidu-deepseek',
+          target_id: 'deepseek-v4.1-flash · baidu',
+        },
+      },
+      mocks: { $t: key => key },
+      stubs: STUBS,
+    })
+    expect(wrapper.vm.hiddenRequestFields).toEqual([])
+    expect(wrapper.vm.lockedRequestFields).toEqual({
+      route_id: 'baidu-deepseek',
+      target_id: 'deepseek-v4.1-flash · baidu',
+    })
+    wrapper.vm.applyRequestFilters({ target_id: 'other-target', status: 'success' })
+    expect(wrapper.vm.requestParamsApplied.route_id).toBe('route-1')
+    expect(wrapper.vm.requestParamsApplied.target_id).toBe('target-1')
+    expect(wrapper.vm.requestParamsApplied.status).toBe('success')
+    wrapper.vm.resetRequestFilters()
+    expect(wrapper.vm.requestParamsApplied.route_id).toBe('route-1')
+    expect(wrapper.vm.requestParamsApplied.target_id).toBe('target-1')
+    wrapper.destroy()
+  })
+
   it('supports hidden and locked fields in the reusable request filter bar', () => {
     const wrapper = shallowMount(AiproxyObservabilityFilterBar, {
       propsData: {
@@ -147,6 +174,23 @@ describe('AiproxyRequestRecordsPanel', () => {
     expect(wrapper.vm.isFieldHidden('status')).toBe(false)
     expect(wrapper.vm.activeAdvancedCount).toBe(0)
     wrapper.destroy()
+
+    const targetWrapper = shallowMount(AiproxyObservabilityFilterBar, {
+      propsData: {
+        mode: 'requests',
+        value: {},
+        lockedFields: {
+          route_id: 'baidu-deepseek',
+          attempt_target_id: 'deepseek-v4.1-flash · baidu',
+        },
+      },
+      mocks: { $t: key => key },
+      stubs: STUBS,
+    })
+    expect(targetWrapper.vm.isFieldLocked('route_id')).toBe(true)
+    expect(targetWrapper.vm.lockedFieldLabel('route_id')).toBe('baidu-deepseek')
+    expect(targetWrapper.vm.lockedTargetLabel).toBe('deepseek-v4.1-flash · baidu')
+    targetWrapper.destroy()
 
     const advancedWrapper = shallowMount(AiproxyObservabilityFilterBar, {
       propsData: {
