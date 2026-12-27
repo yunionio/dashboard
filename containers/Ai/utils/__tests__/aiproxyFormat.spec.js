@@ -24,8 +24,10 @@ import {
   formatMicros,
   formatQuotaAmount,
   fromMicros,
+  healthEventColor,
   healthEventTypeLabel,
   requestFallbackTargetLabel,
+  reasonClassLabel,
   requestStatusLabel,
   requestTargetLabel,
   scopeTypeLabel,
@@ -243,6 +245,15 @@ describe('virtual key status/quota formatting', () => {
     expect(formatQuotaAmount('cost', 1500000)).toBe('1.5')
     expect(formatQuotaAmount('tokens', 1234)).toBe('1234')
   })
+
+  it('uses readable default tags instead of invalid default color values', () => {
+    expect(healthEventColor('disabled')).toBeNull()
+    expect(healthEventColor('cooldown_expired')).toBeNull()
+    expect(healthEventColor('recovered')).toBe('green')
+    expect(healthEventColor('custom_event')).toBe('blue')
+    expect(keyHealthStatusMeta({ enabled: false }).color).toBeNull()
+    expect(virtualKeyStatusMeta({ enabled: false }, now).color).toBeNull()
+  })
 })
 
 describe('observability enum labels', () => {
@@ -254,6 +265,9 @@ describe('observability enum labels', () => {
       'aice.aiproxy.observability.error_class.rate_limit',
       'aice.aiproxy.observability.forward_mode.direct',
       'aice.aiproxy.observability.forward_mode.translated',
+      'aice.aiproxy.observability.reason_class.model_disabled',
+      'aice.aiproxy.observability.reason_class.provider_disabled',
+      'aice.aiproxy.observability.reason_class.route_disabled',
     ].includes(key),
     $t: key => `label:${key}`,
   }
@@ -268,6 +282,9 @@ describe('observability enum labels', () => {
     expect(errorClassLabel('custom_class', vm)).toBe('custom_class')
     expect(forwardModeLabel('direct', vm)).toBe('label:aice.aiproxy.observability.forward_mode.direct')
     expect(forwardModeLabel('translated', vm)).toBe('label:aice.aiproxy.observability.forward_mode.translated')
+    expect(reasonClassLabel('model_disabled', vm)).toBe('label:aice.aiproxy.observability.reason_class.model_disabled')
+    expect(reasonClassLabel('provider_disabled', vm)).toBe('label:aice.aiproxy.observability.reason_class.provider_disabled')
+    expect(reasonClassLabel('route_disabled', vm)).toBe('label:aice.aiproxy.observability.reason_class.route_disabled')
     expect(forwardModeLabel('', vm)).toBe('-')
     expect(forwardAdapterLabel('openai_to_anthropic')).toBe('OpenAI Chat → Anthropic Messages')
     expect(forwardAdapterLabel('custom_adapter')).toBe('custom_adapter')
