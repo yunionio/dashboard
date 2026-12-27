@@ -20,6 +20,7 @@
       :detail-on-manager="onManager"
       :columns="columns"
       :params="tabParams"
+      :fixed-filter-labels="fixedFilterLabels"
       :hide-scope="params.windowData.currentTab !== 'health-event-table'"
       @go-tab="handleTabChange"
       @view-requests="handleViewTrafficTargetRequests" />
@@ -55,6 +56,7 @@ export default {
     return {
       requestTargetId: '',
       requestAttemptTargetId: '',
+      requestTargetLabel: '',
       detailTabs: [
         { label: this.$t('aice.aiproxy.detail'), key: 'detail' },
         { label: this.$t('aice.aiproxy.routing_access'), key: 'routing-access-panel' },
@@ -94,11 +96,26 @@ export default {
       }
       return {}
     },
+    fixedFilterLabels () {
+      if (this.params.windowData.currentTab !== 'request-record-table') return {}
+      const labels = {}
+      const routeId = this.data?.id
+      if (routeId) {
+        labels.route_id = String(this.detailData?.name || this.detailData?.model_key || routeId)
+      }
+      const targetId = this.requestTargetId || this.requestAttemptTargetId
+      if (targetId) {
+        const key = this.requestTargetId ? 'target_id' : 'attempt_target_id'
+        labels[key] = String(this.requestTargetLabel || targetId)
+      }
+      return labels
+    },
   },
   watch: {
     'data.id' () {
       this.requestTargetId = ''
       this.requestAttemptTargetId = ''
+      this.requestTargetLabel = ''
     },
   },
   methods: {
@@ -106,20 +123,24 @@ export default {
       if (tab !== 'request-record-table') {
         this.requestTargetId = ''
         this.requestAttemptTargetId = ''
+        this.requestTargetLabel = ''
       }
       this.handleTabChange(tab)
     },
     handleViewTrafficTargetRequests (payload) {
       let targetId = ''
       let mode = 'final'
+      let targetLabel = ''
       if (payload && typeof payload === 'object') {
         targetId = payload.targetId || ''
         mode = payload.mode || 'final'
+        targetLabel = payload.targetLabel || ''
       } else {
         targetId = payload || ''
       }
       this.requestTargetId = mode === 'attempt' ? '' : targetId
       this.requestAttemptTargetId = mode === 'attempt' ? targetId : ''
+      this.requestTargetLabel = String(targetLabel || '').trim()
       this.handleTabChange('request-record-table')
     },
   },
