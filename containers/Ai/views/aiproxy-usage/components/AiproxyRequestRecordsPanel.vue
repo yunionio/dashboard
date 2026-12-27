@@ -106,7 +106,7 @@ export default {
     lockedRequestFields () {
       const locked = {}
       const labels = this.fixedFilterLabels || {}
-      ;['route_id', 'api_key_id', 'credential_id', 'provider_id'].forEach(key => {
+      ;['route_id', 'api_key_id', 'credential_id', 'provider_id', 'target_id', 'attempt_target_id'].forEach(key => {
         if (this.params && this.params[key] && labels[key]) {
           locked[key] = String(labels[key])
         }
