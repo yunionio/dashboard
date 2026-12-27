@@ -28,7 +28,7 @@ export const KEY_HEALTH_STATUS_META = {
   cooldown: { color: 'orange', labelKey: 'aice.aiproxy.health_status.cooldown' },
   invalid: { color: 'red', labelKey: 'aice.aiproxy.health_status.invalid' },
   quota_exhausted: { color: 'red', labelKey: 'aice.aiproxy.health_status.quota_exhausted' },
-  disabled: { color: 'default', labelKey: 'aice.aiproxy.health_status.disabled' },
+  disabled: { color: null, labelKey: 'aice.aiproxy.health_status.disabled' },
 }
 
 export function effectiveStatusMeta (status) {
@@ -352,12 +352,12 @@ export const REASON_CLASSES = [
 export const HEALTH_EVENT_COLORS = {
   cooldown_started: 'orange',
   cooldown_extended: 'orange',
-  cooldown_expired: 'default',
+  cooldown_expired: null,
   failure_threshold_reached: 'gold',
   recovered: 'green',
   invalid_credentials: 'red',
   quota_exhausted: 'red',
-  disabled: 'default',
+  disabled: null,
   circuit_open: 'volcano',
 }
 
@@ -394,6 +394,9 @@ const OBSERVABILITY_ENUM_LABEL_KEYS = {
     invalid_output: 'aice.aiproxy.observability.reason_class.invalid_output',
     success: 'aice.aiproxy.observability.reason_class.success',
     manual: 'aice.aiproxy.observability.reason_class.manual',
+    model_disabled: 'aice.aiproxy.observability.reason_class.model_disabled',
+    provider_disabled: 'aice.aiproxy.observability.reason_class.provider_disabled',
+    route_disabled: 'aice.aiproxy.observability.reason_class.route_disabled',
   },
   usageSource: {
     upstream: 'aice.aiproxy.observability.usage_source.upstream',
@@ -503,7 +506,10 @@ export function decisionOutcomeLabel (value, vm) {
 }
 
 export function healthEventColor (eventType) {
-  return HEALTH_EVENT_COLORS[eventType] || 'blue'
+  if (Object.prototype.hasOwnProperty.call(HEALTH_EVENT_COLORS, eventType)) {
+    return HEALTH_EVENT_COLORS[eventType]
+  }
+  return 'blue'
 }
 
 export function strategySummary (row) {
@@ -517,7 +523,7 @@ export function strategySummary (row) {
 
 export const VIRTUAL_KEY_STATUS_META = {
   active: { color: 'green', labelKey: 'aice.aiproxy.virtual_key_status.active' },
-  disabled: { color: 'default', labelKey: 'aice.aiproxy.virtual_key_status.disabled' },
+  disabled: { color: null, labelKey: 'aice.aiproxy.virtual_key_status.disabled' },
   expired: { color: 'orange', labelKey: 'aice.aiproxy.virtual_key_status.expired' },
   revoked: { color: 'red', labelKey: 'aice.aiproxy.virtual_key_status.revoked' },
 }
