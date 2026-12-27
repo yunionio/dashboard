@@ -261,13 +261,24 @@ describe('observability enum labels', () => {
     $te: key => [
       'aice.aiproxy.observability.status_success',
       'aice.aiproxy.observability.scope_type.route_strategy',
+      'aice.aiproxy.observability.scope_type.provider',
+      'aice.aiproxy.observability.scope_type.model',
+      'aice.aiproxy.observability.scope_type.route',
+      'aice.aiproxy.observability.scope_type.route_target',
       'aice.aiproxy.observability.event_type.recovered',
       'aice.aiproxy.observability.error_class.rate_limit',
       'aice.aiproxy.observability.forward_mode.direct',
       'aice.aiproxy.observability.forward_mode.translated',
       'aice.aiproxy.observability.reason_class.model_disabled',
+      'aice.aiproxy.observability.reason_class.model_enabled',
       'aice.aiproxy.observability.reason_class.provider_disabled',
+      'aice.aiproxy.observability.reason_class.provider_enabled',
       'aice.aiproxy.observability.reason_class.route_disabled',
+      'aice.aiproxy.observability.reason_class.route_enabled',
+      'aice.aiproxy.observability.reason_class.routing_target_disabled',
+      'aice.aiproxy.observability.reason_class.routing_target_enabled',
+      'aice.aiproxy.observability.reason_class.key_disabled',
+      'aice.aiproxy.observability.reason_class.key_enabled',
     ].includes(key),
     $t: key => `label:${key}`,
   }
@@ -276,6 +287,10 @@ describe('observability enum labels', () => {
     expect(requestStatusLabel('success', vm)).toBe('label:aice.aiproxy.observability.status_success')
     expect(requestStatusLabel('failure', vm)).toBe('failure')
     expect(scopeTypeLabel('route_strategy', vm)).toBe('label:aice.aiproxy.observability.scope_type.route_strategy')
+    expect(scopeTypeLabel('provider', vm)).toBe('label:aice.aiproxy.observability.scope_type.provider')
+    expect(scopeTypeLabel('model', vm)).toBe('label:aice.aiproxy.observability.scope_type.model')
+    expect(scopeTypeLabel('route', vm)).toBe('label:aice.aiproxy.observability.scope_type.route')
+    expect(scopeTypeLabel('route_target', vm)).toBe('label:aice.aiproxy.observability.scope_type.route_target')
     expect(healthEventTypeLabel('recovered', vm)).toBe('label:aice.aiproxy.observability.event_type.recovered')
     expect(healthEventTypeLabel('custom_event', vm)).toBe('custom_event')
     expect(errorClassLabel('rate_limit', vm)).toBe('label:aice.aiproxy.observability.error_class.rate_limit')
@@ -283,8 +298,15 @@ describe('observability enum labels', () => {
     expect(forwardModeLabel('direct', vm)).toBe('label:aice.aiproxy.observability.forward_mode.direct')
     expect(forwardModeLabel('translated', vm)).toBe('label:aice.aiproxy.observability.forward_mode.translated')
     expect(reasonClassLabel('model_disabled', vm)).toBe('label:aice.aiproxy.observability.reason_class.model_disabled')
+    expect(reasonClassLabel('model_enabled', vm)).toBe('label:aice.aiproxy.observability.reason_class.model_enabled')
     expect(reasonClassLabel('provider_disabled', vm)).toBe('label:aice.aiproxy.observability.reason_class.provider_disabled')
+    expect(reasonClassLabel('provider_enabled', vm)).toBe('label:aice.aiproxy.observability.reason_class.provider_enabled')
     expect(reasonClassLabel('route_disabled', vm)).toBe('label:aice.aiproxy.observability.reason_class.route_disabled')
+    expect(reasonClassLabel('route_enabled', vm)).toBe('label:aice.aiproxy.observability.reason_class.route_enabled')
+    expect(reasonClassLabel('routing_target_disabled', vm)).toBe('label:aice.aiproxy.observability.reason_class.routing_target_disabled')
+    expect(reasonClassLabel('routing_target_enabled', vm)).toBe('label:aice.aiproxy.observability.reason_class.routing_target_enabled')
+    expect(reasonClassLabel('key_disabled', vm)).toBe('label:aice.aiproxy.observability.reason_class.key_disabled')
+    expect(reasonClassLabel('key_enabled', vm)).toBe('label:aice.aiproxy.observability.reason_class.key_enabled')
     expect(forwardModeLabel('', vm)).toBe('-')
     expect(forwardAdapterLabel('openai_to_anthropic')).toBe('OpenAI Chat → Anthropic Messages')
     expect(forwardAdapterLabel('custom_adapter')).toBe('custom_adapter')
