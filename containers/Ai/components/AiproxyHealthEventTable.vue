@@ -108,7 +108,19 @@ export default {
                       {label}
                     </side-page-trigger>
                   )
-                } else if (row.scope_id && row.scope_type === 'route_strategy') {
+                } else if (row.scope_id && row.scope_type === 'provider') {
+                  trigger = (
+                    <side-page-trigger permission="ai_providers_get" name="AiProviderSidePage" id={row.scope_id} vm={this}>
+                      {label}
+                    </side-page-trigger>
+                  )
+                } else if (row.scope_id && row.scope_type === 'model') {
+                  trigger = (
+                    <side-page-trigger permission="ai_models_get" name="AiModelSidePage" id={row.scope_id} vm={this}>
+                      {label}
+                    </side-page-trigger>
+                  )
+                } else if (row.scope_id && (row.scope_type === 'route' || row.scope_type === 'route_strategy')) {
                   trigger = (
                     <side-page-trigger permission="ai_routings_get" name="AiRoutingSidePage" id={row.scope_id} vm={this}>
                       {label}
