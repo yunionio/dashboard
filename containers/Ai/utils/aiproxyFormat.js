@@ -369,6 +369,10 @@ const OBSERVABILITY_ENUM_LABEL_KEYS = {
   },
   scopeType: {
     key: 'aice.aiproxy.observability.scope_type.key',
+    provider: 'aice.aiproxy.observability.scope_type.provider',
+    model: 'aice.aiproxy.observability.scope_type.model',
+    route: 'aice.aiproxy.observability.scope_type.route',
+    route_target: 'aice.aiproxy.observability.scope_type.route_target',
     route_strategy: 'aice.aiproxy.observability.scope_type.route_strategy',
   },
   eventType: {
@@ -395,8 +399,15 @@ const OBSERVABILITY_ENUM_LABEL_KEYS = {
     success: 'aice.aiproxy.observability.reason_class.success',
     manual: 'aice.aiproxy.observability.reason_class.manual',
     model_disabled: 'aice.aiproxy.observability.reason_class.model_disabled',
+    model_enabled: 'aice.aiproxy.observability.reason_class.model_enabled',
     provider_disabled: 'aice.aiproxy.observability.reason_class.provider_disabled',
+    provider_enabled: 'aice.aiproxy.observability.reason_class.provider_enabled',
     route_disabled: 'aice.aiproxy.observability.reason_class.route_disabled',
+    route_enabled: 'aice.aiproxy.observability.reason_class.route_enabled',
+    routing_target_disabled: 'aice.aiproxy.observability.reason_class.routing_target_disabled',
+    routing_target_enabled: 'aice.aiproxy.observability.reason_class.routing_target_enabled',
+    key_disabled: 'aice.aiproxy.observability.reason_class.key_disabled',
+    key_enabled: 'aice.aiproxy.observability.reason_class.key_enabled',
   },
   usageSource: {
     upstream: 'aice.aiproxy.observability.usage_source.upstream',
