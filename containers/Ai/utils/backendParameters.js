@@ -118,6 +118,11 @@ export function normalizeCatalogBackendParameters (spec) {
   return out
 }
 
+/** 目录 spec 的模型预设参数 → 表单可编辑行 */
+export function catalogBackendParameterRows (spec) {
+  return backendParametersToCustomizedArgs(normalizeCatalogBackendParameters(spec))
+}
+
 /** 合并两组 backend_parameters（后者同 key 覆盖前者） */
 export function mergeBackendParameters (base, overrides) {
   const merged = backendParametersToCustomizedArgs(base)

@@ -7,6 +7,7 @@ import {
   mergeRouteTrafficRows,
   normalizeRouteStats,
   routeTargetTotalTokens,
+  routeTokenBreakdown,
 } from '../aiproxyRouteStats'
 
 describe('aiproxyRouteStats', () => {
@@ -37,6 +38,8 @@ describe('aiproxyRouteStats', () => {
           output_tokens: 4,
           cost_micro: 100,
           enabled: true,
+          health_status: 'available',
+          health_reason: '',
           attempts: 2,
           attempt_successes: 2,
           attempt_failures: 0,
@@ -53,6 +56,8 @@ describe('aiproxyRouteStats', () => {
           provider_name: 'moonshot',
           provider_key: 'moonshot',
           enabled: false,
+          health_status: 'unavailable',
+          health_reason: 'target_model_disabled',
           is_history_only: true,
         },
       ],
@@ -61,6 +66,8 @@ describe('aiproxyRouteStats', () => {
     expect(stats.targets[0].share).toBe(75)
     expect(stats.targets[1].share).toBe(25)
     expect(stats.targets[1].enabled).toBe(false)
+    expect(stats.targets[1].health_status).toBe('unavailable')
+    expect(stats.targets[1].health_reason).toBe('target_model_disabled')
     expect(stats.targets[1].is_history_only).toBe(true)
     expect(stats.targets[0].attempts).toBe(2)
     expect(stats.targets[0].attempt_successes).toBe(2)
@@ -71,6 +78,40 @@ describe('aiproxyRouteStats', () => {
     expect(stats.total_skipped_count).toBe(1)
     expect(routeTargetTotalTokens(stats.targets[0])).toBe(17)
     expect(stats.total_tokens).toBe(17)
+    expect(stats.total_uncached_input_tokens).toBe(10)
+    expect(stats.total_cached_read_tokens).toBe(2)
+    expect(stats.total_cache_write_tokens).toBe(1)
+    expect(stats.total_output_tokens).toBe(4)
+    const breakdown = routeTokenBreakdown(stats)
+    expect(breakdown).toEqual({
+      uncachedInput: 10,
+      cachedRead: 2,
+      cacheWrite: 1,
+      output: 4,
+      reasoning: 0,
+      total: 17,
+    })
+  })
+
+  it('breaks down total tokens and keeps reasoning as an output detail', () => {
+    const breakdown = routeTokenBreakdown({
+      targets: [{
+        uncached_input_tokens: 100,
+        cached_read_tokens: 50,
+        cache_write_tokens: 25,
+        output_tokens: 20,
+        reasoning_tokens: 8,
+      }],
+    })
+    expect(breakdown).toEqual({
+      uncachedInput: 100,
+      cachedRead: 50,
+      cacheWrite: 25,
+      output: 20,
+      reasoning: 8,
+      total: 195,
+    })
+    expect(breakdown.total).toBe(195)
   })
 
   it('formats percentages, counts and UTC hour labels', () => {
@@ -116,7 +157,7 @@ describe('mergeRouteTrafficRows', () => {
     })
     const stats = normalizeRouteStats({
       targets: [
-        { target_id: 't1', requests: 4, successes: 3, failures: 1, share: 100, attempts: 5, skipped_count: 2, fallback_count: 1, cost_micro: 100, last_error_class: 'rate_limit' },
+        { target_id: 't1', requests: 4, successes: 3, failures: 1, share: 100, attempts: 5, skipped_count: 2, fallback_count: 1, cost_micro: 100, last_error_class: 'rate_limit', health_status: 'unavailable', health_reason: 'credential_invalid: HTTP 401' },
       ],
     })
     const rows = mergeRouteTrafficRows(configured, stats)
@@ -127,6 +168,8 @@ describe('mergeRouteTrafficRows', () => {
     expect(rows[0].configured_share).toBe(50)
     expect(rows[0].attempts).toBe(5)
     expect(rows[0].skipped_count).toBe(2)
+    expect(rows[0].health_status).toBe('unavailable')
+    expect(rows[0].health_reason).toBe('credential_invalid: HTTP 401')
     expect(rows[0].is_history_only).toBe(false)
     expect(rows[1].target_id).toBe('t2')
     expect(rows[1].requests).toBe(0)

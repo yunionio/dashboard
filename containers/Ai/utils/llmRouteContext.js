@@ -1,7 +1,42 @@
-const INFERENCE_LLM_TYPES = ['vllm', 'sglang', 'ollama']
-const INFERENCE_IMAGE_LLM_TYPES = ['vllm', 'sglang', 'ollama', 'lmcache']
-const APP_LLM_TYPES = ['hermes-agent', 'openclaw', 'comfyui', 'dify']
-const DESKTOP_LLM_TYPES = ['desktop']
+export const INFERENCE_LLM_TYPES = ['vllm', 'sglang', 'ollama']
+export const INFERENCE_IMAGE_LLM_TYPES = ['vllm', 'sglang', 'ollama', 'lmcache']
+export const APP_LLM_TYPES = ['hermes-agent', 'openclaw', 'comfyui', 'dify']
+export const DESKTOP_LLM_TYPES = ['desktop']
+
+export function normalizeLlmType (llmType) {
+  return String(llmType || '').trim().toLowerCase()
+}
+
+export function isApplyLlmType (llmType) {
+  return APP_LLM_TYPES.includes(normalizeLlmType(llmType))
+}
+
+export function isDesktopLlmType (llmType) {
+  return DESKTOP_LLM_TYPES.includes(normalizeLlmType(llmType))
+}
+
+export function supportsLlmMonitor (llmType, ownerKind = '') {
+  if (String(ownerKind || '').trim().toLowerCase() === 'llm_cache_service') {
+    return true
+  }
+  return INFERENCE_IMAGE_LLM_TYPES.includes(normalizeLlmType(llmType))
+}
+
+export function resolveLlmSidePageState (llmType, ownerKind = '', routeCtx = {}) {
+  const type = normalizeLlmType(llmType)
+  const owner = String(ownerKind || '').trim().toLowerCase()
+  const isApplyType = type ? isApplyLlmType(type) : !!routeCtx.isApplyType
+  const isDesktopType = type ? isDesktopLlmType(type) : !!routeCtx.isDesktopType
+  const hasTypeInfo = Boolean(type || owner)
+  const showMonitor = hasTypeInfo ? supportsLlmMonitor(type, owner) : !!routeCtx.isInferenceType
+  const hideModel = ((isApplyType || isDesktopType) && type !== 'comfyui') || type === 'lmcache' || owner === 'llm_cache_service'
+  return {
+    isApplyType,
+    isDesktopType,
+    showModel: !hideModel,
+    showMonitor,
+  }
+}
 
 /**
  * Derive list/create paths and llm_type filters from the current route path.

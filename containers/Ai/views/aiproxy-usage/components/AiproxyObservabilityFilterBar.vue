@@ -247,7 +247,7 @@ export default {
       return this.$t('common.tips.select', [this.$t('aice.aiproxy.observability.scope_id')])
     },
     statusOptions () {
-      return ['success', 'failure'].map(value => ({
+      return ['success', 'degraded', 'failure'].map(value => ({
         value,
         label: requestStatusLabel(value, this),
       }))
