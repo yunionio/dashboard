@@ -30,6 +30,7 @@ import { getTimeTableColumn } from '@/utils/common/tableColumn'
 import {
   cacheHitRateBreakdown,
   errorClassLabel as formatErrorClassLabel,
+  fallbackReasonLabel as formatFallbackReasonLabel,
   formatCacheHitRate,
   formatTokensPerSecond,
   formatTtft,
@@ -123,7 +124,7 @@ export default {
           width: 110,
           slots: {
             default: ({ row }) => {
-              const color = row.status === 'success' ? 'green' : 'red'
+              const color = row.status === 'success' ? 'green' : row.status === 'degraded' ? 'orange' : 'red'
               return [
                 <a-tag color={color}>{requestStatusLabel(row.status, this)}</a-tag>,
                 row.is_test ? <a-tag color="blue">{this.$t('aice.aiproxy.observability.is_test')}</a-tag> : null,
@@ -240,7 +241,10 @@ export default {
               const errorClass = String(row.error_class || '').trim()
               if (!status && !errorCode && !errorClass) return [<span>-</span>]
               const statusColor = status >= 200 && status < 300 ? 'green' : status >= 400 ? 'red' : 'orange'
-              const message = this.lastAttemptErrorMessage(row) || row.error_message || ''
+              const message = [
+                this.lastAttemptErrorMessage(row) || row.error_message || '',
+                row.fallback_reason ? this.fallbackReasonLabel(row.fallback_reason) : '',
+              ].filter(Boolean).join(' · ')
               const content = (
                 <span class="request-status-error-cell">
                   {status ? <a-tag color={statusColor}>{status}</a-tag> : null}
@@ -312,29 +316,6 @@ export default {
             },
           },
           formatter: ({ row }) => `${row.input_tokens || 0}/${row.output_tokens || 0}`,
-        },
-        {
-          field: 'flags',
-          title: this.$t('aice.aiproxy.observability.flags'),
-          minWidth: 150,
-          slots: {
-            default: ({ row }) => {
-              const tags = []
-              if (row.has_fallback || row.fallback_count > 0) {
-                tags.push(<a-tag color="orange">{`${this.$t('aice.aiproxy.observability.fallback')} (${row.fallback_count || 1})`}</a-tag>)
-              }
-              if (row.attempts_count > 1) {
-                tags.push(<a-tag color="blue">{`${this.$t('aice.aiproxy.observability.attempts_count')} ${row.attempts_count}`}</a-tag>)
-              }
-              if (row.health_skipped_count > 0) {
-                tags.push(<a-tag color="volcano">{this.$t('aice.aiproxy.observability.health_skipped')}</a-tag>)
-              }
-              if (row.decision_requests > 0) {
-                tags.push(<a-tag color="purple">{this.$t('aice.aiproxy.observability.decision')}</a-tag>)
-              }
-              return tags.length ? tags : [<span>-</span>]
-            },
-          },
         },
       ],
     }
@@ -430,6 +411,9 @@ export default {
     errorClassLabel (value) {
       return formatErrorClassLabel(value, this)
     },
+    fallbackReasonLabel (value) {
+      return formatFallbackReasonLabel(value, this)
+    },
     forwardModeLabel (value) {
       return formatForwardModeLabel(value, this)
     },
@@ -484,7 +468,7 @@ export default {
         const label = `${model}(${[status, classLabel].filter(Boolean).join(' ')})`
         const detail = [label]
         if (item?.error_message) detail.push(item.error_message)
-        if (item?.fallback_reason) detail.push(`${this.$t('aice.aiproxy.observability.fallback_reason')}: ${item.fallback_reason}`)
+        if (item?.fallback_reason) detail.push(`${this.$t('aice.aiproxy.observability.fallback_reason')}: ${this.fallbackReasonLabel(item.fallback_reason)}`)
         if (item?.next_model_key) detail.push(`${this.$t('aice.aiproxy.observability.fallback_to')}: ${item.next_model_key}`)
         return { label, detail: detail.join(' | ') }
       })

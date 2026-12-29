@@ -39,6 +39,9 @@
                   <a-tag v-if="spec.quantization">{{ spec.quantization }}</a-tag>
                   <a-tag v-if="spec.source" color="cyan">{{ sourceLabel(spec.source) }}</a-tag>
                 </div>
+                <div v-if="(spec.backend_parameters || []).length > 0" class="spec-row-params">
+                  {{ (spec.backend_parameters || []).join(' ') }}
+                </div>
               </div>
             </a-radio>
           </a-radio-group>
@@ -176,6 +179,12 @@ export default {
 .spec-row-content { margin-left: 8px; }
 .spec-row-title { font-weight: 500; }
 .spec-row-meta { margin-top: 4px; }
+.spec-row-params {
+  margin-top: 4px;
+  font-size: 12px;
+  color: #888;
+  word-break: break-all;
+}
 </style>
 
 <style lang="less" src="@Ai/sections/catalog-model-sets/catalog-drawer.less"></style>

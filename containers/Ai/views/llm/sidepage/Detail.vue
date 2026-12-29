@@ -9,7 +9,7 @@
 </template>
 
 <script>
-import { parseLlmRoute } from '@Ai/utils/llmRouteContext'
+import { parseLlmRoute, isApplyLlmType, isDesktopLlmType } from '@Ai/utils/llmRouteContext'
 import {
   getUserTagColumn,
 } from '@/utils/common/detailColumn'
@@ -46,10 +46,6 @@ export default {
   },
   data () {
     return {
-      ...(() => {
-        const ctx = parseLlmRoute(this.$route.path)
-        return { isApplyType: ctx.isApplyType, isDesktopType: ctx.isDesktopType }
-      })(),
       credentialNamesMap: {},
       difyImageNamesMap: {},
       skuLlmSpecOpenclaw: null,
@@ -70,6 +66,20 @@ export default {
     }
   },
   computed: {
+    llmRouteCtx () {
+      return parseLlmRoute(this.$route.path)
+    },
+    llmType () {
+      return this.data?.llm_type || ''
+    },
+    isApplyType () {
+      if (this.llmType) return isApplyLlmType(this.llmType)
+      return this.llmRouteCtx.isApplyType
+    },
+    isDesktopType () {
+      if (this.llmType) return isDesktopLlmType(this.llmType)
+      return this.llmRouteCtx.isDesktopType
+    },
     extraInfo () {
       return [
         {

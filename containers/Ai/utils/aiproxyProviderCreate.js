@@ -14,8 +14,19 @@ import {
   isMoonshotProviderKey,
 } from './aiproxyMoonshotRegion'
 
+const DEFAULT_CREDENTIAL_NAME_SUFFIX = '-key'
+const MAX_DEFAULT_CREDENTIAL_NAME_LENGTH = 120
+
 function trim (value) {
   return String(value == null ? '' : value).trim()
+}
+
+export function defaultProviderCredentialName (providerName) {
+  const name = trim(providerName)
+  if (!name) return ''
+  const maxBaseLength = MAX_DEFAULT_CREDENTIAL_NAME_LENGTH - DEFAULT_CREDENTIAL_NAME_SUFFIX.length
+  const base = name.length > maxBaseLength ? name.slice(0, maxBaseLength) : name
+  return `${base}${DEFAULT_CREDENTIAL_NAME_SUFFIX}`
 }
 
 function normalizeStringList (values) {
@@ -204,7 +215,7 @@ export function buildProviderCreatePayload (form = {}, { models = [] } = {}) {
   const secret = trim(form.secret)
   if (!secret) return { error: 'aice.aiproxy.credential_secret_required' }
   const key = { secret }
-  const keyName = trim(form.key_name)
+  const keyName = trim(form.key_name) || defaultProviderCredentialName(name)
   if (keyName) key.name = keyName
   payload.key = key
 
