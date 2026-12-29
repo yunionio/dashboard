@@ -31,6 +31,10 @@ jest.mock('@Ai/utils/aiproxyFormat', () => ({
   extractAiproxyError: err => (err && err.message) || '',
 }), { virtual: true })
 jest.mock('@Ai/utils/aiproxyProviderCreate', () => ({
+  defaultProviderCredentialName: jest.fn(name => {
+    const value = String(name || '').trim()
+    return value ? `${value}-key` : ''
+  }),
   defaultProviderCreateForm: () => ({
     provider_type: 'builtin',
     generate_name: '',
@@ -113,7 +117,7 @@ function mountPage () {
       'page-header': true,
       'page-body': { template: '<div><slot /></div>' },
       'page-footer': {
-        template: '<div><slot name="left" /><slot name="right" /></div>',
+        template: '<div class="page-footer"><slot name="left" /><slot name="right" /></div>',
       },
       'provider-connection-fields': { template: '<div class="connection-fields-stub" />' },
       'provider-model-picker': {
@@ -134,7 +138,12 @@ function mountPage () {
         props: ['disabled', 'options', 'value'],
         template: '<select class="select-stub" :disabled="disabled"></select>',
       },
-      'a-button': { template: '<button><slot /></button>' },
+      'a-button': {
+        props: ['disabled', 'loading'],
+        template: '<button :disabled="disabled" @click="$emit(\'click\')"><slot /></button>',
+      },
+      'a-steps': { template: '<div class="steps"><slot /></div>' },
+      'a-step': { props: ['title'], template: '<div class="step">{{ title }}</div>' },
       'a-spin': { template: '<div><slot /></div>' },
       'a-descriptions': true,
       'a-descriptions-item': true,
@@ -164,12 +173,14 @@ describe('ProviderCreate single page', () => {
     Object.keys(mockMessage).forEach(key => mockMessage[key].mockReset())
   })
 
-  it('renders all create sections on one page without wizard steps or model restrictions', async () => {
+  it('walks through connection test and model selection steps without showing create before test success', async () => {
     const wrapper = mountPage()
-    expect(wrapper.find('a-steps').exists()).toBe(false)
+    expect(wrapper.findAll('.step')).toHaveLength(2)
     expect(wrapper.find('.connection-fields-stub').exists()).toBe(true)
     expect(wrapper.find('.picker-stub').exists()).toBe(false)
-    expect(wrapper.find('.select-stub').exists()).toBe(false)
+    expect(wrapper.find('.page-footer').text()).toContain('aice.aiproxy.test_connection')
+    expect(wrapper.find('.page-footer').text()).not.toContain('aice.aiproxy.wizard.create_provider')
+    expect(wrapper.vm.currentStep).toBe(0)
     expect(wrapper.vm.completed).toBe(false)
     expect(wrapper.text()).toContain('aice.aiproxy.initial_credential')
     expect(wrapper.text()).not.toContain('aice.aiproxy.credential_priority')
@@ -186,12 +197,90 @@ describe('ProviderCreate single page', () => {
       },
     })
     connectivitySuccess()
-    await wrapper.vm.testConnectivity()
+    await wrapper.vm.handleTestConnection()
     await wrapper.vm.$nextTick()
+    expect(wrapper.vm.currentStep).toBe(1)
     expect(wrapper.find('.picker-stub').exists()).toBe(true)
-    expect(wrapper.find('.select-stub').exists()).toBe(false)
     expect(wrapper.vm.availableModels).toHaveLength(2)
     expect(wrapper.vm.selectedModelKeys).toEqual([])
+    expect(wrapper.vm.createDisabled).toBe(true)
+    expect(wrapper.vm.form.key_name).toBe('demo-provider-key')
+    expect(wrapper.vm.connectionSummaryItems.find(item => item.label === 'aice.aiproxy.credential_name').value).toBe('demo-provider-key')
+    expect(wrapper.find('.page-footer').text()).not.toContain('aice.aiproxy.test_connection')
+    expect(wrapper.find('.page-footer').text()).toContain('aice.aiproxy.wizard.create_provider')
+
+    await wrapper.setData({ selectedModelKeys: ['gpt-4o'] })
+    expect(wrapper.vm.createDisabled).toBe(false)
+    wrapper.destroy()
+  })
+
+  it('auto-fills credential name from provider name and keeps manual edits', async () => {
+    const wrapper = mountPage()
+    await wrapper.setData({
+      form: {
+        ...wrapper.vm.form,
+        generate_name: 'deepseek-prod',
+        provider_key: 'deepseek',
+      },
+    })
+    await wrapper.vm.$nextTick()
+    expect(wrapper.vm.form.key_name).toBe('deepseek-prod-key')
+
+    await wrapper.setData({
+      form: {
+        ...wrapper.vm.form,
+        generate_name: 'deepseek-staging',
+      },
+    })
+    await wrapper.vm.$nextTick()
+    expect(wrapper.vm.form.key_name).toBe('deepseek-staging-key')
+
+    await wrapper.setData({
+      form: {
+        ...wrapper.vm.form,
+        key_name: 'custom-primary',
+      },
+    })
+    await wrapper.setData({
+      form: {
+        ...wrapper.vm.form,
+        generate_name: 'deepseek-prod',
+      },
+    })
+    await wrapper.vm.$nextTick()
+    expect(wrapper.vm.form.key_name).toBe('custom-primary')
+    wrapper.destroy()
+  })
+
+  it('invalidates connectivity test and returns to connection step when connection fields change', async () => {
+    const wrapper = mountPage()
+    await wrapper.setData({
+      form: {
+        ...wrapper.vm.form,
+        generate_name: 'demo-provider',
+        provider_key: 'openai',
+        secret: 'sk-test',
+      },
+    })
+    connectivitySuccess()
+    await wrapper.vm.handleTestConnection()
+    await wrapper.setData({ selectedModelKeys: ['gpt-4o'] })
+    expect(wrapper.vm.currentStep).toBe(1)
+    expect(wrapper.vm.connectivity.tested).toBe(true)
+
+    await wrapper.setData({
+      form: {
+        ...wrapper.vm.form,
+        secret: 'sk-new',
+      },
+    })
+    await wrapper.vm.$nextTick()
+    expect(wrapper.vm.currentStep).toBe(0)
+    expect(wrapper.vm.connectivity.tested).toBe(false)
+    expect(wrapper.vm.connectivity.ok).toBe(false)
+    expect(wrapper.vm.availableModels).toEqual([])
+    expect(wrapper.vm.selectedModelKeys).toEqual([])
+    expect(wrapper.find('.picker-stub').exists()).toBe(false)
     wrapper.destroy()
   })
 
@@ -244,7 +333,7 @@ describe('ProviderCreate single page', () => {
         models: [expect.objectContaining({ model_key: 'gpt-4o' })],
       }),
     }))
-    expect(mockCreate.mock.calls[0][0].data.key.name).toBeUndefined()
+    expect(mockCreate.mock.calls[0][0].data.key.name).toBe('demo-provider-key')
     expect(mockCreate.mock.calls[0][0].data.key.priority).toBeUndefined()
     expect(mockCreate.mock.calls[0][0].data.key.weight).toBeUndefined()
     expect(mockCreate.mock.calls[0][0].data.key.allowed_model_keys).toBeUndefined()

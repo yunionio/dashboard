@@ -58,6 +58,9 @@ export function buildCatalogDeploymentPayload (deployForm, spec, llmType, pciMod
     // readiness probe on the llm side.
     categories: resolveImportCategories(spec, catalogSet),
   }
+  if (spec.backend_version) {
+    skuSpec.backend_version = String(spec.backend_version).trim()
+  }
   const expanded = expandRowsToDevices(deployForm.deviceRows, pciModelTypes)
   if (expanded.length) {
     skuSpec.devices = expanded

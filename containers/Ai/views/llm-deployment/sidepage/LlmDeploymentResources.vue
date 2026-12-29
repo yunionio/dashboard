@@ -8,7 +8,7 @@
           gpus: summary.gpu_count,
         }) }}
       </div>
-      <a-button size="small" icon="reload" :loading="loading" @click="fetchData" />
+      <a-button size="small" icon="reload" :loading="loading" @click="fetchData()" />
     </div>
 
     <a-alert v-if="error" type="error" show-icon :message="error" />
@@ -90,10 +90,15 @@
       :visible="logVisible"
       :title="logTitle"
       :footer="null"
-      width="1000px"
+      width="92vw"
+      wrap-class-name="llm-deployment-log-modal"
       :destroy-on-close="true"
       @cancel="closeLogs">
-      <log v-if="logVisible && logGuestId" :key="logGuestId" :data="{ guest_id: logGuestId }" />
+      <log
+        v-if="logVisible && logGuestId"
+        :key="logGuestId"
+        :data="{ guest_id: logGuestId }"
+        :height="logHeight" />
     </a-modal>
   </div>
 </template>
@@ -101,6 +106,11 @@
 <script>
 import WindowsMixin from '@/mixins/windows'
 import Log from '@Compute/views/pod-container/sidepage/Log'
+
+const RESOURCE_POLL_INTERVAL = 5000
+const PENDING_CONTAINER_STATUSES = new Set(['creating', 'starting', 'probing', 'restarting', 'start_restart'])
+const PENDING_INSTANCE_STATUSES = new Set(['creating', 'starting', 'probing', 'deploying', 'syncing', 'restarting', 'start_restart', 'start_syncstatus'])
+const PENDING_DEPLOYMENT_STATUSES = new Set(['creating', 'deploying', 'syncing', 'restarting', 'importing_model', 'creating_sku'])
 
 export default {
   name: 'LlmDeploymentResources',
@@ -120,6 +130,8 @@ export default {
       error: '',
       resources: null,
       requestSeq: 0,
+      pollTimer: null,
+      viewportHeight: typeof window !== 'undefined' ? window.innerHeight : 900,
       logVisible: false,
       logGuestId: '',
       logTitle: '',
@@ -161,6 +173,12 @@ export default {
     deploymentId () {
       return this.data && this.data.id
     },
+    deploymentStatus () {
+      return this.data && this.data.status
+    },
+    deploymentStatusPending () {
+      return PENDING_DEPLOYMENT_STATUSES.has(this.deploymentStatus)
+    },
     summary () {
       return this.resources && this.resources.summary
     },
@@ -171,6 +189,9 @@ export default {
     },
     showSection () {
       return this.hasAllocatedResources || Boolean(this.error)
+    },
+    logHeight () {
+      return Math.max(420, this.viewportHeight - 280)
     },
     rows () {
       const resourceSet = this.resources && this.resources.resources
@@ -215,19 +236,67 @@ export default {
   },
   watch: {
     deploymentId (val) {
+      this.clearPoll()
       if (val) this.fetchData()
+    },
+    deploymentStatus (val, oldVal) {
+      if (val && val !== oldVal) {
+        this.fetchData(true)
+      }
     },
   },
   mounted () {
     if (this.deploymentId) this.fetchData()
+    window.addEventListener('resize', this.handleViewportResize)
+  },
+  beforeDestroy () {
+    this.clearPoll()
+    window.removeEventListener('resize', this.handleViewportResize)
   },
   methods: {
-    async fetchData () {
+    handleViewportResize () {
+      this.viewportHeight = window.innerHeight
+    },
+    clearPoll () {
+      if (this.pollTimer) {
+        clearTimeout(this.pollTimer)
+        this.pollTimer = null
+      }
+    },
+    shouldPoll () {
+      if (!this.deploymentId) return false
+      const resourceSet = this.resources && this.resources.resources
+      if (resourceSet) {
+        const containers = Array.isArray(resourceSet.containers) ? resourceSet.containers : []
+        if (containers.some(container => PENDING_CONTAINER_STATUSES.has(container && container.status))) {
+          return true
+        }
+        const instances = Array.isArray(resourceSet.instances) ? resourceSet.instances : []
+        if (instances.some(instance => PENDING_INSTANCE_STATUSES.has(instance && instance.status))) {
+          return true
+        }
+      }
+      return this.deploymentStatusPending
+    },
+    schedulePoll () {
+      this.clearPoll()
+      if (this._isDestroyed || !this.shouldPoll()) return
+      this.pollTimer = setTimeout(() => {
+        this.pollTimer = null
+        if (this._isDestroyed) return
+        this.fetchData(true)
+      }, RESOURCE_POLL_INTERVAL)
+    },
+    async fetchData (silent = false) {
+      if (typeof silent !== 'boolean') silent = false
       const id = this.deploymentId
       if (!id) return
       const seq = ++this.requestSeq
-      this.loading = true
-      this.error = ''
+      if (!silent) {
+        this.clearPoll()
+        this.loading = true
+        this.error = ''
+      }
       try {
         const res = await new this.$Manager('llm_deployments').getSpecific({
           id,
@@ -235,12 +304,18 @@ export default {
         })
         if (seq !== this.requestSeq) return
         this.resources = res.data || null
+        this.error = ''
       } catch (e) {
         if (seq !== this.requestSeq) return
-        this.resources = null
-        this.error = this.$t('aice.llm_deployment.resources.load_failed')
+        if (!silent) {
+          this.resources = null
+          this.error = this.$t('aice.llm_deployment.resources.load_failed')
+        }
       } finally {
-        if (seq === this.requestSeq) this.loading = false
+        if (seq === this.requestSeq) {
+          if (!silent) this.loading = false
+          this.schedulePoll()
+        }
       }
     },
     gpuName (gpu) {
@@ -281,7 +356,7 @@ export default {
       return parts.length ? parts.join(' · ') : '-'
     },
     isContainerRunning (container) {
-      return !container.status || container.status === 'running'
+      return !container.status || container.status === 'running' || container.status === 'probing'
     },
     canExec (row) {
       return row.containers.some(container => this.isContainerRunning(container))
@@ -424,5 +499,22 @@ export default {
   align-items: center;
   gap: 8px;
   white-space: nowrap;
+}
+</style>
+
+<style lang="less">
+.llm-deployment-log-modal {
+  .ant-modal {
+    max-width: 1600px;
+    top: 24px;
+    padding-bottom: 24px;
+  }
+  .ant-modal-body {
+    max-height: calc(100vh - 140px);
+    overflow: auto;
+  }
+  #k8s-xterm {
+    margin-top: 12px;
+  }
 }
 </style>

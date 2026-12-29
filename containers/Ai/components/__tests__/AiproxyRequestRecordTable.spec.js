@@ -253,6 +253,7 @@ describe('AiproxyRequestRecordTable', () => {
       ]),
     })
     expect(msg).toBe('connection reset by peer')
+    expect(wrapper.vm.fallbackReasonLabel('stream_started_no_fallback')).toBe('aice.aiproxy.observability.fallback_reason.stream_started_no_fallback')
     const chain = wrapper.vm.attemptChainItems({
       attempts_json: JSON.stringify([
         { seq: 1, stage: 'business', outcome: 'failure', model_key: 'moonshot-v1-128k', http_status: 429, error_class: 'rate_limit', fallback_reason: 'target_failover', next_model_key: 'Qwen3-0.6B' },
