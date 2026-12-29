@@ -34,7 +34,7 @@ import WindowsMixin from '@/mixins/windows'
 import Actions from '@/components/PageList/Actions'
 // import InstantAppIndex from '@K8S/views/llm-instantmodel/components/List.vue'
 import Log from '@Compute/views/pod-container/sidepage/Log'
-import { parseLlmRoute } from '@Ai/utils/llmRouteContext'
+import { parseLlmRoute, resolveLlmSidePageState } from '@Ai/utils/llmRouteContext'
 import SingleActionsMixin from '../mixins/singleActions'
 import ColumnsMixin from '../mixins/columns'
 import Detail from './Detail'
@@ -67,11 +67,20 @@ export default {
     llmRouteCtx () {
       return parseLlmRoute(this.$route.path)
     },
+    llmType () {
+      return this.childPageData?.llm_type || ''
+    },
+    ownerKind () {
+      return this.childPageData?.owner_kind || ''
+    },
+    sidePageState () {
+      return resolveLlmSidePageState(this.llmType, this.ownerKind, this.llmRouteCtx)
+    },
     isApplyType () {
-      return this.llmRouteCtx.isApplyType
+      return this.sidePageState.isApplyType
     },
     isDesktopType () {
-      return this.llmRouteCtx.isDesktopType
+      return this.sidePageState.isDesktopType
     },
     sidePageTitle () {
       if (this.isDesktopType) return this.$t('aice.desktop_llm')
@@ -79,7 +88,7 @@ export default {
       return this.$t('aice.llm')
     },
     detailTabs () {
-      const ret = [
+      const tabs = [
         { label: this.$t('aice.detail'), key: 'detail' },
         { label: this.$t('aice.model'), key: 'model' },
         // { label: this.$t('aice.instant_app'), key: 'instant-app-index' },
@@ -88,14 +97,11 @@ export default {
         // { label: this.$t('table.title.task'), key: 'task-drawer' },
         { label: this.$t('aice.event'), key: 'event-drawer' },
       ]
-      if ((this.isApplyType || this.isDesktopType) && this.childPageData?.llm_type !== 'comfyui') {
-        return ret.filter(item => item.key !== 'model')
-      }
-      // Cache server/coordinator pods do not mount models; hide the model tab.
-      if (this.childPageData?.owner_kind === 'llm_cache_service') {
-        return ret.filter(item => item.key !== 'model')
-      }
-      return ret
+      return tabs.filter(item => {
+        if (item.key === 'model' && !this.sidePageState.showModel) return false
+        if (item.key === 'monitor' && !this.sidePageState.showMonitor) return false
+        return true
+      })
     },
     getParams () {
       if (this.params.windowData.currentTab === 'task-drawer') {
