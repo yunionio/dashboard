@@ -65,7 +65,7 @@
             {{ forwardAdapterLabel(row.forward_adapter) }}
           </a-descriptions-item>
           <a-descriptions-item :label="$t('aice.aiproxy.observability.status')">
-            <a-tag :color="row.status === 'success' ? 'green' : 'red'">{{ requestStatusLabel(row.status) }}</a-tag>
+            <a-tag :color="row.status === 'success' ? 'green' : row.status === 'degraded' ? 'orange' : 'red'">{{ requestStatusLabel(row.status) }}</a-tag>
             <a-tag v-if="row.is_test" color="blue">{{ $t('aice.aiproxy.observability.is_test') }}</a-tag>
           </a-descriptions-item>
           <a-descriptions-item :label="$t('aice.aiproxy.observability.error_code')">
@@ -75,9 +75,6 @@
           </a-descriptions-item>
           <a-descriptions-item :label="$t('aice.aiproxy.observability.tokens')">
             {{ row.input_tokens || 0 }} / {{ row.output_tokens || 0 }}
-          </a-descriptions-item>
-          <a-descriptions-item :label="$t('aice.aiproxy.observability.flags')">
-            {{ flagsText }}
           </a-descriptions-item>
           <a-descriptions-item :label="$t('aice.aiproxy.observability.attempts_count')">
             {{ row.attempts_count || 0 }}
@@ -155,7 +152,7 @@
               <span class="text-color-help">{{ $t('aice.aiproxy.observability.error_message') }}:</span> {{ item.error_message }}
             </div>
             <div v-if="item.fallback_reason || fallbackTarget(item)" class="attempt-fallback-line">
-              <span v-if="item.fallback_reason"><span class="text-color-help">{{ $t('aice.aiproxy.observability.fallback_reason') }}:</span> {{ item.fallback_reason }}</span>
+              <span v-if="item.fallback_reason"><span class="text-color-help">{{ $t('aice.aiproxy.observability.fallback_reason') }}:</span> {{ fallbackReasonLabel(item.fallback_reason) }}</span>
               <span v-if="fallbackTarget(item)" class="ml-2"><span class="text-color-help">{{ $t('aice.aiproxy.observability.fallback_to') }}:</span> {{ fallbackTarget(item) }}</span>
             </div>
           </div>
@@ -218,6 +215,7 @@ import {
   cacheHitRateBreakdown,
   decisionOutcomeLabel as formatDecisionOutcomeLabel,
   errorClassLabel as formatErrorClassLabel,
+  fallbackReasonLabel as formatFallbackReasonLabel,
   formatCacheHitRate,
   formatOutputTokensPerSecond,
   formatTtft,
@@ -316,22 +314,15 @@ export default {
     },
     decisionFallbackAction () {
       const fallback = this.decision?.fallback_action || this.decision?.fallback || this.decision?.fallback_reason
-      if (fallback) return fallback
+      if (fallback) return this.fallbackReasonLabel(fallback)
       const reasons = this.attempts.map(item => item.fallback_reason).filter(Boolean)
-      if (reasons.length) return reasons[reasons.length - 1]
+      if (reasons.length) return this.fallbackReasonLabel(reasons[reasons.length - 1])
       const method = this.decision?.method
       if (method && !['success', 'priority'].includes(method)) return method
       if (this.row.has_fallback || this.row.fallback_count > 0) {
         return this.$t('aice.aiproxy.observability.fallback')
       }
       return '-'
-    },
-    flagsText () {
-      const parts = []
-      if (this.row.has_fallback || this.row.fallback_count > 0) parts.push(this.$t('aice.aiproxy.observability.fallback'))
-      if (this.row.health_skipped_count > 0) parts.push(this.$t('aice.aiproxy.observability.health_skipped'))
-      if (this.row.decision_requests > 0) parts.push(this.$t('aice.aiproxy.observability.decision'))
-      return parts.length ? parts.join(', ') : '-'
     },
     speedText () {
       const speed = formatOutputTokensPerSecond(this.row || {})
@@ -390,6 +381,9 @@ export default {
     },
     errorClassLabel (value) {
       return formatErrorClassLabel(value, this)
+    },
+    fallbackReasonLabel (value) {
+      return formatFallbackReasonLabel(value, this)
     },
     forwardModeLabel (value) {
       return formatForwardModeLabel(value, this)

@@ -223,6 +223,9 @@
           v-else-if="field.component === 'customized-args'"
           :key="field.fieldKey"
           :label="$t('aice.backend_parameters')">
+          <div v-if="isCatalogImportMode && customizedArgsRows.length > 0" class="text-color-help mb-1">
+            {{ $t('aice.llm_catalog.from_spec_help') }}
+          </div>
           <a-row v-for="item in customizedArgsRows" :key="item.key" :gutter="4">
             <a-col :span="11">
               <a-form-item>
@@ -555,6 +558,7 @@ import {
   DESKTOP_DEFAULT_SHARING_MODE,
 } from '@Ai/utils/deviceFormUtils'
 import {
+  catalogBackendParameterRows,
   formValuesToBackendParameters,
   mergeBackendParameters,
   normalizeCatalogBackendParameters,
@@ -571,6 +575,20 @@ import { LLM_TYPE_OPTIONS, LLM_TYPE_FORM_CONFIG, getParamsForType, getDefaultPor
 const getInitVal = (list, key, property) => {
   const target = list.filter(item => item.key === key)
   return target.length ? target[0][property] : ''
+}
+
+const catalogBackendArgsKey = (spec, llmType) => {
+  if (!spec) return ''
+  const params = normalizeCatalogBackendParameters(spec)
+  return `${getCatalogSpecId(spec)}:${backendToLlmType(spec.backend)}:${llmType}:${params.join('\u0000')}`
+}
+
+const buildCustomizedArgsRows = (rows) => {
+  return (rows || []).map((row) => ({
+    key: uuid(),
+    argKey: row != null && row.key != null ? String(row.key) : '',
+    argValue: row != null && row.value != null ? String(row.value) : '',
+  }))
 }
 
 export default {
@@ -680,6 +698,8 @@ export default {
       : null
     const isCatalogImport = !!getCatalogSpecId(this.catalogSpec) && this.catalogSubmitType === 'import'
     const isLocalPathImport = this.importMode === 'local_path'
+    const shouldHydrateCatalogArgs = isCatalogImport && !isApplyType && !isDesktopType && !isLocalPathImport &&
+      (catalogLlmTypeInit === 'vllm' || catalogLlmTypeInit === 'sglang')
     // Desktop and agent templates have no serving category. Do not seed ['llm'],
     // which the form would show as 对话 and submit on create.
     const showModelCategories = !isApplyType && !isDesktopType
@@ -753,12 +773,13 @@ export default {
       const hp = getHostPathRow(hpKey)
       return hp && Array.isArray(hp.containerRows) ? hp.containerRows.find(c => c.key === cKey) : undefined
     }
-    const customizedArgsSource = resolveSkuBackendParameters(data, initialLlmTypeForSpec)
-    const customizedArgsRows = customizedArgsSource.map((row) => ({
-      key: uuid(),
-      argKey: row != null && row.key != null ? String(row.key) : '',
-      argValue: row != null && row.value != null ? String(row.value) : '',
-    }))
+    const customizedArgsSource = shouldHydrateCatalogArgs
+      ? catalogBackendParameterRows(this.catalogSpec)
+      : resolveSkuBackendParameters(data, initialLlmTypeForSpec)
+    const customizedArgsRows = buildCustomizedArgsRows(customizedArgsSource)
+    const catalogArgsHydratedKey = shouldHydrateCatalogArgs
+      ? catalogBackendArgsKey(this.catalogSpec, catalogLlmTypeInit)
+      : ''
     return {
       loading: false,
       // 暂时隐藏 openclaw 创建/编辑时的「Agent 个性化配置」区块，恢复时改为 true
@@ -773,6 +794,7 @@ export default {
       hostPathRows: hostPathRows.length ? hostPathRows : [],
       localPathAdvancedHostPaths: false,
       customizedArgsRows,
+      catalogArgsHydratedKey,
       form: {
         fc: this.$form.createForm(this, {
           onValuesChange: (props, values) => {
@@ -1471,6 +1493,9 @@ export default {
         this.syncCatalogImportSourceFromSpec()
       }
     },
+    effectiveCatalogSpec () {
+      this.hydrateCatalogBackendArgs()
+    },
     currentCategories () {
       this.$nextTick(() => this.ensureOmniImageSelected())
     },
@@ -1546,8 +1571,6 @@ export default {
       const src = this.effectiveCatalogSpec?.source
       if (src === 'huggingface' || src === 'model_scope') {
         this.catalogImportSource = src
-      } else if (this.catalogAvailableSources.includes('huggingface')) {
-        this.catalogImportSource = 'huggingface'
       } else if (this.catalogAvailableSources.length > 0) {
         this.catalogImportSource = this.catalogAvailableSources[0]
       }
@@ -1650,6 +1673,19 @@ export default {
         memory: defaults.memory / 1024,
       })
       this.$set(this.form.fd, 'llm_type', llmType)
+    },
+    hydrateCatalogBackendArgs () {
+      if (!this.isCatalogImportMode) return
+      const llmType = this.catalogLlmType
+      if (llmType !== 'vllm' && llmType !== 'sglang') return
+      const spec = this.effectiveCatalogSpec
+      if (!spec) return
+      const key = catalogBackendArgsKey(spec, llmType)
+      if (!key || key === this.catalogArgsHydratedKey) return
+      this.catalogArgsHydratedKey = key
+      const rows = buildCustomizedArgsRows(catalogBackendParameterRows(spec))
+      // Keep the same array instance: decorators captured it at initialization.
+      this.customizedArgsRows.splice(0, this.customizedArgsRows.length, ...rows)
     },
     applyCatalogSpec () {
       if (!this.catalogSpec || !this.form?.fc) return
@@ -1984,7 +2020,7 @@ export default {
             },
           }
         }
-        return this.mergeCatalogBackendParameters(payload)
+        return payload
       }
 
       const mountedModelIds = await this.resolveCatalogMountedModelIds()

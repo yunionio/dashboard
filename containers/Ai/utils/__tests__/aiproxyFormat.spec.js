@@ -4,6 +4,7 @@ import {
   cacheHitRateBreakdown,
   cacheHitRatePercent,
   errorClassLabel,
+  fallbackReasonLabel,
   formatCacheHitRate,
   formatContextWindow,
   formatOutputTokensPerSecond,
@@ -260,6 +261,8 @@ describe('observability enum labels', () => {
   const vm = {
     $te: key => [
       'aice.aiproxy.observability.status_success',
+      'aice.aiproxy.observability.status_degraded',
+      'aice.aiproxy.observability.fallback_reason.stream_started_no_fallback',
       'aice.aiproxy.observability.scope_type.route_strategy',
       'aice.aiproxy.observability.scope_type.provider',
       'aice.aiproxy.observability.scope_type.model',
@@ -285,6 +288,7 @@ describe('observability enum labels', () => {
 
   it('localizes known enum values and falls back to raw values', () => {
     expect(requestStatusLabel('success', vm)).toBe('label:aice.aiproxy.observability.status_success')
+    expect(requestStatusLabel('degraded', vm)).toBe('label:aice.aiproxy.observability.status_degraded')
     expect(requestStatusLabel('failure', vm)).toBe('failure')
     expect(scopeTypeLabel('route_strategy', vm)).toBe('label:aice.aiproxy.observability.scope_type.route_strategy')
     expect(scopeTypeLabel('provider', vm)).toBe('label:aice.aiproxy.observability.scope_type.provider')
@@ -295,6 +299,8 @@ describe('observability enum labels', () => {
     expect(healthEventTypeLabel('custom_event', vm)).toBe('custom_event')
     expect(errorClassLabel('rate_limit', vm)).toBe('label:aice.aiproxy.observability.error_class.rate_limit')
     expect(errorClassLabel('custom_class', vm)).toBe('custom_class')
+    expect(fallbackReasonLabel('stream_started_no_fallback', vm)).toBe('label:aice.aiproxy.observability.fallback_reason.stream_started_no_fallback')
+    expect(fallbackReasonLabel('target_failover', vm)).toBe('target_failover')
     expect(forwardModeLabel('direct', vm)).toBe('label:aice.aiproxy.observability.forward_mode.direct')
     expect(forwardModeLabel('translated', vm)).toBe('label:aice.aiproxy.observability.forward_mode.translated')
     expect(reasonClassLabel('model_disabled', vm)).toBe('label:aice.aiproxy.observability.reason_class.model_disabled')
