@@ -38,6 +38,7 @@ import {
 } from '@Ai/constants/aiproxyResources'
 import { openAiRoutingSidepage } from '@Ai/utils/aiproxyRoutingLinkColumns'
 import { revealVirtualKey } from '@Ai/utils/aiproxyVirtualKeyApi'
+import { normalizeRouteIds, virtualKeyAllowsAllRoutes } from '@Ai/utils/aiproxyVirtualKeyForm'
 import {
   extractAiproxyError,
   formatQuotaAmount,
@@ -122,9 +123,9 @@ export default {
             default: ({ row }) => this.renderRouteAuthorization(row),
           },
           formatter: ({ row }) => {
-            if (row.allow_all_routes) return this.$t('aice.aiproxy.allow_all_routes_short')
-            const count = (row.authorized_route_ids || []).length
-            return count ? this.$t('aice.aiproxy.authorized_routes_count', [count]) : '-'
+            if (virtualKeyAllowsAllRoutes(row)) return this.$t('aice.aiproxy.allow_all_routes_short')
+            const count = normalizeRouteIds(row.authorized_route_ids).length
+            return this.$t('aice.aiproxy.authorized_routes_count', [count])
           },
         },
         {
@@ -187,12 +188,11 @@ export default {
   },
   methods: {
     renderRouteAuthorization (row) {
-      if (row.allow_all_routes) {
+      if (virtualKeyAllowsAllRoutes(row)) {
         return [<a-tag color="blue">{this.$t('aice.aiproxy.allow_all_routes_short')}</a-tag>]
       }
-      const ids = row.authorized_route_ids || []
-      if (!ids.length) return [<span>-</span>]
-      const nodes = []
+      const ids = normalizeRouteIds(row.authorized_route_ids)
+      const nodes = [<span class="mr-1">{`${this.$t('aice.aiproxy.authorized_routes_count', [ids.length])}:`}</span>]
       ids.forEach((id, idx) => {
         const text = getAiRoutingDisplayName({ ai_routing_id: id }, this.aiRoutingNameMap)
         nodes.push(

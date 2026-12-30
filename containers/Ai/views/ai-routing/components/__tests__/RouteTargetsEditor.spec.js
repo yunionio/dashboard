@@ -213,7 +213,7 @@ describe('RouteTargetsEditor', () => {
     emitted = lastEmitted(wrapper)
     expect(emitted[0]).toMatchObject({ _provider_id: 'p1', ai_model_id: 'm1' })
     await wrapper.setProps({ value: emitted })
-    expect(wrapper.vm.orderSummary).toContain('gpt-4o(100)')
+    expect(wrapper.vm.orderSummary).toBe('gpt-4o')
 
     wrapper.vm.onProviderChange(0, 'p2')
     emitted = lastEmitted(wrapper)
