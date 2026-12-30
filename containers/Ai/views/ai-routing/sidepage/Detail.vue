@@ -14,11 +14,14 @@
 <script>
 import { getDeploymentCategoriesTableColumn } from '@Ai/views/llm-deployment/utils/columns'
 import { getEnabledTableColumn } from '@/utils/common/tableColumn'
+import WindowsMixin from '@/mixins/windows'
+import { getAiproxyResourceScope } from '@Ai/constants/aiproxyResources'
 import { effectiveStatusMeta, strategyTypeOf } from '@Ai/utils/aiproxyFormat'
 import { fetchAiModelBriefMap, formatAiModelBriefLabel } from '@Ai/utils/aiModelNames'
 
 export default {
   name: 'AiRoutingDetail',
+  mixins: [WindowsMixin],
   props: {
     data: { type: Object, required: true },
     onManager: { type: Function, required: true },
@@ -102,7 +105,9 @@ export default {
             default: () => {
               if (!this.decisionModelId) return [<span>-</span>]
               return [
-                <side-page-trigger permission="ai_models_get" name="AiModelSidePage" id={this.decisionModelId} vm={this}>
+                <side-page-trigger
+                  permission="ai_models_get"
+                  onTrigger={() => this.openDecisionModelSidepage(this.decisionModelId)}>
                   {this.decisionModelLabel}
                 </side-page-trigger>,
               ]
@@ -203,6 +208,17 @@ export default {
       const map = await fetchAiModelBriefMap([modelId], { vm: this })
       if (seq !== this.metaSeq || this._isDestroyed) return
       this.decisionModelMap = { ...this.decisionModelMap, ...map }
+    },
+    openDecisionModelSidepage (modelId) {
+      if (!modelId) return
+      this.sidePageTriggerHandle(this, 'AiModelSidePage', {
+        id: modelId,
+        resource: 'ai_models',
+        getParams: () => ({
+          scope: getAiproxyResourceScope('ai_models', this),
+          details: true,
+        }),
+      })
     },
     formatTime (value) {
       return value ? this.$moment(value).format('YYYY-MM-DD HH:mm:ss') : '-'
