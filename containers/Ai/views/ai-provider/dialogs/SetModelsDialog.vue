@@ -26,6 +26,9 @@
             show-icon
             :message="$t('aice.aiproxy.manual_model_hint')"
             class="mb-2" />
+          <selected-models-panel
+            v-model="selectedModelKeys"
+            :models="availableModels" />
           <a-input
             v-model="modelSearch"
             allow-clear
@@ -77,6 +80,7 @@ import { aiModelCategoryOptions, isChatCategory, normalizeAiModelCategory } from
 import providerConnectivityModels from '@Ai/mixins/providerConnectivityModels'
 import { CONTEXT_WINDOW_PRESETS, formatContextWindow, isContextWindowPreset, unwrapAiproxyActionData } from '@Ai/utils/aiproxyFormat'
 import { fetchModelContextWindowSuggestion } from '@Ai/utils/aiproxyModelSuggestion'
+import SelectedModelsPanel from '../components/SelectedModelsPanel'
 
 function defaultMeta (model = {}) {
   const modalities = Array.isArray(model.input_modalities) ? model.input_modalities : []
@@ -92,7 +96,7 @@ function defaultMeta (model = {}) {
 
 export default {
   name: 'AiProviderSetModelsDialog',
-  components: { AiproxyProviderLabel, TestButton },
+  components: { AiproxyProviderLabel, SelectedModelsPanel, TestButton },
   mixins: [DialogMixin, WindowsMixin, providerConnectivityModels],
   data () {
     return {

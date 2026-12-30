@@ -1,5 +1,9 @@
 <template>
   <div class="provider-model-picker">
+    <selected-models-panel
+      :models="normalizedRows"
+      :value="selectedRowKeys"
+      @input="handleSelectionChange" />
     <a-input
       v-model="search"
       allow-clear
@@ -23,9 +27,11 @@
 <script>
 import { aiModelCategoryI18nKey, normalizeAiModelCategory } from '@Ai/constants/aiModelCategory'
 import { formatContextWindow } from '@Ai/utils/aiproxyFormat'
+import SelectedModelsPanel from './SelectedModelsPanel'
 
 export default {
   name: 'AiProviderModelPicker',
+  components: { SelectedModelsPanel },
   props: {
     models: {
       type: Array,
@@ -71,11 +77,7 @@ export default {
     rowSelection () {
       return {
         selectedRowKeys: this.selectedRowKeys,
-        onChange: keys => {
-          const allowed = new Set(this.normalizedRows.map(row => row.model_key))
-          const next = (keys || []).filter(key => allowed.has(key))
-          this.$emit('input', next)
-        },
+        onChange: this.handleSelectionChange,
       }
     },
     emptyDescription () {
@@ -114,6 +116,18 @@ export default {
     },
   },
   methods: {
+    handleSelectionChange (keys) {
+      const allowed = new Set(this.normalizedRows.map(row => row.model_key))
+      const seen = new Set()
+      const next = []
+      ;(keys || []).forEach(key => {
+        const normalized = String(key || '').trim()
+        if (!normalized || !allowed.has(normalized) || seen.has(normalized)) return
+        seen.add(normalized)
+        next.push(normalized)
+      })
+      this.$emit('input', next)
+    },
     categoryTag (category) {
       const value = normalizeAiModelCategory(category) || 'llm'
       return <a-tag>{this.$t(aiModelCategoryI18nKey(value))}</a-tag>

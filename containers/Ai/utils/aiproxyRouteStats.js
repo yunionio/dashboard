@@ -56,6 +56,8 @@ export function normalizeRouteStats (payload) {
       weight: toNumber(t.weight),
       configured_share: toNumber(t.configured_share),
       enabled: t.enabled !== false,
+      health_status: String(t.health_status || ''),
+      health_reason: String(t.health_reason || ''),
       is_history_only: !!t.is_history_only,
       requests: toNumber(t.requests),
       successes: toNumber(t.successes),
@@ -92,6 +94,15 @@ export function normalizeRouteStats (payload) {
   }
 
   const totalTokens = targets.reduce((sum, item) => sum + routeTargetTotalTokens(item), 0)
+  const pickTotal = (totalKey, targetKey) => {
+    if (Object.prototype.hasOwnProperty.call(source, totalKey)) return toNumber(source[totalKey])
+    return targets.reduce((sum, item) => sum + toNumber(item[targetKey]), 0)
+  }
+  const totalUncachedInputTokens = pickTotal('total_uncached_input_tokens', 'uncached_input_tokens')
+  const totalCachedReadTokens = pickTotal('total_cached_read_tokens', 'cached_read_tokens')
+  const totalCacheWriteTokens = pickTotal('total_cache_write_tokens', 'cache_write_tokens')
+  const totalOutputTokens = pickTotal('total_output_tokens', 'output_tokens')
+  const totalReasoningTokens = pickTotal('total_reasoning_tokens', 'reasoning_tokens')
   const result = {
     route_id: String(source.route_id || ''),
     route_name: String(source.route_name || ''),
@@ -107,6 +118,11 @@ export function normalizeRouteStats (payload) {
     total_skipped_count: toNumber(source.total_skipped_count) || targets.reduce((sum, item) => sum + item.skipped_count, 0),
     total_fallback_count: toNumber(source.total_fallback_count),
     total_health_skipped_count: toNumber(source.total_health_skipped_count),
+    total_uncached_input_tokens: totalUncachedInputTokens,
+    total_cached_read_tokens: totalCachedReadTokens,
+    total_cache_write_tokens: totalCacheWriteTokens,
+    total_output_tokens: totalOutputTokens,
+    total_reasoning_tokens: totalReasoningTokens,
     truncated: !!source.truncated,
     total_cost_micro: toNumber(source.total_cost_micro),
     total_tokens: toNumber(source.total_tokens) || totalTokens,
@@ -127,6 +143,28 @@ export function routeTargetTotalTokens (target = {}) {
     toNumber(target.cached_read_tokens) +
     toNumber(target.cache_write_tokens) +
     toNumber(target.output_tokens)
+}
+
+export function routeTokenBreakdown (stats = {}) {
+  const source = stats && typeof stats === 'object' ? stats : {}
+  const targets = Array.isArray(source.targets) ? source.targets : []
+  const pickTotal = (totalKey, targetKey) => {
+    if (Object.prototype.hasOwnProperty.call(source, totalKey)) return toNumber(source[totalKey])
+    return targets.reduce((sum, item) => sum + toNumber(item && item[targetKey]), 0)
+  }
+  const uncachedInput = pickTotal('total_uncached_input_tokens', 'uncached_input_tokens')
+  const cachedRead = pickTotal('total_cached_read_tokens', 'cached_read_tokens')
+  const cacheWrite = pickTotal('total_cache_write_tokens', 'cache_write_tokens')
+  const output = pickTotal('total_output_tokens', 'output_tokens')
+  const reasoning = pickTotal('total_reasoning_tokens', 'reasoning_tokens')
+  return {
+    uncachedInput,
+    cachedRead,
+    cacheWrite,
+    output,
+    reasoning,
+    total: uncachedInput + cachedRead + cacheWrite + output,
+  }
 }
 
 export function formatTrafficPercent (value) {
@@ -228,6 +266,8 @@ const TRAFFIC_STRING_FIELDS = [
   'currency',
   'last_error_class',
   'last_error_message',
+  'health_status',
+  'health_reason',
 ]
 
 function pickTrafficFields (source = {}) {
