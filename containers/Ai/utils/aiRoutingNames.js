@@ -1,4 +1,5 @@
 import { Manager } from '@/utils/manager'
+import { uuid } from '@/utils/utils'
 import { getAiproxyResourceScope } from '@Ai/constants/aiproxyResources'
 
 const nameCache = new Map()
@@ -10,7 +11,7 @@ export function getAiRoutingDisplayName (row, nameMap = {}) {
 }
 
 /** Batch resolve ai_routing id -> name (project-scoped sharable resource). */
-export async function fetchAiRoutingNameMap (ids, { vm, scope, useCache = true } = {}) {
+export async function fetchAiRoutingNameMap (ids, { vm, scope, projectId, useCache = true } = {}) {
   const uniqueIds = [...new Set((ids || []).filter(Boolean))]
   if (!uniqueIds.length) return {}
 
@@ -31,13 +32,17 @@ export async function fetchAiRoutingNameMap (ids, { vm, scope, useCache = true }
 
   try {
     const manager = new Manager('ai_routings')
-    const { data: { data = [] } } = await manager.list({
-      params: {
-        scope: listScope,
-        filter: `id.in(${missing.map(id => `'${id}'`).join(',')})`,
-        limit: missing.length,
-      },
-    })
+    const params = {
+      scope: listScope,
+      filter: `id.in(${missing.map(id => `'${id}'`).join(',')})`,
+      limit: missing.length,
+      $t: `ai-routing-name-${uuid()}`,
+      ignoreErrorStatusCode: [403],
+    }
+    if (projectId) {
+      params.project_id = projectId
+    }
+    const { data: { data = [] } } = await manager.list({ params })
     ;(data || []).forEach(item => {
       if (item?.id && item.name) {
         nameCache.set(item.id, item.name)
