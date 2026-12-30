@@ -17,6 +17,7 @@
     </template>
     <component
       :is="params.windowData.currentTab"
+      v-bind="playgroundTabProps"
       :res-id="data.id"
       :id="listId"
       :data="detailData"
@@ -30,10 +31,10 @@
 import SidePageMixin from '@/mixins/sidePage'
 import WindowsMixin from '@/mixins/windows'
 import Actions from '@/components/PageList/Actions'
+import PlaygroundTab from '@Ai/sections/ResourcePlayground/PlaygroundTab'
 import Detail from './Detail'
 import InstancesList from './InstancesList'
 import AiproxyAccessPanel from './AiproxyAccessPanel'
-import ChatTest from './ChatTest'
 import Monitor from './Monitor'
 import SingleActionsMixin from '../mixins/singleActions'
 import ColumnsMixin from '../mixins/columns'
@@ -45,7 +46,7 @@ export default {
     InstancesList,
     'instances-list': InstancesList,
     AiproxyAccessPanel,
-    ChatTest,
+    playground: PlaygroundTab,
     Monitor,
     Actions,
   },
@@ -55,7 +56,7 @@ export default {
       detailTabs: [
         { label: this.$t('common_386'), key: 'detail' },
         { label: this.$t('aice.llm_deployment.aiproxy_access'), key: 'aiproxy-access-panel' },
-        { label: this.$t('aice.llm_deployment.chat_test'), key: 'chat-test' },
+        { label: this.$t('aice.aiproxy.playground.title'), key: 'playground' },
         { label: this.$t('aice.llm_deployment.instances'), key: 'instances-list' },
         { label: this.$t('compute.text_608'), key: 'monitor' },
         { label: this.$t('aice.event'), key: 'event-drawer' },
@@ -75,6 +76,12 @@ export default {
         default:
           return ''
       }
+    },
+    playgroundTabProps () {
+      if (this.params.windowData.currentTab === 'playground') {
+        return { targetType: 'deployment' }
+      }
+      return {}
     },
   },
 }

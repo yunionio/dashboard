@@ -1697,6 +1697,7 @@ export const PERMISSION = {
   ai_keys_delete: ['aiproxy', 'ai_keys', 'delete'],
   ai_keys_perform_enable: ['aiproxy', 'ai_keys', 'perform', 'enable'],
   ai_keys_perform_disable: ['aiproxy', 'ai_keys', 'perform', 'disable'],
+  ai_keys_perform_reveal: ['aiproxy', 'ai_keys', 'perform', 'reveal'],
 
   ai_virtual_keys_list: ['aiproxy', 'ai_virtual_keys', 'list'],
   ai_virtual_keys_get: ['aiproxy', 'ai_virtual_keys', 'get'],
