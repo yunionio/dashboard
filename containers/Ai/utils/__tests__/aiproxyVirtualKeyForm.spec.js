@@ -6,6 +6,7 @@ import {
   sameRouteIds,
   shouldSetRoutesAfterCreate,
   shouldSetRoutesAfterUpdate,
+  virtualKeyAllowsAllRoutes,
   virtualKeyFormFromData,
 } from '../aiproxyVirtualKeyForm'
 
@@ -41,8 +42,20 @@ describe('aiproxyVirtualKeyForm', () => {
 
   it('defaults new virtual keys to allow all routes', () => {
     expect(virtualKeyFormFromData({}).allow_all_routes).toBe(true)
-    expect(virtualKeyFormFromData({ allow_all_routes: false }).allow_all_routes).toBe(false)
+    expect(virtualKeyFormFromData({ allow_all_routes: false }).allow_all_routes).toBe(true)
     expect(virtualKeyFormFromData({ allow_all_routes: true }).allow_all_routes).toBe(true)
+    expect(virtualKeyFormFromData({
+      allow_all_routes: false,
+      authorized_route_ids: ['r1'],
+    }).allow_all_routes).toBe(false)
+  })
+
+  it('virtualKeyAllowsAllRoutes treats missing or empty authorized_route_ids as allow all', () => {
+    expect(virtualKeyAllowsAllRoutes({})).toBe(true)
+    expect(virtualKeyAllowsAllRoutes({ allow_all_routes: false })).toBe(true)
+    expect(virtualKeyAllowsAllRoutes({ allow_all_routes: false, authorized_route_ids: [] })).toBe(true)
+    expect(virtualKeyAllowsAllRoutes({ allow_all_routes: true, authorized_route_ids: ['r1'] })).toBe(true)
+    expect(virtualKeyAllowsAllRoutes({ allow_all_routes: false, authorized_route_ids: ['r1'] })).toBe(false)
   })
 
   it('defaults quota unit to tokens', () => {

@@ -103,6 +103,14 @@ jest.mock('../../components/ProviderModelPicker', () => ({
   template: '<div class="picker-stub" />',
 }))
 
+function getWizard (wrapper) {
+  return wrapper.findComponent({ name: 'ProviderCreateWizard' }).vm
+}
+
+function setWizardData (wrapper, data) {
+  return wrapper.findComponent({ name: 'ProviderCreateWizard' }).setData(data)
+}
+
 function mountPage () {
   return shallowMount(AiProviderCreate, {
     mocks: {
@@ -114,6 +122,7 @@ function mountPage () {
       $Manager: jest.fn(() => ({ create: mockCreate })),
     },
     stubs: {
+      ProviderCreateWizard: false,
       'page-header': true,
       'page-body': { template: '<div><slot /></div>' },
       'page-footer': {
@@ -180,8 +189,8 @@ describe('ProviderCreate single page', () => {
     expect(wrapper.find('.picker-stub').exists()).toBe(false)
     expect(wrapper.find('.page-footer').text()).toContain('aice.aiproxy.test_connection')
     expect(wrapper.find('.page-footer').text()).not.toContain('aice.aiproxy.wizard.create_provider')
-    expect(wrapper.vm.currentStep).toBe(0)
-    expect(wrapper.vm.completed).toBe(false)
+    expect(getWizard(wrapper).currentStep).toBe(0)
+    expect(getWizard(wrapper).completed).toBe(false)
     expect(wrapper.text()).toContain('aice.aiproxy.initial_credential')
     expect(wrapper.text()).not.toContain('aice.aiproxy.credential_priority')
     expect(wrapper.text()).not.toContain('aice.aiproxy.credential_weight')
@@ -190,27 +199,27 @@ describe('ProviderCreate single page', () => {
 
     await wrapper.setData({
       form: {
-        ...wrapper.vm.form,
+        ...getWizard(wrapper).form,
         generate_name: 'demo-provider',
         provider_key: 'openai',
         secret: 'sk-test',
       },
     })
     connectivitySuccess()
-    await wrapper.vm.handleTestConnection()
+    await getWizard(wrapper).handleTestConnection()
     await wrapper.vm.$nextTick()
-    expect(wrapper.vm.currentStep).toBe(1)
+    expect(getWizard(wrapper).currentStep).toBe(1)
     expect(wrapper.find('.picker-stub').exists()).toBe(true)
-    expect(wrapper.vm.availableModels).toHaveLength(2)
-    expect(wrapper.vm.selectedModelKeys).toEqual([])
-    expect(wrapper.vm.createDisabled).toBe(true)
-    expect(wrapper.vm.form.key_name).toBe('demo-provider-key')
-    expect(wrapper.vm.connectionSummaryItems.find(item => item.label === 'aice.aiproxy.credential_name').value).toBe('demo-provider-key')
+    expect(getWizard(wrapper).availableModels).toHaveLength(2)
+    expect(getWizard(wrapper).selectedModelKeys).toEqual([])
+    expect(getWizard(wrapper).createDisabled).toBe(true)
+    expect(getWizard(wrapper).form.key_name).toBe('demo-provider-key')
+    expect(getWizard(wrapper).connectionSummaryItems.find(item => item.label === 'aice.aiproxy.credential_name').value).toBe('demo-provider-key')
     expect(wrapper.find('.page-footer').text()).not.toContain('aice.aiproxy.test_connection')
     expect(wrapper.find('.page-footer').text()).toContain('aice.aiproxy.wizard.create_provider')
 
     await wrapper.setData({ selectedModelKeys: ['gpt-4o'] })
-    expect(wrapper.vm.createDisabled).toBe(false)
+    expect(getWizard(wrapper).createDisabled).toBe(false)
     wrapper.destroy()
   })
 
@@ -218,37 +227,37 @@ describe('ProviderCreate single page', () => {
     const wrapper = mountPage()
     await wrapper.setData({
       form: {
-        ...wrapper.vm.form,
+        ...getWizard(wrapper).form,
         generate_name: 'deepseek-prod',
         provider_key: 'deepseek',
       },
     })
     await wrapper.vm.$nextTick()
-    expect(wrapper.vm.form.key_name).toBe('deepseek-prod-key')
+    expect(getWizard(wrapper).form.key_name).toBe('deepseek-prod-key')
 
     await wrapper.setData({
       form: {
-        ...wrapper.vm.form,
+        ...getWizard(wrapper).form,
         generate_name: 'deepseek-staging',
       },
     })
     await wrapper.vm.$nextTick()
-    expect(wrapper.vm.form.key_name).toBe('deepseek-staging-key')
+    expect(getWizard(wrapper).form.key_name).toBe('deepseek-staging-key')
 
     await wrapper.setData({
       form: {
-        ...wrapper.vm.form,
+        ...getWizard(wrapper).form,
         key_name: 'custom-primary',
       },
     })
     await wrapper.setData({
       form: {
-        ...wrapper.vm.form,
+        ...getWizard(wrapper).form,
         generate_name: 'deepseek-prod',
       },
     })
     await wrapper.vm.$nextTick()
-    expect(wrapper.vm.form.key_name).toBe('custom-primary')
+    expect(getWizard(wrapper).form.key_name).toBe('custom-primary')
     wrapper.destroy()
   })
 
@@ -256,30 +265,30 @@ describe('ProviderCreate single page', () => {
     const wrapper = mountPage()
     await wrapper.setData({
       form: {
-        ...wrapper.vm.form,
+        ...getWizard(wrapper).form,
         generate_name: 'demo-provider',
         provider_key: 'openai',
         secret: 'sk-test',
       },
     })
     connectivitySuccess()
-    await wrapper.vm.handleTestConnection()
+    await getWizard(wrapper).handleTestConnection()
     await wrapper.setData({ selectedModelKeys: ['gpt-4o'] })
-    expect(wrapper.vm.currentStep).toBe(1)
-    expect(wrapper.vm.connectivity.tested).toBe(true)
+    expect(getWizard(wrapper).currentStep).toBe(1)
+    expect(getWizard(wrapper).connectivity.tested).toBe(true)
 
     await wrapper.setData({
       form: {
-        ...wrapper.vm.form,
+        ...getWizard(wrapper).form,
         secret: 'sk-new',
       },
     })
     await wrapper.vm.$nextTick()
-    expect(wrapper.vm.currentStep).toBe(0)
-    expect(wrapper.vm.connectivity.tested).toBe(false)
-    expect(wrapper.vm.connectivity.ok).toBe(false)
-    expect(wrapper.vm.availableModels).toEqual([])
-    expect(wrapper.vm.selectedModelKeys).toEqual([])
+    expect(getWizard(wrapper).currentStep).toBe(0)
+    expect(getWizard(wrapper).connectivity.tested).toBe(false)
+    expect(getWizard(wrapper).connectivity.ok).toBe(false)
+    expect(getWizard(wrapper).availableModels).toEqual([])
+    expect(getWizard(wrapper).selectedModelKeys).toEqual([])
     expect(wrapper.find('.picker-stub').exists()).toBe(false)
     wrapper.destroy()
   })
@@ -288,7 +297,7 @@ describe('ProviderCreate single page', () => {
     const wrapper = mountPage()
     await wrapper.setData({
       form: {
-        ...wrapper.vm.form,
+        ...getWizard(wrapper).form,
         generate_name: 'demo-provider',
         provider_key: 'openai',
         key_name: '',
@@ -296,16 +305,16 @@ describe('ProviderCreate single page', () => {
       },
     })
     connectivitySuccess()
-    await wrapper.vm.testConnectivity()
-    expect(wrapper.vm.selectedModelKeys).toEqual([])
+    await getWizard(wrapper).testConnectivity()
+    expect(getWizard(wrapper).selectedModelKeys).toEqual([])
 
     await wrapper.setData({
       selectedModelKeys: ['gpt-4o', 'stale-selected'],
     })
     connectivitySuccess()
-    await wrapper.vm.testConnectivity()
-    expect(wrapper.vm.selectedModelKeys).toEqual(['gpt-4o'])
-    expect(wrapper.vm.completed).toBe(false)
+    await getWizard(wrapper).testConnectivity()
+    expect(getWizard(wrapper).selectedModelKeys).toEqual(['gpt-4o'])
+    expect(getWizard(wrapper).completed).toBe(false)
 
     mockCreate.mockResolvedValue({
       data: {
@@ -322,7 +331,7 @@ describe('ProviderCreate single page', () => {
         data: [{ id: 'model-1', model_key: 'gpt-4o' }],
       },
     })
-    await wrapper.vm.handleSubmit()
+    await getWizard(wrapper).handleSubmit()
     expect(mockCreate).toHaveBeenCalledWith(expect.objectContaining({
       data: expect.objectContaining({
         generate_name: 'demo-provider',
@@ -338,11 +347,11 @@ describe('ProviderCreate single page', () => {
     expect(mockCreate.mock.calls[0][0].data.key.weight).toBeUndefined()
     expect(mockCreate.mock.calls[0][0].data.key.allowed_model_keys).toBeUndefined()
     expect(mockCreate.mock.calls[0][0].data.key.blocked_model_keys).toBeUndefined()
-    expect(wrapper.vm.completed).toBe(true)
-    expect(wrapper.vm.submitError).toBe('')
-    expect(wrapper.vm.createdProvider.modelIds).toEqual(['model-1'])
+    expect(getWizard(wrapper).completed).toBe(true)
+    expect(getWizard(wrapper).submitError).toBe('')
+    expect(getWizard(wrapper).createdProvider.modelIds).toEqual(['model-1'])
 
-    wrapper.vm.goCreateRoute()
+    wrapper.vm.goCreateRoute(getWizard(wrapper).createdProvider)
     expect(mockPush).toHaveBeenCalledWith({
       name: 'AiRoutingCreate',
       query: { provider_id: 'prov-1', model_ids: 'model-1' },
@@ -354,15 +363,15 @@ describe('ProviderCreate single page', () => {
     const wrapper = mountPage()
     await wrapper.setData({
       form: {
-        ...wrapper.vm.form,
+        ...getWizard(wrapper).form,
         generate_name: 'required-provider',
         provider_key: 'openai',
       },
     })
-    await wrapper.vm.handleSubmit()
+    await getWizard(wrapper).handleSubmit()
     expect(mockCreate).not.toHaveBeenCalled()
     expect(mockMessage.warning).toHaveBeenCalledWith('aice.aiproxy.credential_secret_required')
-    expect(wrapper.vm.completed).toBe(false)
+    expect(getWizard(wrapper).completed).toBe(false)
     wrapper.destroy()
   })
 
@@ -370,16 +379,16 @@ describe('ProviderCreate single page', () => {
     const wrapper = mountPage()
     await wrapper.setData({
       form: {
-        ...wrapper.vm.form,
+        ...getWizard(wrapper).form,
         generate_name: 'required-provider',
         provider_key: 'openai',
         secret: 'sk-test',
       },
     })
-    await wrapper.vm.handleSubmit()
+    await getWizard(wrapper).handleSubmit()
     expect(mockCreate).not.toHaveBeenCalled()
     expect(mockMessage.warning).toHaveBeenCalledWith('aice.aiproxy.provider_create_models_required')
-    expect(wrapper.vm.completed).toBe(false)
+    expect(getWizard(wrapper).completed).toBe(false)
     wrapper.destroy()
   })
 
@@ -387,14 +396,14 @@ describe('ProviderCreate single page', () => {
     const wrapper = mountPage()
     await wrapper.setData({
       form: {
-        ...wrapper.vm.form,
+        ...getWizard(wrapper).form,
         generate_name: 'demo-provider',
         provider_key: 'openai',
         secret: 'sk-test',
       },
     })
     connectivitySuccess([{ model_key: 'gpt-4o', category: 'llm', context_window: 128000 }])
-    await wrapper.vm.testConnectivity()
+    await getWizard(wrapper).testConnectivity()
     await wrapper.setData({ selectedModelKeys: ['gpt-4o'] })
 
     mockCreate.mockResolvedValueOnce({
@@ -407,11 +416,11 @@ describe('ProviderCreate single page', () => {
         enabled_model_count: 1,
       },
     })
-    await wrapper.vm.handleSubmit()
-    expect(wrapper.vm.completed).toBe(false)
-    expect(wrapper.vm.submitError).toBe('aice.aiproxy.provider_create_verify_failed')
+    await getWizard(wrapper).handleSubmit()
+    expect(getWizard(wrapper).completed).toBe(false)
+    expect(getWizard(wrapper).submitError).toBe('aice.aiproxy.provider_create_verify_failed')
     expect(mockMessage.error).toHaveBeenCalledWith('aice.aiproxy.provider_create_verify_failed')
-    expect(wrapper.vm.form.secret).toBe('sk-test')
+    expect(getWizard(wrapper).form.secret).toBe('sk-test')
     await wrapper.vm.$nextTick()
     expect(wrapper.find('.alert').exists()).toBe(true)
 
@@ -425,9 +434,9 @@ describe('ProviderCreate single page', () => {
         enabled_model_count: 0,
       },
     })
-    await wrapper.vm.handleSubmit()
-    expect(wrapper.vm.completed).toBe(false)
-    expect(wrapper.vm.submitError).toBe('aice.aiproxy.provider_create_verify_failed')
+    await getWizard(wrapper).handleSubmit()
+    expect(getWizard(wrapper).completed).toBe(false)
+    expect(getWizard(wrapper).submitError).toBe('aice.aiproxy.provider_create_verify_failed')
     wrapper.destroy()
   })
 
@@ -435,14 +444,14 @@ describe('ProviderCreate single page', () => {
     const wrapper = mountPage()
     await wrapper.setData({
       form: {
-        ...wrapper.vm.form,
+        ...getWizard(wrapper).form,
         generate_name: 'demo-provider',
         provider_key: 'openai',
         secret: 'sk-test',
       },
     })
     connectivitySuccess([{ model_key: 'gpt-4o', category: 'llm', context_window: 128000 }])
-    await wrapper.vm.testConnectivity()
+    await getWizard(wrapper).testConnectivity()
     await wrapper.setData({ selectedModelKeys: ['gpt-4o'] })
 
     mockCreate.mockResolvedValue({ data: { id: 'prov-1', name: 'demo-provider' } })
@@ -453,9 +462,9 @@ describe('ProviderCreate single page', () => {
       }
       return Promise.resolve({ data: { data: [{ id: 'model-1', model_key: 'gpt-4o' }] } })
     })
-    await wrapper.vm.handleSubmit()
-    expect(wrapper.vm.completed).toBe(false)
-    expect(wrapper.vm.submitError).toBe('aice.aiproxy.provider_create_verify_failed')
+    await getWizard(wrapper).handleSubmit()
+    expect(getWizard(wrapper).completed).toBe(false)
+    expect(getWizard(wrapper).submitError).toBe('aice.aiproxy.provider_create_verify_failed')
     wrapper.destroy()
   })
 
@@ -463,7 +472,7 @@ describe('ProviderCreate single page', () => {
     const wrapper = mountPage()
     await wrapper.setData({
       form: {
-        ...wrapper.vm.form,
+        ...getWizard(wrapper).form,
         generate_name: 'demo-provider',
         provider_key: 'openai',
         secret: 'sk-test',
@@ -475,11 +484,11 @@ describe('ProviderCreate single page', () => {
       selectedModelKeys: ['gpt-4o'],
     })
     mockPerformClassAction.mockRejectedValue(new Error('bad secret'))
-    await wrapper.vm.testConnectivity()
-    expect(wrapper.vm.availableModels).toEqual([])
-    expect(wrapper.vm.selectedModelKeys).toEqual([])
-    expect(wrapper.vm.connectivity.error).toBe('bad secret')
-    expect(wrapper.vm.connectivity.ok).toBe(false)
+    await getWizard(wrapper).testConnectivity()
+    expect(getWizard(wrapper).availableModels).toEqual([])
+    expect(getWizard(wrapper).selectedModelKeys).toEqual([])
+    expect(getWizard(wrapper).connectivity.error).toBe('bad secret')
+    expect(getWizard(wrapper).connectivity.ok).toBe(false)
     await wrapper.vm.$nextTick()
     expect(wrapper.find('.picker-stub').exists()).toBe(false)
     expect(wrapper.find('.select-stub').exists()).toBe(false)
