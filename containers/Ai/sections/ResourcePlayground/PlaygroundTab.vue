@@ -1,20 +1,20 @@
 <template>
   <resource-playground
     :key="playgroundKey"
-    target-type="deployment"
+    :target-type="targetType"
     :data="data"
     :res-id="resId"
     :initial-kind="initialKind"
     :initial-virtual-key-id="initialVirtualKeyId"
     :initial-virtual-key="initialVirtualKey"
-    :initial-model="initialChatModel" />
+    :initial-model="initialModel" />
 </template>
 
 <script>
-import ResourcePlayground from '@Ai/sections/ResourcePlayground'
+import ResourcePlayground from './index.vue'
 
 export default {
-  name: 'LlmDeploymentChatTest',
+  name: 'ResourcePlaygroundTab',
   components: {
     ResourcePlayground,
   },
@@ -26,6 +26,11 @@ export default {
     resId: {
       type: String,
       required: true,
+    },
+    targetType: {
+      type: String,
+      default: 'deployment',
+      validator: v => ['deployment', 'routing'].includes(v),
     },
     initialKind: {
       type: String,
@@ -39,7 +44,7 @@ export default {
       type: String,
       default: '',
     },
-    initialChatModel: {
+    initialModel: {
       type: String,
       default: '',
     },
@@ -48,10 +53,11 @@ export default {
     // Remount when deep-link inputs change so kind / VK / model apply cleanly.
     playgroundKey () {
       return [
-        this.resId,
+        this.targetType,
+        this.resId || (this.data && this.data.id) || '',
         this.initialKind || '',
         this.initialVirtualKeyId || '',
-        this.initialChatModel || '',
+        this.initialModel || '',
       ].join(':')
     },
   },

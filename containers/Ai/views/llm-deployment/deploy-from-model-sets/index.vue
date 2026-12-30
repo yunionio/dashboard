@@ -35,6 +35,7 @@
                 <div class="spec-row-title">{{ specTitle(spec) }}</div>
                 <div class="spec-row-meta">
                   <a-tag v-if="spec.backend">{{ spec.backend }}</a-tag>
+                  <a-tag v-if="spec.backend_version">{{ spec.backend_version }}</a-tag>
                   <a-tag v-if="spec.mode">{{ spec.mode }}</a-tag>
                   <a-tag v-if="spec.quantization">{{ spec.quantization }}</a-tag>
                   <a-tag v-if="spec.source" color="cyan">{{ sourceLabel(spec.source) }}</a-tag>
@@ -55,6 +56,11 @@
               :deploy-form="deployForm"
               :llm-type="deployLlmType"
               :categories="deployCategories" />
+            <llm-launch-preview
+              v-model="launchPreviewParameters"
+              :backend-envs.sync="launchPreviewEnvs"
+              :payload="launchPreviewPayload"
+              class="mb-3" />
           </template>
 
           <a-alert
@@ -80,6 +86,7 @@
 import CatalogSetGrid from '@Ai/sections/catalog-model-sets/components/CatalogSetGrid.vue'
 import CatalogDrawerMetaPanel from '@Ai/sections/catalog-model-sets/components/CatalogDrawerMetaPanel.vue'
 import CatalogDeployForm from '@Ai/views/llm-deployment/shared/CatalogDeployForm.vue'
+import LlmLaunchPreview from '@Ai/components/LlmLaunchPreview'
 import {
   applyCatalogSpecToDeployForm,
   buildCatalogDeploymentPayload,
@@ -96,6 +103,7 @@ export default {
     CatalogSetGrid,
     CatalogDrawerMetaPanel,
     CatalogDeployForm,
+    LlmLaunchPreview,
   },
   data () {
     return {
@@ -104,6 +112,8 @@ export default {
       submitLoading: false,
       deploymentsManager: new this.$Manager('llm_deployments', 'v1'),
       deployForm: createDefaultDeployForm(),
+      launchPreviewParameters: [],
+      launchPreviewEnvs: [],
     }
   },
   computed: {
@@ -134,6 +144,22 @@ export default {
     },
     podPciModels () {
       return Object.values(this.$store.getters.capability?.pci_model_types || {}).filter(item => item.hypervisor === 'pod')
+    },
+    launchPreviewPayload () {
+      if (!this.selectedSpec || !this.deployLlmType) return {}
+      try {
+        const payload = buildCatalogDeploymentPayload(this.deployForm, this.selectedSpec, this.deployLlmType, this.podPciModels, this.set)
+        if (!payload.sku_spec || !payload.sku_spec.llm_type) return {}
+        if (this.launchPreviewParameters.length > 0) {
+          payload.backend_parameters = this.launchPreviewParameters
+        }
+        if (this.launchPreviewEnvs.length > 0) {
+          payload.backend_envs = this.launchPreviewEnvs
+        }
+        return payload
+      } catch (e) {
+        return {}
+      }
     },
   },
   watch: {
@@ -175,6 +201,8 @@ export default {
     },
     resetDeployForm () {
       this.deployForm = createDefaultDeployForm()
+      this.launchPreviewParameters = []
+      this.launchPreviewEnvs = []
       this.$nextTick(() => {
         if (this.$refs.deployFormRef) {
           this.$refs.deployFormRef.clearValidate()
@@ -182,6 +210,8 @@ export default {
       })
     },
     applySpecToDeployForm () {
+      this.launchPreviewParameters = []
+      this.launchPreviewEnvs = []
       applyCatalogSpecToDeployForm(this.deployForm, this.selectedSpec, this.set, this.deployLlmType)
     },
     async handleDeploy () {
@@ -195,6 +225,12 @@ export default {
       this.submitLoading = true
       try {
         const payload = buildCatalogDeploymentPayload(this.deployForm, spec, this.deployLlmType, this.podPciModels, this.set)
+        if (this.launchPreviewParameters.length > 0) {
+          payload.backend_parameters = this.launchPreviewParameters
+        }
+        if (this.launchPreviewEnvs.length > 0) {
+          payload.backend_envs = this.launchPreviewEnvs
+        }
         await this.deploymentsManager.create({ data: payload })
         this.$message.success(this.$t('common.success'))
         this.clearSet()

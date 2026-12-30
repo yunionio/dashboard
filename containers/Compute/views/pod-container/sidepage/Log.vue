@@ -29,7 +29,7 @@
         <a-button type="primary" style="margin-left: -20px;" @click="fetchUrl">{{$t('common.ok')}}</a-button>
       </a-form-model-item>
     </a-form-model>
-    <xterm :connectParams="connectParams" />
+    <xterm :connectParams="connectParams" :height="height" />
   </div>
 </template>
 
@@ -40,6 +40,10 @@ export default {
     data: {
       type: Object,
       required: true,
+    },
+    height: {
+      type: Number,
+      default: 600,
     },
   },
   data () {

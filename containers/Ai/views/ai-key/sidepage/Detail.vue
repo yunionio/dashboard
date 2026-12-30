@@ -6,8 +6,9 @@
 import AiproxyProviderLinkDetailMixin from '@Ai/mixins/aiproxyProviderLinkDetailMixin'
 import { getAiProviderDetailField } from '@Ai/utils/aiproxyLlmLinkColumns'
 import { getEnabledTableColumn, getProjectTableColumn, getTimeTableColumn } from '@/utils/common/tableColumn'
-import { maskSecret } from '@Ai/utils/aiproxyUtils'
-import { credentialSourceLabel, keyHealthStatusMeta } from '@Ai/utils/aiproxyFormat'
+import { hasPermission } from '@/utils/auth'
+import { revealAiKey } from '@Ai/utils/aiproxyKeyApi'
+import { credentialSourceLabel, extractAiproxyError, keyHealthStatusMeta } from '@Ai/utils/aiproxyFormat'
 
 export default {
   name: 'AiKeyDetail',
@@ -16,7 +17,17 @@ export default {
     data: { type: Object, required: true },
     onManager: { type: Function, required: true },
   },
+  data () {
+    return {
+      revealedSecret: '',
+      revealLoading: false,
+      revealError: '',
+    }
+  },
   computed: {
+    canRevealKey () {
+      return hasPermission({ key: 'ai_keys_perform_reveal' })
+    },
     baseInfo () {
       return [
         getEnabledTableColumn(),
@@ -57,15 +68,9 @@ export default {
           field: 'secret',
           title: this.$t('aice.aiproxy.secret'),
           slots: {
-            default: ({ row }) => {
-              if (!row.secret) return <span>-</span>
-              return [
-                <span>{maskSecret(row.secret)}</span>,
-                <copy class="ml-1" message={row.secret} />,
-              ]
-            },
+            default: () => this.renderSecretCell(),
           },
-          formatter: ({ row }) => (row.secret ? maskSecret(row.secret) : '-'),
+          formatter: () => (this.revealedSecret ? '••••••••' : '-'),
         },
         {
           field: 'allowed_model_keys',
@@ -129,7 +134,70 @@ export default {
       ]
     },
   },
+  watch: {
+    'data.id' (id, prev) {
+      if (id !== prev) {
+        this.revealedSecret = ''
+        this.revealError = ''
+      }
+    },
+  },
+  beforeDestroy () {
+    this.revealedSecret = ''
+  },
   methods: {
+    renderSecretCell () {
+      const nodes = []
+      if (this.revealedSecret) {
+        nodes.push(<span class="secret-value">{this.revealedSecret}</span>)
+        nodes.push(<copy class="ml-1" message={this.revealedSecret} />)
+      } else {
+        nodes.push(<span>••••••••</span>)
+      }
+      if (this.revealError) {
+        nodes.push(<span class="text-color-danger ml-2">{this.revealError}</span>)
+      }
+      if (this.canRevealKey) {
+        nodes.push(
+          <a-button
+            type="link"
+            size="small"
+            loading={this.revealLoading}
+            onClick={() => this.toggleReveal()}>
+            {this.revealedSecret ? this.$t('aice.aiproxy.hide_credential_secret') : this.$t('aice.aiproxy.reveal_credential_secret')}
+          </a-button>,
+        )
+      }
+      return nodes
+    },
+    toggleReveal () {
+      if (this.revealedSecret) {
+        this.revealedSecret = ''
+        this.revealError = ''
+        return
+      }
+      this.handleReveal()
+    },
+    async handleReveal () {
+      if (!this.canRevealKey || !this.data?.id) return ''
+      this.revealLoading = true
+      this.revealError = ''
+      try {
+        const entry = await revealAiKey(this.data.id)
+        this.revealedSecret = entry.secret
+        return entry.secret
+      } catch (e) {
+        this.revealedSecret = ''
+        const message = extractAiproxyError(e) || this.$t('aice.aiproxy.reveal_credential_failed')
+        this.revealError = message
+        if (this.$message && typeof this.$message.error === 'function') {
+          this.$message.error(message)
+        }
+        return ''
+      } finally {
+        this.revealLoading = false
+      }
+    },
     formatTime (value) {
       return value ? this.$moment(value).format('YYYY-MM-DD HH:mm:ss') : '-'
     },

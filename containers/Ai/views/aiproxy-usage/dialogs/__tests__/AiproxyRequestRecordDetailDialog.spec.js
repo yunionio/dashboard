@@ -43,6 +43,9 @@ const LABELS = {
   'aice.aiproxy.observability.error_class.rate_limit': '限流',
   'aice.aiproxy.observability.status_failure': '失败',
   'aice.aiproxy.observability.status_success': '成功',
+  'aice.aiproxy.observability.status_degraded': '降级',
+  'aice.aiproxy.observability.fallback_reason': '回退原因',
+  'aice.aiproxy.observability.fallback_reason.stream_started_no_fallback': '响应已开始，无法回退',
   'aice.aiproxy.observability.usage_source.upstream': '上游返回',
   'aice.aiproxy.observability.stage.resolve': '目标解析',
   'aice.aiproxy.observability.request_method': '请求方法',
@@ -127,6 +130,32 @@ describe('AiProxyRequestRecordDetailDialog labels', () => {
     expect(text).not.toContain('aice.aiproxy.observability.stage.resolve')
     expect(text).not.toContain('aice.aiproxy.observability.cost')
     expect(text).not.toContain('1.234')
+    wrapper.destroy()
+  })
+
+  it('explains fallback skipped after stream response started', () => {
+    const wrapper = mountDialog({
+      status: 'failure',
+      success: false,
+      fallback_reason: 'stream_started_no_fallback',
+      attempts_json: JSON.stringify([
+        {
+          seq: 1,
+          outcome: 'failure',
+          error_code: 'api_error',
+          error_class: 'upstream_stream_error',
+          error_message: 'Upstream returned an invalid tool call: MALFORMED_FUNCTION_CALL',
+          fallback_reason: 'stream_started_no_fallback',
+        },
+      ]),
+    })
+    expect(wrapper.text()).toContain('响应已开始，无法回退')
+    wrapper.destroy()
+  })
+
+  it('renders degraded request status label', () => {
+    const wrapper = mountDialog({ status: 'degraded', success: true, has_fallback: true, fallback_count: 1 })
+    expect(wrapper.text()).toContain('降级')
     wrapper.destroy()
   })
 
