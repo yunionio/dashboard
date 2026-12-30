@@ -26,19 +26,20 @@
               :models="availableRouteModels" />
 
             <a-form-model-item :label="$t('aice.aiproxy.wizard.set_targets')">
-              <div class="text-color-help mb-2">
-                {{ $t('aice.aiproxy.route_models_selected_count', [selectedModelIds.length, maxTargets]) }}
+              <route-targets-panel
+                v-if="!modelsLoading"
+                v-model="targets"
+                :models="routeModels"
+                :max-targets="maxTargets"
+                :show-header="false"
+                @go-provider="goProviderList"
+                @configure-provider="goProvider" />
+              <div slot="extra" class="text-color-help routing-binding-provider-hint">
+                <routing-binding-provider-hint
+                  :use-stack-create-link="false"
+                  link-deployment
+                  @create-provider="goProviderList" />
               </div>
-              <template v-if="!modelsLoading">
-                <route-targets-panel
-                  v-model="targets"
-                  :models="routeModels"
-                  :max-targets="maxTargets"
-                  :show-header="false"
-                  @go-provider="goProviderList"
-                  @configure-provider="goProvider" />
-                <div v-if="targets.length >= maxTargets" class="text-color-help mt-1">{{ $t('aice.aiproxy.models_too_many') }}</div>
-              </template>
             </a-form-model-item>
           </a-form-model>
         </a-spin>
@@ -69,6 +70,7 @@ import {
   parsePresetModelIds,
   validateRouteTargetsForm,
 } from '@Ai/utils/aiproxyRouteCreate'
+import RoutingBindingProviderHint from '@Ai/components/RoutingBindingProviderHint'
 import RouteTargetsPanel from '../components/RouteTargetsPanel'
 import RouteStrategyFields from '../components/RouteStrategyFields'
 
@@ -77,6 +79,7 @@ export default {
   components: {
     RouteTargetsPanel,
     RouteStrategyFields,
+    RoutingBindingProviderHint,
   },
   data () {
     return {

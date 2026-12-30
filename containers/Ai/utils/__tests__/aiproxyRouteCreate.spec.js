@@ -1,6 +1,7 @@
 import {
   buildRouteCreatePayload,
   buildRouteTargetsPayload,
+  formatRouteTargetsOrderSummary,
   getRouteModelAvailability,
   groupRouteModelsByProvider,
   mergeRouteTargets,
@@ -121,6 +122,27 @@ describe('aiproxyRouteCreate', () => {
       params: expect.objectContaining({ project_ids: ['proj-a'] }),
     })
     expect(models.map(model => model.id)).toEqual(['m1'])
+  })
+
+  it('formats route target order summary by priority tier and weight share', () => {
+    const name = item => item.name || item.ai_model_id
+    expect(formatRouteTargetsOrderSummary([], name)).toBe('-')
+    expect(formatRouteTargetsOrderSummary([
+      { ai_model_id: 'm1', name: 'gpt-4o', priority: 100, weight: 1 },
+    ], name)).toBe('gpt-4o')
+    expect(formatRouteTargetsOrderSummary([
+      { ai_model_id: 'm1', name: 'fast', priority: 10, weight: 1 },
+      { ai_model_id: 'm2', name: 'slow', priority: 20, weight: 1 },
+    ], name)).toBe('fast → slow')
+    expect(formatRouteTargetsOrderSummary([
+      { ai_model_id: 'm1', name: 'a', priority: 10, weight: 3 },
+      { ai_model_id: 'm2', name: 'b', priority: 10, weight: 1 },
+    ], name)).toBe('a（75%），b（25%）')
+    expect(formatRouteTargetsOrderSummary([
+      { ai_model_id: 'm1', name: 'a', priority: 10, weight: 1 },
+      { ai_model_id: 'm2', name: 'b', priority: 10, weight: 1 },
+      { ai_model_id: 'm3', name: 'c', priority: 20, weight: 5 },
+    ], name)).toBe('【a（50%），b（50%）】 → c')
   })
 
   it('parses preset ids and builds route create payload', () => {
