@@ -3,6 +3,7 @@ import {
   buildProviderCreatePayload,
   defaultProviderCreateForm,
   defaultProviderConnectionForm,
+  defaultProviderCredentialName,
   providerConnectionFormFromData,
   showApiModeForForm,
   syncProviderModelSelection,
@@ -39,7 +40,7 @@ describe('aiproxyProviderCreate', () => {
     }])
   })
 
-  it('omits credential name when blank so the backend generates a unique default', () => {
+  it('derives the credential name from the provider name when blank', () => {
     const form = {
       ...defaultProviderCreateForm(),
       generate_name: 'openai-prod',
@@ -51,9 +52,18 @@ describe('aiproxyProviderCreate', () => {
       models: [{ model_key: 'gpt-4o', source: 'upstream' }],
     })
     expect(payload.key).toEqual({
+      name: 'openai-prod-key',
       secret: 'sk-secret',
     })
-    expect(payload.key.name).toBeUndefined()
+  })
+
+  it('builds default credential names from provider names', () => {
+    expect(defaultProviderCredentialName('')).toBe('')
+    expect(defaultProviderCredentialName('   ')).toBe('')
+    expect(defaultProviderCredentialName(' deepseek-prod ')).toBe('deepseek-prod-key')
+    const longName = 'a'.repeat(130)
+    expect(defaultProviderCredentialName(longName)).toHaveLength(120)
+    expect(defaultProviderCredentialName(longName).endsWith('-key')).toBe(true)
   })
 
   it('requires the initial credential secret', () => {
@@ -79,6 +89,7 @@ describe('aiproxyProviderCreate', () => {
       models: [{ model_key: 'gpt-4o', source: 'upstream' }],
     })
     expect(payload.key).toEqual({
+      name: 'provider-key',
       secret: 'sk-secret',
     })
     expect(payload.models).toEqual([{ model_key: 'gpt-4o', source: 'upstream' }])
