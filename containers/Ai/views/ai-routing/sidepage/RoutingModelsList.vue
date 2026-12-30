@@ -29,32 +29,24 @@
             </a-button>
           </div>
           <a-alert v-if="statsError" type="error" show-icon :message="statsError" class="mb-3" />
-          <div class="traffic-summary mb-3">
-            <div v-for="item in summaryItems" :key="item.label" class="traffic-summary-card">
-              <div class="traffic-summary-label">{{ item.label }}</div>
-              <div class="traffic-summary-value">{{ item.value }}</div>
-            </div>
-          </div>
-          <div class="traffic-share-card mb-3">
+          <routing-traffic-summary :stats="trafficStats" class="mb-3" />
+          <div v-if="hasTraffic" class="traffic-share-card mb-3">
             <div class="traffic-section-title">{{ $t('aice.aiproxy.routing_traffic.actual_share') }}</div>
-            <template v-if="hasTraffic">
-              <div class="traffic-share-bar">
-                <div
-                  v-for="target in barTargets"
-                  :key="target.key"
-                  class="traffic-share-segment"
-                  :title="segmentTitle(target)"
-                  :style="segmentStyle(target)" />
+            <div class="traffic-share-bar">
+              <div
+                v-for="target in barTargets"
+                :key="target.key"
+                class="traffic-share-segment"
+                :title="segmentTitle(target)"
+                :style="segmentStyle(target)" />
+            </div>
+            <div class="traffic-legend">
+              <div v-for="target in legendTargets" :key="target.key" class="traffic-legend-item">
+                <span class="traffic-legend-dot" :style="{ background: target.traffic_color }" />
+                <span class="traffic-legend-name">{{ targetLabel(target) }}</span>
+                <span class="text-color-help">{{ formatTrafficPercent(target.share) }} · {{ formatTrafficCount(target.requests) }}</span>
               </div>
-              <div class="traffic-legend">
-                <div v-for="target in legendTargets" :key="target.key" class="traffic-legend-item">
-                  <span class="traffic-legend-dot" :style="{ background: target.traffic_color }" />
-                  <span class="traffic-legend-name">{{ targetLabel(target) }}</span>
-                  <span class="text-color-help">{{ formatTrafficPercent(target.share) }} · {{ formatTrafficCount(target.requests) }}</span>
-                </div>
-              </div>
-            </template>
-            <a-empty v-else :description="$t('aice.aiproxy.routing_traffic.empty')" />
+            </div>
           </div>
         </div>
       </template>
@@ -124,8 +116,10 @@ import {
   mergeRouteTrafficRows,
   normalizeRouteStats,
   routeTargetTotalTokens,
+  routeTokenBreakdown,
   routeTrafficColor,
 } from '@Ai/utils/aiproxyRouteStats'
+import RoutingTrafficSummary from './components/RoutingTrafficSummary'
 
 function emptyTrafficStats () {
   return normalizeRouteStats({})
@@ -139,6 +133,7 @@ function truncateText (value, length = 36) {
 
 export default {
   name: 'AiRoutingModelsList',
+  components: { RoutingTrafficSummary },
   mixins: [WindowsMixin, ListMixin, AiproxyLlmLinkListMixin],
   props: {
     data: { type: Object, required: true },
@@ -284,39 +279,79 @@ export default {
     historyRows () {
       return this.mergedRows.filter(row => row.is_history_only)
     },
-    summaryItems () {
-      const stats = this.trafficStats
-      const successRate = stats.total_requests > 0 ? (stats.total_successes * 100) / stats.total_requests : 0
-      return [
-        { label: this.$t('aice.aiproxy.routing_traffic.total_requests'), value: formatTrafficCount(stats.total_requests) },
-        { label: this.$t('aice.aiproxy.routing_traffic.success_rate'), value: stats.total_requests > 0 ? formatTrafficPercent(successRate) : '-' },
-        { label: this.$t('aice.aiproxy.routing_traffic.failures'), value: formatTrafficCount(stats.total_failures) },
-        { label: this.$t('aice.aiproxy.routing_traffic.attempts'), value: formatTrafficCount(stats.total_attempts) },
-        { label: this.$t('aice.aiproxy.routing_traffic.skipped_count'), value: formatTrafficCount(stats.total_skipped_count) },
-        { label: this.$t('aice.aiproxy.routing_traffic.fallback_count'), value: formatTrafficCount(stats.total_fallback_count) },
-        { label: this.$t('aice.aiproxy.routing_traffic.tokens'), value: formatTrafficCount(stats.total_tokens) },
-      ]
-    },
     columns () {
+      const enabledColumn = getEnabledTableColumn({
+        title: this.$t('aice.aiproxy.routing_traffic.col_enabled'),
+        minWidth: 80,
+      })
+      enabledColumn.slots = {
+        ...(enabledColumn.slots || {}),
+        header: this.renderColumnHeader(this.$t('aice.aiproxy.routing_traffic.col_enabled_tip')),
+      }
       return [
         getAiModelLinkColumn(this),
         getAiProviderLinkColumn(this),
-        { field: 'priority', title: this.$t('aice.aiproxy.target_priority'), width: 90 },
-        { field: 'weight', title: this.$t('aice.aiproxy.target_weight'), width: 80 },
-        getEnabledTableColumn(),
         {
-          field: 'configured_share',
-          title: this.$t('aice.aiproxy.routing_traffic.configured_share'),
-          width: 120,
+          field: 'routing_config',
+          title: this.$t('aice.aiproxy.routing_traffic.col_routing_config'),
+          width: 210,
           slots: {
-            default: ({ row }) => [<span>{formatTrafficPercent(row.configured_share)}</span>],
+            header: this.renderColumnHeader(this.$t('aice.aiproxy.routing_traffic.col_routing_config_tip')),
+            default: ({ row }) => [
+              <div class="routing-config-cell">
+                <div class="routing-config-main">
+                  <span class="routing-priority-tag">
+                    {this.$t('aice.aiproxy.routing_traffic.col_priority')} {row.priority ?? '-'}
+                  </span>
+                  <span class="routing-weight-text">
+                    {this.$t('aice.aiproxy.routing_traffic.col_weight')} {row.weight ?? '-'}
+                  </span>
+                </div>
+                <div class="routing-config-share">
+                  <span class="routing-config-share-text">
+                    {this.$t('aice.aiproxy.routing_traffic.col_configured_share')} {formatTrafficPercent(row.configured_share)}
+                  </span>
+                </div>
+              </div>,
+            ],
+          },
+        },
+        enabledColumn,
+        {
+          field: 'health_status',
+          title: this.$t('aice.aiproxy.routing_traffic.col_health_status'),
+          width: 240,
+          slots: {
+            header: this.renderColumnHeader(this.$t('aice.aiproxy.routing_traffic.col_health_status_tip')),
+            default: ({ row }) => {
+              const health = this.targetHealthMeta(row)
+              if (!health) return [<span>-</span>]
+              const cell = (
+                <div class="routing-health-cell">
+                  <div class="routing-health-main">
+                    <a-tag color={health.color}>{health.label}</a-tag>
+                    {health.reason ? <span class="routing-health-reason">{health.reason}</span> : null}
+                  </div>
+                  {health.detail ? <div class="routing-health-detail">{health.detail}</div> : null}
+                </div>
+              )
+              if (!health.tooltip) return [cell]
+              return [
+                <a-tooltip
+                  title={health.tooltip}
+                  overlayStyle={{ whiteSpace: 'pre-line', maxWidth: '420px' }}>
+                  {cell}
+                </a-tooltip>,
+              ]
+            },
           },
         },
         {
           field: 'share',
-          title: this.$t('aice.aiproxy.routing_traffic.actual_share'),
-          width: 170,
+          title: this.$t('aice.aiproxy.routing_traffic.col_actual_share'),
+          width: 150,
           slots: {
+            header: this.renderColumnHeader(this.$t('aice.aiproxy.routing_traffic.col_actual_share_tip')),
             default: ({ row }) => {
               const share = Math.min(100, Math.max(0, Number(row.share) || 0))
               return [
@@ -332,65 +367,83 @@ export default {
         },
         {
           field: 'requests',
-          title: this.$t('aice.aiproxy.routing_traffic.requests'),
-          width: 100,
+          title: this.$t('aice.aiproxy.routing_traffic.col_requests'),
+          width: 80,
+          showOverflow: false,
           slots: {
-            default: ({ row }) => [<span>{formatTrafficCount(row.requests)}</span>],
+            header: this.renderColumnHeader(this.$t('aice.aiproxy.routing_traffic.col_requests_tip')),
+            default: ({ row }) => [
+              this.renderCellTip(formatTrafficCount(row.requests), this.requestTooltip(row)),
+            ],
           },
         },
         {
-          field: 'successes',
-          title: this.$t('aice.aiproxy.routing_traffic.success_failure'),
-          width: 120,
+          field: 'success_rate',
+          title: this.$t('aice.aiproxy.routing_traffic.col_success_rate'),
+          width: 90,
+          showOverflow: false,
           slots: {
-            default: ({ row }) => [<span>{`${formatTrafficCount(row.successes)} / ${formatTrafficCount(row.failures)}`}</span>],
+            header: this.renderColumnHeader(this.$t('aice.aiproxy.routing_traffic.col_success_rate_tip')),
+            default: ({ row }) => [
+              this.renderCellTip(this.successRateText(row), this.requestTooltip(row)),
+            ],
           },
+          formatter: ({ row }) => this.successRateText(row),
         },
         {
           field: 'attempts',
-          title: this.$t('aice.aiproxy.routing_traffic.attempts'),
-          width: 110,
+          title: this.$t('aice.aiproxy.routing_traffic.col_attempts'),
+          width: 80,
+          showOverflow: false,
           slots: {
-            default: ({ row }) => [<span>{formatTrafficCount(row.attempts)}</span>],
+            header: this.renderColumnHeader(this.$t('aice.aiproxy.routing_traffic.col_attempts_tip')),
+            default: ({ row }) => [
+              this.renderCellTip(formatTrafficCount(row.attempts), this.attemptTooltip(row)),
+            ],
           },
+          formatter: ({ row }) => formatTrafficCount(row.attempts),
         },
         {
-          field: 'attempt_successes',
-          title: this.$t('aice.aiproxy.routing_traffic.attempt_success_failure'),
-          width: 130,
+          field: 'fallback_count',
+          title: this.$t('aice.aiproxy.routing_traffic.col_fallback_count'),
+          width: 80,
+          showOverflow: false,
           slots: {
-            default: ({ row }) => [<span>{`${formatTrafficCount(row.attempt_successes)} / ${formatTrafficCount(row.attempt_failures)}`}</span>],
+            header: this.renderColumnHeader(this.$t('aice.aiproxy.routing_traffic.col_fallback_count_tip')),
+            default: ({ row }) => [
+              this.renderCellTip(formatTrafficCount(row.fallback_count), this.fallbackTooltip(row)),
+            ],
           },
-        },
-        {
-          field: 'skipped_count',
-          title: `${this.$t('aice.aiproxy.routing_traffic.skipped_count')} / ${this.$t('aice.aiproxy.routing_traffic.fallback_count')}`,
-          width: 140,
-          slots: {
-            default: ({ row }) => [<span>{`${formatTrafficCount(row.skipped_count)} / ${formatTrafficCount(row.fallback_count)}`}</span>],
-          },
+          formatter: ({ row }) => formatTrafficCount(row.fallback_count),
         },
         {
           field: 'latency_avg_ms',
-          title: this.$t('aice.aiproxy.routing_traffic.latency'),
-          width: 150,
+          title: this.$t('aice.aiproxy.routing_traffic.col_latency'),
+          width: 120,
           slots: {
+            header: this.renderColumnHeader(this.$t('aice.aiproxy.routing_traffic.col_latency_tip')),
             default: ({ row }) => [<span>{row.requests > 0 ? `${Math.round(row.latency_avg_ms)}ms / ${row.latency_max_ms}ms` : '-'}</span>],
           },
         },
         {
           field: 'uncached_input_tokens',
-          title: this.$t('aice.aiproxy.routing_traffic.tokens'),
-          width: 110,
+          title: this.$t('aice.aiproxy.routing_traffic.col_tokens'),
+          width: 90,
+          showOverflow: false,
           slots: {
-            default: ({ row }) => [<span>{formatTrafficCount(routeTargetTotalTokens(row))}</span>],
+            header: this.renderColumnHeader(this.$t('aice.aiproxy.routing_traffic.col_tokens_tip')),
+            default: ({ row }) => [
+              this.renderCellTip(formatTrafficCount(routeTargetTotalTokens(row)), this.tokenTooltip(row)),
+            ],
           },
+          formatter: ({ row }) => formatTrafficCount(routeTargetTotalTokens(row)),
         },
         {
           field: 'last_error_class',
-          title: this.$t('aice.aiproxy.routing_traffic.last_error'),
+          title: this.$t('aice.aiproxy.routing_traffic.col_last_error'),
           width: 190,
           slots: {
+            header: this.renderColumnHeader(this.$t('aice.aiproxy.routing_traffic.col_last_error_tip')),
             default: ({ row }) => {
               if (!row.last_error_message && !row.last_error_class) return [<span>-</span>]
               return [
@@ -433,49 +486,73 @@ export default {
     historyColumns () {
       return [
         {
-          title: this.$t('aice.aiproxy.routing_traffic.target'),
+          title: () => this.renderHeaderNode(
+            this.$t('aice.aiproxy.routing_traffic.col_target'),
+            this.$t('aice.aiproxy.routing_traffic.target'),
+          ),
           dataIndex: 'target_id',
-          width: 260,
+          width: 240,
           scopedSlots: { customRender: 'historyTarget' },
         },
         {
-          title: this.$t('aice.aiproxy.routing_traffic.requests'),
+          title: () => this.renderHeaderNode(
+            this.$t('aice.aiproxy.routing_traffic.col_requests'),
+            this.$t('aice.aiproxy.routing_traffic.col_requests_tip'),
+          ),
           dataIndex: 'requests',
-          width: 100,
-          customRender: (_, row) => formatTrafficCount(row.requests),
+          width: 90,
+          customRender: (_, row) => this.renderCellTip(formatTrafficCount(row.requests), this.requestTooltip(row)),
         },
         {
-          title: this.$t('aice.aiproxy.routing_traffic.actual_share'),
+          title: () => this.renderHeaderNode(
+            this.$t('aice.aiproxy.routing_traffic.col_actual_share'),
+            this.$t('aice.aiproxy.routing_traffic.col_actual_share_tip'),
+          ),
           dataIndex: 'share',
-          width: 110,
+          width: 100,
           customRender: (_, row) => formatTrafficPercent(row.share),
         },
         {
-          title: this.$t('aice.aiproxy.routing_traffic.success_failure'),
-          dataIndex: 'successes',
-          width: 120,
-          customRender: (_, row) => `${formatTrafficCount(row.successes)} / ${formatTrafficCount(row.failures)}`,
+          title: () => this.renderHeaderNode(
+            this.$t('aice.aiproxy.routing_traffic.col_success_rate'),
+            this.$t('aice.aiproxy.routing_traffic.col_success_rate_tip'),
+          ),
+          dataIndex: 'success_rate',
+          width: 100,
+          customRender: (_, row) => this.renderCellTip(this.successRateText(row), this.requestTooltip(row)),
         },
         {
-          title: this.$t('aice.aiproxy.routing_traffic.attempts'),
+          title: () => this.renderHeaderNode(
+            this.$t('aice.aiproxy.routing_traffic.col_attempts'),
+            this.$t('aice.aiproxy.routing_traffic.col_attempts_tip'),
+          ),
           dataIndex: 'attempts',
-          width: 110,
-          customRender: (_, row) => formatTrafficCount(row.attempts),
+          width: 90,
+          customRender: (_, row) => this.renderCellTip(formatTrafficCount(row.attempts), this.attemptTooltip(row)),
         },
         {
-          title: this.$t('aice.aiproxy.routing_traffic.latency'),
+          title: () => this.renderHeaderNode(
+            this.$t('aice.aiproxy.routing_traffic.col_latency'),
+            this.$t('aice.aiproxy.routing_traffic.col_latency_tip'),
+          ),
           dataIndex: 'latency_avg_ms',
-          width: 150,
+          width: 130,
           customRender: (_, row) => row.requests > 0 ? `${Math.round(row.latency_avg_ms)}ms / ${row.latency_max_ms}ms` : '-',
         },
         {
-          title: this.$t('aice.aiproxy.routing_traffic.tokens'),
+          title: () => this.renderHeaderNode(
+            this.$t('aice.aiproxy.routing_traffic.col_tokens'),
+            this.$t('aice.aiproxy.routing_traffic.col_tokens_tip'),
+          ),
           dataIndex: 'uncached_input_tokens',
-          width: 110,
-          customRender: (_, row) => formatTrafficCount(routeTargetTotalTokens(row)),
+          width: 100,
+          customRender: (_, row) => this.renderCellTip(formatTrafficCount(routeTargetTotalTokens(row)), this.tokenTooltip(row)),
         },
         {
-          title: this.$t('aice.aiproxy.routing_traffic.last_error'),
+          title: () => this.renderHeaderNode(
+            this.$t('aice.aiproxy.routing_traffic.col_last_error'),
+            this.$t('aice.aiproxy.routing_traffic.col_last_error_tip'),
+          ),
           dataIndex: 'last_error_class',
           width: 170,
           scopedSlots: { customRender: 'historyLastError' },
@@ -515,6 +592,34 @@ export default {
   methods: {
     formatTrafficPercent,
     formatTrafficCount,
+    renderHeaderNode (title, tooltip) {
+      const header = (
+        <span class="table-column-header">
+          <span>{title}</span>
+          {tooltip ? <a-icon type="question-circle" class="table-column-header-icon" /> : null}
+        </span>
+      )
+      if (!tooltip) return header
+      return (
+        <a-tooltip
+          title={tooltip}
+          overlayStyle={{ whiteSpace: 'pre-line', maxWidth: '360px' }}>
+          {header}
+        </a-tooltip>
+      )
+    },
+    renderColumnHeader (tooltip) {
+      return ({ column }) => [this.renderHeaderNode(column?.title, tooltip)]
+    },
+    renderCellTip (text, tooltip) {
+      return (
+        <a-tooltip
+          title={tooltip}
+          overlayStyle={{ whiteSpace: 'pre-line', maxWidth: '360px' }}>
+          <span class="routing-cell-tip">{text}</span>
+        </a-tooltip>
+      )
+    },
     routeTargetTotalTokens,
     refresh () {
       if (this.data?.id) {
@@ -548,6 +653,98 @@ export default {
     },
     errorClassLabel (value) {
       return formatErrorClassLabel(value, this)
+    },
+    successRateText (row) {
+      const requests = Number(row?.requests) || 0
+      if (requests <= 0) return '-'
+      const successes = Number(row?.successes) || 0
+      return formatTrafficPercent((successes * 100) / requests)
+    },
+    parseHealthReason (value) {
+      const raw = String(value || '').trim()
+      if (!raw) return { reasonCode: '', detail: '' }
+      const match = raw.match(/^([a-z][a-z0-9_]*):\s*([\s\S]*)$/)
+      if (match) {
+        return { reasonCode: match[1], detail: match[2].trim() }
+      }
+      if (/^[a-z][a-z0-9_]*$/.test(raw)) {
+        return { reasonCode: raw, detail: '' }
+      }
+      return { reasonCode: '', detail: raw }
+    },
+    healthReasonLabel (reason) {
+      if (!reason) return ''
+      const key = `aice.aiproxy.target_health_reason.${reason}`
+      if (this.$te && this.$te(key)) return this.$t(key)
+      const label = this.$t(key)
+      return label === key ? reason : label
+    },
+    targetHealthMeta (row) {
+      const status = String(row?.health_status || '').trim().toLowerCase()
+      if (!status) return null
+      if (status === 'available') {
+        return {
+          color: 'green',
+          label: this.$t('aice.aiproxy.effective_status.available'),
+          reason: '',
+          detail: '',
+          tooltip: '',
+        }
+      }
+      if (status !== 'unavailable') return null
+      const { reasonCode, detail } = this.parseHealthReason(row?.health_reason)
+      const reason = reasonCode ? this.healthReasonLabel(reasonCode) : ''
+      return {
+        color: 'red',
+        label: this.$t('aice.aiproxy.effective_status.unavailable'),
+        reason,
+        detail,
+        tooltip: [reason, detail].filter(Boolean).join('\n'),
+      }
+    },
+    requestTooltip (row) {
+      return [
+        `${this.$t('aice.aiproxy.observability.successes')}: ${formatTrafficCount(row?.successes)}`,
+        `${this.$t('aice.aiproxy.observability.failures')}: ${formatTrafficCount(row?.failures)}`,
+      ].join('\n')
+    },
+    attemptTooltip (row) {
+      const lines = [
+        `${this.$t('aice.aiproxy.routing_traffic.attempt_successes')}: ${formatTrafficCount(row?.attempt_successes)}`,
+        `${this.$t('aice.aiproxy.routing_traffic.attempt_failures')}: ${formatTrafficCount(row?.attempt_failures)}`,
+      ]
+      const skipped = Number(row?.skipped_count) || 0
+      if (skipped > 0) {
+        lines.push(`${this.$t('aice.aiproxy.routing_traffic.skipped_count')}: ${formatTrafficCount(skipped)}`)
+      }
+      return lines.join('\n')
+    },
+    tokenTooltip (row) {
+      const tokens = routeTokenBreakdown({ targets: [row] })
+      const lines = [
+        `${this.$t('aice.aiproxy.routing_traffic.token_uncached_input')}: ${formatTrafficCount(tokens.uncachedInput)}`,
+        `${this.$t('aice.aiproxy.routing_traffic.token_cached_read')}: ${formatTrafficCount(tokens.cachedRead)}`,
+        `${this.$t('aice.aiproxy.routing_traffic.token_cache_write')}: ${formatTrafficCount(tokens.cacheWrite)}`,
+        `${this.$t('aice.aiproxy.routing_traffic.token_output')}: ${formatTrafficCount(tokens.output)}`,
+      ]
+      if (tokens.reasoning > 0) {
+        lines.push(`${this.$t('aice.aiproxy.routing_traffic.token_reasoning')}: ${formatTrafficCount(tokens.reasoning)}`)
+      }
+      return lines.join('\n')
+    },
+    fallbackTooltip (row) {
+      const lines = [
+        `${this.$t('aice.aiproxy.routing_traffic.fallback_count')}: ${formatTrafficCount(row?.fallback_count)}`,
+      ]
+      const skipped = Number(row?.skipped_count) || 0
+      if (skipped > 0) {
+        lines.push(`${this.$t('aice.aiproxy.routing_traffic.skipped_count')}: ${formatTrafficCount(skipped)}`)
+      }
+      const healthSkipped = Number(row?.health_skipped_count) || 0
+      if (healthSkipped > 0) {
+        lines.push(`${this.$t('aice.aiproxy.observability.health_skipped')}: ${formatTrafficCount(healthSkipped)}`)
+      }
+      return lines.join('\n')
     },
     lastErrorDetail (row) {
       return [row.last_error_class ? this.errorClassLabel(row.last_error_class) : '', row.last_error_message].filter(Boolean).join('\n')
@@ -641,27 +838,6 @@ export default {
 .traffic-toolbar {
   gap: 0;
 }
-.traffic-summary {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 12px;
-}
-.traffic-summary-card {
-  padding: 12px;
-  border: 1px solid #f0f0f0;
-  border-radius: 4px;
-  background: #fafafa;
-}
-.traffic-summary-label {
-  color: rgba(0, 0, 0, 0.45);
-  font-size: 12px;
-  margin-bottom: 4px;
-}
-.traffic-summary-value {
-  font-size: 20px;
-  font-weight: 600;
-  line-height: 28px;
-}
 .traffic-share-card {
   padding: 12px;
   border: 1px solid #f0f0f0;
@@ -708,6 +884,75 @@ export default {
 .traffic-target-name {
   font-weight: 500;
 }
+.routing-health-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.routing-health-main {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.routing-health-main ::v-deep .ant-tag {
+  margin-right: 0;
+}
+.routing-health-reason {
+  color: rgba(0, 0, 0, 0.65);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.routing-health-detail {
+  color: rgba(0, 0, 0, 0.45);
+  font-size: 11px;
+  line-height: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.routing-config-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.routing-config-main {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.routing-priority-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 6px;
+  color: #1890ff;
+  background: #e6f7ff;
+  border: 1px solid #91d5ff;
+  border-radius: 3px;
+  font-size: 12px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+.routing-weight-text {
+  color: rgba(0, 0, 0, 0.65);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.routing-config-share {
+  min-width: 0;
+}
+.routing-config-share-text {
+  color: rgba(0, 0, 0, 0.45);
+  font-size: 12px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
 .target-share-cell {
   display: flex;
   align-items: center;
@@ -730,13 +975,23 @@ export default {
   border-radius: 3px;
 }
 .routing-targets-traffic {
-  ::v-deep .vxe-body--column.routing-action-column {
-    height: 48px !important;
-    padding: 0 !important;
+  ::v-deep .vxe-table--body .vxe-body--column.table--td-auto-height {
+    height: 68px !important;
+    padding: 8px 0 !important;
+    overflow: hidden;
+    vertical-align: middle;
+    .vxe-cell {
+      max-height: none !important;
+    }
+  }
+  ::v-deep .vxe-table--body .vxe-body--column.routing-action-column {
+    height: 68px !important;
+    padding: 8px 0 !important;
+    vertical-align: middle;
     .vxe-cell {
       display: flex;
       align-items: center;
-      height: 48px;
+      height: 100%;
       max-height: none !important;
     }
   }
@@ -744,13 +999,13 @@ export default {
 .routing-action-cell {
   display: flex;
   align-items: center;
-  height: 48px;
+  height: 100%;
   white-space: nowrap;
   ::v-deep > div {
+    display: flex;
     flex-direction: column;
     align-items: flex-start;
     justify-content: center;
-    height: 36px;
     flex-wrap: nowrap !important;
   }
   ::v-deep .ant-btn {
@@ -778,5 +1033,26 @@ export default {
   font-size: 13px;
   font-weight: 600;
   margin-bottom: 8px;
+}
+
+::v-deep .routing-cell-tip {
+  cursor: help;
+}
+::v-deep .routing-cell-tip:hover {
+  color: #1890ff;
+}
+::v-deep .table-column-header {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  cursor: help;
+}
+::v-deep .table-column-header-icon {
+  margin-left: 3px;
+  color: rgba(0, 0, 0, 0.35);
+  font-size: 12px;
+}
+::v-deep .table-column-header:hover .table-column-header-icon {
+  color: #1890ff;
 }
 </style>

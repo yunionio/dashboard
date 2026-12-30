@@ -82,6 +82,18 @@ export default {
               meta: () => getPdAwareScaleMeta(obj, this),
             },
             {
+              label: this.$t('aice.llm_deployment.launch_config.action'),
+              permission: 'llm_deployments_update',
+              action: () => {
+                this.createDialog('LlmDeploymentLaunchConfigDialog', {
+                  vm: this,
+                  data: [obj],
+                  columns: this.columns,
+                  onManager: this.onManager,
+                })
+              },
+            },
+            {
               label: this.$t('table.action.delete'),
               permission: 'llm_deployments_delete',
               action: () => {

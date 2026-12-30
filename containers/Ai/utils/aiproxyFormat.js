@@ -364,6 +364,7 @@ export const HEALTH_EVENT_COLORS = {
 const OBSERVABILITY_ENUM_LABEL_KEYS = {
   status: {
     success: 'aice.aiproxy.observability.status_success',
+    degraded: 'aice.aiproxy.observability.status_degraded',
     failure: 'aice.aiproxy.observability.status_failure',
     skipped: 'aice.aiproxy.observability.status_skipped',
   },
@@ -453,6 +454,9 @@ const OBSERVABILITY_ENUM_LABEL_KEYS = {
     success: 'aice.aiproxy.observability.decision_outcome.success',
     error: 'aice.aiproxy.observability.decision_outcome.error',
   },
+  fallbackReason: {
+    stream_started_no_fallback: 'aice.aiproxy.observability.fallback_reason.stream_started_no_fallback',
+  },
 }
 
 export function observabilityEnumLabel (vm, group, value, fallback = '-') {
@@ -491,6 +495,10 @@ export function attemptStageLabel (value, vm) {
 
 export function errorClassLabel (value, vm) {
   return observabilityEnumLabel(vm, 'errorClass', value, '-')
+}
+
+export function fallbackReasonLabel (value, vm) {
+  return observabilityEnumLabel(vm, 'fallbackReason', value, '-')
 }
 
 export function forwardModeLabel (value, vm) {

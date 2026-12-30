@@ -13,6 +13,7 @@
     </template>
     <component
       :is="params.windowData.currentTab"
+      v-bind="playgroundTabProps"
       :res-id="data.id"
       :id="listId"
       :data="detailData"
@@ -33,9 +34,9 @@ import WindowsMixin from '@/mixins/windows'
 import Actions from '@/components/PageList/Actions'
 import AiproxyRequestRecordsPanel from '@Ai/views/aiproxy-usage/components/AiproxyRequestRecordsPanel'
 import AiproxyHealthEventTable from '@Ai/components/AiproxyHealthEventTable'
+import PlaygroundTab from '@Ai/sections/ResourcePlayground/PlaygroundTab'
 import Detail from './Detail'
 import AiRoutingAccessPanel from './AiRoutingAccessPanel'
-import Playground from './Playground'
 import RoutingModelsList from './RoutingModelsList'
 import SingleActionsMixin from '../mixins/singleActions'
 import ColumnsMixin from '../mixins/columns'
@@ -45,7 +46,7 @@ export default {
   components: {
     Detail,
     'routing-access-panel': AiRoutingAccessPanel,
-    'routing-playground': Playground,
+    playground: PlaygroundTab,
     'request-record-table': AiproxyRequestRecordsPanel,
     'health-event-table': AiproxyHealthEventTable,
     RoutingModelsList,
@@ -60,7 +61,7 @@ export default {
       detailTabs: [
         { label: this.$t('aice.aiproxy.detail'), key: 'detail' },
         { label: this.$t('aice.aiproxy.routing_access'), key: 'routing-access-panel' },
-        { label: this.$t('aice.aiproxy.playground.title'), key: 'routing-playground' },
+        { label: this.$t('aice.aiproxy.playground.title'), key: 'playground' },
         { label: this.$t('aice.aiproxy.routing_targets_tab'), key: 'routing-models-list' },
         { label: this.$t('aice.aiproxy.request_records'), key: 'request-record-table' },
         { label: this.$t('aice.aiproxy.health_events'), key: 'health-event-table' },
@@ -109,6 +110,12 @@ export default {
         labels[key] = String(this.requestTargetLabel || targetId)
       }
       return labels
+    },
+    playgroundTabProps () {
+      if (this.params.windowData.currentTab === 'playground') {
+        return { targetType: 'routing' }
+      }
+      return {}
     },
   },
   watch: {

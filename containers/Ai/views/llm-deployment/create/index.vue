@@ -146,6 +146,11 @@
           v-model="extendedKvForm"
           :llm-type="selectedSkuDetail && selectedSkuDetail.llm_type" />
       </a-form>
+      <llm-launch-preview
+        v-model="launchPreviewParameters"
+        :backend-envs.sync="launchPreviewEnvs"
+        :payload="launchPreviewPayload"
+        class="mt-4" />
     </page-body>
     <page-footer>
       <template v-slot:right>
@@ -171,6 +176,7 @@ import SideErrors from '@/sections/SideErrors'
 import { Manager } from '@/utils/manager'
 import { uuid } from '@/utils/utils'
 import validateForm from '@/utils/validate'
+import LlmLaunchPreview from '@Ai/components/LlmLaunchPreview'
 import TopologyPreviewCard from '../components/TopologyPreviewCard'
 import PdDisaggregationSection from '../components/PdDisaggregationSection'
 import ExtendedKvCacheSection from '../components/ExtendedKvCacheSection'
@@ -181,7 +187,7 @@ import { getParallelModeOptions, PARALLEL_MODES } from '../utils/topology'
 
 export default {
   name: 'LlmDeploymentCreate',
-  components: { LlmSkuSelect, ServerNetwork, NameRepeated, SideErrors, TopologyPreviewCard, PdDisaggregationSection, ExtendedKvCacheSection, ManualPlacementFields },
+  components: { LlmSkuSelect, ServerNetwork, NameRepeated, SideErrors, TopologyPreviewCard, PdDisaggregationSection, ExtendedKvCacheSection, ManualPlacementFields, LlmLaunchPreview },
   provide () {
     return {
       form: this.form,
@@ -196,6 +202,8 @@ export default {
       pdForm: createDefaultPdForm(),
       extendedKvForm: createDefaultExtendedKvForm(),
       manualUnits: [blankManualUnit()],
+      launchPreviewParameters: [],
+      launchPreviewEnvs: [],
       errors: {},
       form: {
         fc: this.$form.createForm(this, {
@@ -301,6 +309,26 @@ export default {
     }
   },
   computed: {
+    launchPreviewPayload () {
+      const skuId = this.form.fd.llm_sku_id || this.selectedSkuDetail?.id
+      if (!skuId) return {}
+      const values = {
+        ...this.form.fc.getFieldsValue(),
+        ...this.form.fd,
+        llm_sku_id: skuId,
+      }
+      try {
+        const payload = this.buildPayload(values)
+        payload.llm_sku_id = skuId
+        return payload
+      } catch (e) {
+        return {
+          llm_sku_id: skuId,
+          backend_parameters: this.launchPreviewParameters,
+          backend_envs: this.launchPreviewEnvs,
+        }
+      }
+    },
     isLocalPathSku () {
       return this.selectedSkuDetail?.source === 'local_path'
     },
@@ -434,6 +462,8 @@ export default {
     },
     handleSkuChange (skuId) {
       this.errors = {}
+      this.launchPreviewParameters = []
+      this.launchPreviewEnvs = []
       this.loadSkuDetail(skuId)
     },
     handleDeployModeChange (mode) {
@@ -475,6 +505,8 @@ export default {
       }
     },
     applyFromSku (skuId) {
+      this.launchPreviewParameters = []
+      this.launchPreviewEnvs = []
       this.$nextTick(() => {
         this.form.fc.setFieldsValue({ llm_sku_id: skuId })
         this.loadSkuDetail(skuId)
@@ -555,6 +587,12 @@ export default {
         if (preferHosts.length > 0) {
           payload.prefer_hosts = preferHosts
         }
+      }
+      if (this.launchPreviewParameters && this.launchPreviewParameters.length > 0) {
+        payload.backend_parameters = this.launchPreviewParameters
+      }
+      if (this.launchPreviewEnvs && this.launchPreviewEnvs.length > 0) {
+        payload.backend_envs = this.launchPreviewEnvs
       }
       return payload
     },
