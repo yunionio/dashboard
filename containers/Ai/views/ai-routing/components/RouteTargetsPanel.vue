@@ -3,7 +3,6 @@
     <div v-if="showHeader" class="route-targets-panel-header">
       <div class="route-targets-panel-title">
         <span class="route-targets-panel-title-text">{{ $t('aice.aiproxy.route_targets_panel_title') }}</span>
-        <span class="route-targets-count-badge">{{ selectedIds.length }} / {{ maxTargets }}</span>
       </div>
     </div>
     <div v-if="!models.length && !selectedIds.length" class="route-targets-empty">
@@ -16,6 +15,7 @@
       :value="value"
       :models="models"
       :max-targets="maxTargets"
+      :append-button-block="appendButtonBlock"
       @input="onTargetsChange"
       @configure-provider="onConfigureProvider" />
   </div>
@@ -45,6 +45,10 @@ export default {
     showHeader: {
       type: Boolean,
       default: true,
+    },
+    appendButtonBlock: {
+      type: Boolean,
+      default: false,
     },
   },
   computed: {
