@@ -113,6 +113,7 @@ describe('aiproxy flow locale keys', () => {
       const removedKeys = [
         'aice.aiproxy.access_and_debug',
         'aice.aiproxy.access_protocol_detail',
+        'aice.aiproxy.endpoint_hint',
         'aice.aiproxy.model_config',
         'aice.aiproxy.model_protocol.protocols',
         'aice.aiproxy.model_protocol.hint',
@@ -120,6 +121,7 @@ describe('aiproxy flow locale keys', () => {
         'aice.aiproxy.preview.protocol',
         'aice.aiproxy.preview.model_optional',
         'aice.aiproxy.routing_reveal_api_key_hint',
+        'aice.aiproxy.virtual_key_dual_protocol_hint',
         'aice.aiproxy.virtual_key_reveal_required_hint',
         'aice.aiproxy.wizard.prev',
         'aice.aiproxy.wizard.next',
