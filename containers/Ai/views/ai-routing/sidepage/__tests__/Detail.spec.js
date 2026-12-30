@@ -1,8 +1,20 @@
 import { shallowMount } from '@vue/test-utils'
 import Detail from '../Detail.vue'
 
+const mockSidePageTriggerHandle = jest.fn()
+
 jest.mock('@/utils/common/tableColumn', () => ({
   getEnabledTableColumn: () => ({ field: 'enabled', title: 'enabled' }),
+}), { virtual: true })
+jest.mock('@/mixins/windows', () => ({
+  name: 'WindowsMixinMock',
+  data: () => ({}),
+  methods: {
+    sidePageTriggerHandle: (...args) => mockSidePageTriggerHandle(...args),
+  },
+}), { virtual: true })
+jest.mock('@Ai/constants/aiproxyResources', () => ({
+  getAiproxyResourceScope: () => 'system',
 }), { virtual: true })
 jest.mock('@Ai/views/llm-deployment/utils/columns', () => ({
   getDeploymentCategoriesTableColumn: () => ({ field: 'categories', title: 'categories' }),
@@ -40,6 +52,10 @@ function mountDetail (data) {
 }
 
 describe('AiRoutingDetail', () => {
+  beforeEach(() => {
+    mockSidePageTriggerHandle.mockReset()
+  })
+
   const data = {
     id: 'route-1',
     name: 'test-refactor',
@@ -90,5 +106,21 @@ describe('AiRoutingDetail', () => {
     expect(decisionItemVisible.hidden()).toBe(false)
     expect(decision.vm.decisionModelLabel).toBe('moonshot-v1-128k')
     decision.destroy()
+  })
+
+  it('opens decision model sidepage from the model link', async () => {
+    const wrapper = mountDetail({
+      ...data,
+      strategy: { type: 'decision', model_id: 'm2' },
+    })
+    await wrapper.vm.loadMeta()
+    wrapper.vm.openDecisionModelSidepage(wrapper.vm.decisionModelId)
+    expect(mockSidePageTriggerHandle).toHaveBeenCalledTimes(1)
+    const [templateContext, sidepageName, options] = mockSidePageTriggerHandle.mock.calls[0]
+    expect(templateContext).toBe(wrapper.vm)
+    expect(sidepageName).toBe('AiModelSidePage')
+    expect(options).toEqual(expect.objectContaining({ id: 'm2', resource: 'ai_models' }))
+    expect(options.getParams()).toEqual({ scope: 'system', details: true })
+    wrapper.destroy()
   })
 })
