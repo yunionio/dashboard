@@ -76,7 +76,7 @@ export function getAiRoutingDetailField (vm, { routingName = '', emptyText, onEm
   })
 }
 
-export function openAiRoutingSidepage (vm, routingId) {
+export function openAiRoutingSidepage (vm, routingId, { projectId } = {}) {
   if (!routingId || !vm?.sidePageTriggerHandle) return
   vm.sidePageTriggerHandle(vm, 'AiRoutingSidePage', {
     id: routingId,
@@ -84,6 +84,7 @@ export function openAiRoutingSidepage (vm, routingId) {
     getParams: () => ({
       scope: getAiproxyResourceScope('ai_routings', vm),
       details: true,
+      ...(projectId ? { project_id: projectId } : {}),
     }),
   })
 }
