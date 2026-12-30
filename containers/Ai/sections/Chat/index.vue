@@ -1,10 +1,45 @@
 <template>
-  <div class="mcp-chat-container" :class="{ 'is-chat-test': isChatTest }">
-    <div class="chat-header" :class="{ 'chat-header--mcp': isMcpResource }">
-      <template v-if="isChatTest">
-        <div class="chat-toolbar">
-          <div class="chat-toolbar-field chat-toolbar-field--model">
-            <div class="chat-toolbar-label">{{ $t('aice.aiproxy.client_model_select') }}</div>
+  <div
+    class="mcp-chat-container"
+    :class="{
+      'is-chat-test': isChatTest,
+      'is-mcp-resource': isMcpResource,
+      'is-mcp-navbar-drawer': showMcpComposerConfig,
+    }">
+    <div v-if="isChatTest" class="chat-header">
+      <h3>{{ $t('ai.mcp.chat') }}</h3>
+      <div class="chat-test-header-config">
+        <div class="chat-test-field">
+          <div class="chat-test-field-label">{{ $t('ai.mcp.chat_test.protocol') }}</div>
+          <a-select
+            v-model="chatProtocol"
+            class="chat-test-protocol-select"
+            @change="onChatProtocolChange">
+            <a-select-option
+              v-for="item in chatProtocolOptions"
+              :key="item.value"
+              :value="item.value">
+              {{ item.label }}
+            </a-select-option>
+          </a-select>
+        </div>
+        <div class="chat-test-vk-model">
+          <div class="chat-test-field chat-test-field-vk">
+            <div class="chat-test-field-label">{{ $t('aice.aiproxy.virtual_key') }}</div>
+            <base-select
+              v-model="selectedVirtualKeyId"
+              resource="ai_virtual_keys"
+              :params="virtualKeySelectParams"
+              :extra-opts="virtualKeyExtraOpts"
+              filterable
+              version="v2"
+              class="chat-test-vk-select"
+              :select-props="virtualKeySelectProps"
+              @change="onVirtualKeySelectChange"
+              @update:item="onVirtualKeyItemSelected" />
+          </div>
+          <div v-if="showChatModelSelect" class="chat-test-field chat-test-field-model">
+            <div class="chat-test-field-label">{{ $t('aice.aiproxy.client_model_select') }}</div>
             <a-select
               v-model="selectedChatModelId"
               class="chat-test-model-select"
@@ -20,269 +55,248 @@
               </a-select-option>
             </a-select>
           </div>
-          <div class="chat-toolbar-field chat-toolbar-field--protocol">
-            <div class="chat-toolbar-label">{{ $t('ai.mcp.chat_test.protocol') }}</div>
-            <a-radio-group
-              v-model="chatProtocol"
-              size="small"
-              button-style="solid"
-              class="chat-test-protocol-select"
-              @change="onChatProtocolChange">
-              <a-radio-button
-                v-for="item in chatProtocolOptions"
-                :key="item.value"
-                :value="item.value">
-                {{ item.label }}
-              </a-radio-button>
-            </a-radio-group>
-          </div>
-          <div class="chat-toolbar-field chat-toolbar-field--vk">
-            <div class="chat-toolbar-label">{{ $t('aice.aiproxy.virtual_key') }}</div>
-            <base-select
-              v-model="selectedVirtualKeyId"
-              resource="ai_virtual_keys"
-              :params="virtualKeySelectParams"
-              :extra-opts="virtualKeyExtraOpts"
-              filterable
-              version="v2"
-              class="chat-test-vk-select"
-              :select-props="virtualKeySelectProps"
-              @change="onVirtualKeySelectChange"
-              @update:item="onVirtualKeyItemSelected" />
-            <div v-if="virtualKeyRevealError" class="chat-toolbar-error">{{ virtualKeyRevealError }}</div>
-          </div>
-          <div class="chat-toolbar-actions">
-            <a-tooltip :title="$t('aice.aiproxy.playground.chat.params')">
-              <a-button
-                class="chat-toolbar-icon-btn"
-                :type="showParams ? 'primary' : 'default'"
-                icon="control"
-                :aria-label="$t('aice.aiproxy.playground.chat.params')"
-                @click="showParams = !showParams" />
-            </a-tooltip>
-            <playground-view-code
-              button-class="chat-view-code-btn"
-              icon="code"
-              :snippets="chatCodeSnippets" />
-            <a-tooltip :title="$t('aice.aiproxy.playground.chat.clear')">
-              <a-button
-                class="chat-toolbar-icon-btn"
-                icon="delete"
-                :disabled="!messages.length || loading"
-                :aria-label="$t('aice.aiproxy.playground.chat.clear')"
-                @click="handleClear" />
-            </a-tooltip>
-          </div>
         </div>
-      </template>
-      <template v-else>
-        <div class="chat-header-title">
-          <h3>{{ $t('ai.mcp.chat') }}</h3>
-          <a-popover
-            v-if="isMcpResource && mcpTools.length > 0"
-            v-model="toolsPopoverVisible"
-            :title="$t('ai.mcp.available_tools')"
-            placement="bottomRight"
-            trigger="click"
-            :overlay-style="{ maxWidth: '400px', maxHeight: '400px' }">
-            <template slot="content">
-              <div class="tools-list">
-                <div
-                  v-for="tool in mcpTools"
-                  :key="tool.name"
-                  class="tool-item"
-                  @click="insertToolExample(tool)">
-                  <div class="tool-name">{{ tool.name }}</div>
-                  <div class="tool-desc">{{ tool.description }}</div>
-                </div>
-              </div>
-            </template>
-            <a-button
-              size="small"
-              type="link">
-              {{ $t('ai.mcp.show_tools') }} ({{ mcpTools.length }})
-            </a-button>
-          </a-popover>
-        </div>
-        <div class="chat-toolbar-actions">
-          <a-tooltip :title="$t('ai.mcp.clear')">
-            <a-button
-              class="chat-toolbar-icon-btn"
-              icon="delete"
-              :disabled="!messages.length || loading"
-              :aria-label="$t('ai.mcp.clear')"
-              @click="handleClear" />
-          </a-tooltip>
-        </div>
-      </template>
+        <playground-view-code
+          button-class="chat-view-code-btn"
+          :snippets="chatCodeSnippets" />
+      </div>
     </div>
 
-    <a-alert
-      v-if="mcpNeedsRoutingUpdate"
-      type="warning"
-      show-icon
-      class="mb-2"
-      :message="$t('ai.mcp.update_routing_required_hint')" />
-
-    <div class="chat-body" :class="{ 'chat-body--with-params': isChatTest && showParams }">
+    <div class="chat-body" :class="{ 'chat-body--with-params': isChatTest }">
+      <a-alert
+        v-if="isMcpResource && mcpNeedsRoutingUpdate"
+        type="warning"
+        show-icon
+        class="mcp-chat-alert"
+        :message="$t('ai.mcp.update_routing_required_hint')" />
       <div class="chat-main">
+        <div v-if="isChatTest" class="chat-system-prompt">
+          <a-collapse v-model="systemPromptPanel" :bordered="false">
+            <a-collapse-panel key="system" :header="$t('aice.aiproxy.playground.chat.system_prompt')">
+              <a-textarea
+                v-model="systemPrompt"
+                :rows="3"
+                :placeholder="$t('aice.aiproxy.playground.chat.system_prompt_placeholder')"
+                @change="onChatParamsChange" />
+            </a-collapse-panel>
+          </a-collapse>
+        </div>
+
         <div class="chat-messages" ref="messagesContainer">
-          <div class="chat-messages-inner">
-            <div v-if="showWelcome" class="chat-welcome">
-              <div class="chat-welcome-icon">
-                <icon type="ai" />
+          <div
+            v-for="(message, index) in messages"
+            :key="index"
+            :class="['message-item', message.role, { 'is-error': message.isError }]">
+            <div class="message-avatar">
+              <a-icon v-if="message.role === 'user'" type="user" />
+              <icon v-else type="ai" class="message-avatar-ai" />
+            </div>
+            <div class="message-content">
+              <template v-if="isChatTest && message.role === 'assistant'">
+                <div
+                  v-if="message.reasoning"
+                  class="message-reasoning"
+                  :class="{ 'is-expanded': isReasoningExpanded(index) }">
+                  <a-icon
+                    class="reasoning-arrow"
+                    :type="isReasoningExpanded(index) ? 'down' : 'right'"
+                    @click="toggleReasoning(index)" />
+                  <div class="reasoning-content" @click="toggleReasoning(index)">
+                    <vue-markdown :source="getMessageContent(message.reasoning)" />
+                  </div>
+                </div>
+                <div v-if="message.content" class="message-text">
+                  <vue-markdown :source="getMessageContent(message.content)" />
+                </div>
+              </template>
+              <div
+                v-else-if="isMcpResource && message.isIntro"
+                class="message-text message-intro-greeting">
+                <template v-if="mcpTools.length && mcpIntroParts">
+                  <span>{{ mcpIntroParts.before }}</span>
+                  <a-popover
+                    v-model="toolsPopoverVisible"
+                    :title="$t('ai.mcp.available_tools')"
+                    placement="topLeft"
+                    trigger="click"
+                    :overlay-style="{ maxWidth: '400px', maxHeight: '400px' }">
+                    <template slot="content">
+                      <div class="tools-list">
+                        <div
+                          v-for="tool in mcpTools"
+                          :key="tool.name"
+                          class="tool-item"
+                          @click="insertToolExample(tool)">
+                          <div class="tool-name">{{ tool.name }}</div>
+                          <div class="tool-desc">{{ tool.description }}</div>
+                        </div>
+                      </div>
+                    </template>
+                    <button type="button" class="mcp-tools-inline-link">
+                      {{ mcpToolsLinkLabel }}
+                    </button>
+                  </a-popover>
+                  <span>{{ mcpIntroParts.after }}</span>
+                </template>
+                <span v-else>{{ mcpGreetingBase }}</span>
               </div>
-              <h2 class="chat-welcome-title">{{ $t('aice.aiproxy.playground.chat.welcome_title') }}</h2>
-              <p class="chat-welcome-desc">{{ $t('aice.aiproxy.playground.chat.welcome_desc') }}</p>
-              <div v-if="getChatTestModel()" class="chat-welcome-model">
-                <span class="chat-welcome-model-label">{{ $t('aice.aiproxy.client_model_select') }}</span>
-                <a-tag color="blue">{{ getChatTestModel() }}</a-tag>
+              <div v-else-if="message.content" class="message-text message-text-stream">
+                <!-- 流式阶段用纯文本；白空格保留真实换行，但不强制断词 -->
+                <div
+                  v-if="loading && index === streamingMessageIndex"
+                  class="stream-plain">{{ message.content }}</div>
+                <vue-markdown v-else :source="getMessageContent(message.content)" />
               </div>
-              <div class="chat-welcome-samples">
+              <div v-if="!message.isIntro" class="message-footer">
+                <div class="message-time">{{ $moment(message.time).format('YYYY-MM-DD HH:mm:ss') }}</div>
                 <button
-                  v-for="(sample, sampleIndex) in welcomeSamples"
-                  :key="sampleIndex"
+                  v-if="isMcpResource && message.content && !message.isError"
                   type="button"
-                  class="chat-welcome-sample"
-                  @click="selectSamplePrompt(sample)">
-                  <span>{{ sample }}</span>
-                  <a-icon type="arrow-right" />
+                  class="message-copy-btn message-copy-btn--text"
+                  @click="copyMessage(message)">
+                  {{ $t('aice.aiproxy.playground.chat.copy') }}
                 </button>
-              </div>
-              <div v-if="!canSend && chatTestConfigMissingReason" class="chat-welcome-hint">
-                <a-icon type="info-circle" />
-                <span>{{ chatTestConfigMissingReason }}</span>
+                <a-button
+                  v-else-if="message.content && !message.isError"
+                  type="link"
+                  size="small"
+                  class="message-copy-btn"
+                  @click="copyMessage(message)">
+                  {{ $t('aice.aiproxy.playground.chat.copy') }}
+                </a-button>
               </div>
             </div>
-
-            <template v-else>
-              <div
-                v-for="(message, index) in messages"
-                :key="index"
-                :class="['message-item', message.role, { 'is-error': message.isError, 'is-streaming': loading && index === streamingMessageIndex }]">
-                <div v-if="message.role === 'assistant'" class="message-avatar">
-                  <icon type="ai" class="message-avatar-ai" />
-                </div>
-                <div class="message-content">
-                  <div v-if="message.role === 'assistant'" class="message-meta">
-                    <span class="message-sender">{{ message.model || $t('aice.aiproxy.playground.chat.assistant') }}</span>
-                    <span v-if="loading && index === streamingMessageIndex" class="message-streaming-state">
-                      <a-icon type="loading" />
-                      {{ $t('ai.mcp.thinking') }}
-                    </span>
-                  </div>
-                  <template v-if="isChatTest && message.role === 'assistant'">
-                    <div
-                      v-if="message.reasoning"
-                      class="message-reasoning"
-                      :class="{ 'is-expanded': isReasoningExpanded(index) }">
-                      <button type="button" class="reasoning-toggle" @click="toggleReasoning(index)">
-                        <a-icon class="reasoning-arrow" :type="isReasoningExpanded(index) ? 'down' : 'right'" />
-                        <span>{{ $t('ai.mcp.chat_test.reasoning') }}</span>
-                      </button>
-                      <div v-if="isReasoningExpanded(index)" class="reasoning-content">
-                        <vue-markdown :source="getMessageContent(message.reasoning)" />
-                      </div>
-                    </div>
-                    <div v-if="message.content" class="message-text">
-                      <vue-markdown :source="getMessageContent(message.content)" />
-                    </div>
-                  </template>
-                  <template v-else-if="message.content">
-                    <div class="message-text message-text-stream">
-                      <!-- 流式阶段用纯文本；白空格保留真实换行，但不强制断词 -->
-                      <div
-                        v-if="loading && index === streamingMessageIndex"
-                        class="stream-plain">{{ message.content }}</div>
-                      <vue-markdown v-else :source="getMessageContent(message.content)" />
-                    </div>
-                  </template>
-                  <div
-                    v-if="loading && index === streamingMessageIndex && !message.content && !message.reasoning"
-                    class="message-thinking">
-                    <span class="thinking-dots"><i /><i /><i /></span>
-                    <span>{{ $t('ai.mcp.thinking') }}</span>
-                  </div>
-                  <div v-if="message.content && !message.isError" class="message-footer">
-                    <div class="message-time">{{ $moment(message.time).format('HH:mm') }}</div>
-                    <a-button
-                      type="link"
-                      size="small"
-                      class="message-copy-btn"
-                      icon="copy"
-                      @click="copyMessage(message)">
-                      {{ $t('aice.aiproxy.playground.chat.copy') }}
-                    </a-button>
-                  </div>
-                  <div v-else-if="message.isError" class="message-footer message-footer--error">
-                    <div class="message-time">{{ $moment(message.time).format('HH:mm') }}</div>
-                  </div>
-                </div>
+          </div>
+          <div v-if="showThinking" class="message-item assistant">
+            <div class="message-avatar">
+              <icon type="ai" class="message-avatar-ai" />
+            </div>
+            <div class="message-content">
+              <div class="message-text">
+                <a-spin size="small" />
+                <span class="ml-2">{{ $t('ai.mcp.thinking') }}</span>
               </div>
-            </template>
+            </div>
           </div>
         </div>
 
-        <div class="chat-composer-wrap">
-          <div class="chat-composer" :class="{ 'is-disabled': composerDisabled }">
-            <a-textarea
-              ref="composerInput"
-              v-model="inputMessage"
-              class="chat-composer-input"
-              :placeholder="chatTestInputPlaceholder"
-              :auto-size="{ minRows: 2, maxRows: 8 }"
-              :disabled="composerDisabled"
-              @keydown="handleComposerKeydown" />
-            <div class="chat-composer-footer">
-              <div class="chat-composer-hint" :class="{ 'is-warning': composerHintWarning }">
-                <a-icon v-if="composerHintWarning" type="info-circle" />
-                <span>{{ composerHint }}</span>
+        <div v-if="isMcpResource" class="mcp-composer-wrap">
+          <div
+            class="mcp-composer"
+            :class="{ 'mcp-composer--idle': mcpComposerIdle }">
+            <div
+              class="mcp-composer-input-wrap"
+              @mousedown="onMcpComposerSurfaceMouseDown">
+              <div
+                v-show="mcpComposerIdle"
+                class="mcp-composer-placeholder-hint"
+                aria-hidden="true">
+                {{ mcpComposerPlaceholder }}
               </div>
-              <div class="chat-composer-actions">
-                <a-button
-                  v-if="loading"
-                  class="chat-send-btn chat-stop-btn"
-                  icon="stop"
-                  @click="handleStop">
-                  {{ $t('aice.aiproxy.playground.chat.stop') }}
-                </a-button>
-                <a-button
-                  v-else
-                  type="primary"
-                  class="chat-send-btn"
-                  icon="send"
-                  :disabled="!canSubmit"
-                  @click="handleSend">
-                  {{ $t('ai.mcp.send') }}
-                </a-button>
-              </div>
+              <textarea
+                ref="mcpComposerInput"
+                v-model="inputMessage"
+                class="mcp-composer-native"
+                rows="1"
+                :disabled="loading || mcpNeedsRoutingUpdate"
+                :aria-label="mcpComposerPlaceholder"
+                @input="syncMcpComposerHeight"
+                @keydown="handleMcpComposerKeydown" />
             </div>
+            <div
+              class="mcp-composer-footer"
+              @mousedown="onMcpComposerSurfaceMouseDown">
+              <a-tooltip
+                v-if="showMcpComposerConfig && !isAdminMode"
+                :title="$t('ai.mcp.agent_config_admin_only')">
+                <span class="mcp-composer-config-btn-wrap">
+                  <button type="button" class="mcp-composer-config-btn" disabled>
+                    <icon type="setting" class="mcp-composer-config-btn__icon" />
+                    <span class="mcp-composer-config-btn__text">{{ $t('ai.mcp.composer_config') }}</span>
+                  </button>
+                </span>
+              </a-tooltip>
+              <button
+                v-else-if="showMcpComposerConfig"
+                type="button"
+                class="mcp-composer-config-btn"
+                :disabled="loading"
+                @click.stop="$emit('config')">
+                <icon type="setting" class="mcp-composer-config-btn__icon" />
+                <span class="mcp-composer-config-btn__text">{{ $t('ai.mcp.composer_config') }}</span>
+              </button>
+              <div class="mcp-composer-footer-spacer" />
+              <button
+                type="button"
+                class="mcp-composer-clear"
+                :disabled="loading || !hasMcpClearableHistory"
+                @click="handleMcpClearMessages">
+                {{ $t('ai.mcp.clear_messages') }}
+              </button>
+              <button
+                type="button"
+                class="mcp-composer-action"
+                :class="{ 'is-ready': mcpCanSubmit, 'is-stop': loading }"
+                :disabled="!loading && !mcpCanSubmit"
+                :aria-label="loading ? $t('common.cancel') : $t('ai.mcp.send')"
+                @click="onMcpComposerAction">
+                <span v-if="loading" class="mcp-composer-stop-mark" />
+                <icon v-else type="agent-send" class="mcp-composer-action-send" />
+              </button>
+            </div>
+          </div>
+        </div>
+        <div v-else class="chat-input-area">
+          <a-textarea
+            v-model="inputMessage"
+            :placeholder="chatTestInputPlaceholder"
+            :auto-size="{ minRows: 2, maxRows: 6 }"
+            @keydown.ctrl.enter="handleSend"
+            @keydown.meta.enter="handleSend"
+            :disabled="loading || mcpNeedsRoutingUpdate" />
+          <div class="input-actions">
+            <a-button
+              v-if="loading"
+              type="danger"
+              @click="handleStop">
+              {{ $t('aice.aiproxy.playground.chat.stop') }}
+            </a-button>
+            <a-button
+              v-else
+              type="primary"
+              :disabled="!inputMessage.trim() || !canSend"
+              @click="handleSend">
+              {{ $t('ai.mcp.send') }}
+            </a-button>
+            <a-button
+              v-if="messages.length > 0"
+              :disabled="loading"
+              @click="handleClear">
+              {{ $t('ai.mcp.clear') }}
+            </a-button>
           </div>
         </div>
       </div>
 
       <chat-params-sidebar
-        v-if="isChatTest && showParams"
+        v-if="isChatTest"
         :temperature.sync="chatTemperature"
         :top-p.sync="chatTopP"
         :max-tokens.sync="chatMaxTokens"
-        :system-prompt.sync="systemPrompt"
         @update:temperature="onChatParamsChange"
         @update:topP="onChatParamsChange"
-        @update:maxTokens="onChatParamsChange"
-        @update:systemPrompt="onChatParamsChange"
-        @close="showParams = false"
-        @reset="handleResetParams" />
+        @update:maxTokens="onChatParamsChange" />
     </div>
   </div>
 </template>
 
 <script>
+import { mapGetters } from 'vuex'
 import VueMarkdown from 'vue-markdown'
 import WindowsMixin from '@/mixins/windows'
+import { Manager } from '@/utils/manager'
 import { resolveModelCategoryFromList } from '@Ai/constants/aiModelCategory'
 import { getAiproxyVirtualKeySelectParams } from '@Ai/constants/aiproxyResources'
-import { revealVirtualKey } from '@Ai/utils/aiproxyVirtualKeyApi'
 import {
   buildAnthropicChatTestRequestConfig,
   buildChatTestRequestConfig,
@@ -295,8 +309,6 @@ import {
   appendAnthropicStreamLine,
   extractAnthropicResponseText,
 } from '@Ai/utils/anthropicStream'
-import { hasPermission } from '@/utils/auth'
-import { extractAiproxyError } from '@Ai/utils/aiproxyFormat'
 import { extractUpstreamErrorMessage, splitThinkingContent, normalizeMarkdownTables } from '@Ai/utils/chatContent'
 import {
   buildDeploymentClientModelOptions,
@@ -309,6 +321,8 @@ import {
 import { buildChatCodeSnippets } from '@Ai/utils/playgroundCode'
 import PlaygroundViewCode from '@Ai/sections/ResourcePlayground/PlaygroundViewCode.vue'
 import ChatParamsSidebar from './ParamsSidebar.vue'
+
+const MCP_GREETING_TOOLS_TOKEN = '[[tools]]'
 
 export default {
   name: 'AiChat',
@@ -344,6 +358,11 @@ export default {
       type: String,
       default: '',
     },
+    /** Navbar 抽屉会话：输入框底栏展示配置入口（对齐 v3） */
+    showMcpComposerConfig: {
+      type: Boolean,
+      default: false,
+    },
   },
   data () {
     return {
@@ -356,9 +375,6 @@ export default {
       selectedVirtualKeyId: '',
       selectedVirtualKey: '',
       virtualKeyExtraOpts: [],
-      virtualKeyRevealError: '',
-      virtualKeyFetchPromise: null,
-      virtualKeyRequestSeq: 0,
       endpointUrl: '',
       endpointLoading: false,
       virtualKeyLoading: false,
@@ -372,24 +388,19 @@ export default {
       chatModelOptions: [],
       chatModelsLoading: false,
       systemPrompt: '',
-      showParams: true,
+      systemPromptPanel: [],
       chatTemperature: 1,
       chatTopP: 1,
       chatMaxTokens: undefined,
     }
   },
   computed: {
+    ...mapGetters(['isAdminMode']),
     isMcpResource () {
       return this.mode === 'mcpResource'
     },
     isChatTest () {
       return this.mode === 'chatTest'
-    },
-    canRevealVirtualKey () {
-      return hasPermission({ key: 'ai_virtual_keys_perform_reveal' })
-    },
-    selectedVirtualKeyKnown () {
-      return !!this.selectedVirtualKey && !isPlaceholderApiKey(`Bearer ${this.selectedVirtualKey}`)
     },
     chatCodeSnippets () {
       if (!this.isChatTest) {
@@ -403,7 +414,7 @@ export default {
         .slice(-6)
       return buildChatCodeSnippets({
         endpoint: this.endpointUrl,
-        virtualKey: this.selectedVirtualKey || '<YOUR_API_KEY>',
+        virtualKey: this.selectedVirtualKey || '<API Key>',
         model: model || 'your-model',
         messages: historyMsgs.length ? historyMsgs : undefined,
         system: this.systemPrompt,
@@ -414,43 +425,65 @@ export default {
         contextWindow: selectedOpt?.contextWindow,
       })
     },
-    showWelcome () {
-      return this.isChatTest && this.messages.length === 0 && !this.loading
-    },
-    welcomeSamples () {
-      return [1, 2, 3].map(i => this.$t(`aice.aiproxy.playground.chat.sample_prompt_${i}`))
+    // 已有增量内容时不再盖「思考中」，否则用户会感觉整段一次性返回
+    showThinking () {
+      if (!this.loading) return false
+      if (this.streamingMessageIndex < 0) return true
+      const msg = this.messages[this.streamingMessageIndex]
+      return !(msg && msg.content)
     },
     canSend () {
       if (this.mcpNeedsRoutingUpdate) return false
       if (this.isChatTest) return !!this.chatTestConfig
       return true
     },
-    composerDisabled () {
-      return this.loading || this.mcpNeedsRoutingUpdate
-    },
-    canSubmit () {
-      return !this.loading && !!String(this.inputMessage || '').trim() && this.canSend
-    },
-    composerHint () {
-      if (this.mcpNeedsRoutingUpdate) {
-        return this.$t('ai.mcp.update_routing_required_hint')
-      }
-      if (this.isChatTest && !this.canSend) {
-        return this.chatTestConfigMissingReason || this.$t('ai.mcp.chat_test.api_key_required')
-      }
-      return this.$t('aice.aiproxy.playground.chat.shortcut_hint')
-    },
-    composerHintWarning () {
-      return this.mcpNeedsRoutingUpdate || (this.isChatTest && !this.canSend)
-    },
     mcpNeedsRoutingUpdate () {
       return this.isMcpResource && !String(this.data?.aiproxy_routing_id || '').trim()
     },
-    chatTestInputPlaceholder () {
-      if (this.isChatTest) {
-        return this.$t('aice.aiproxy.playground.chat.input_placeholder')
+    mcpGreetingBase () {
+      return this.$t('ai.mcp.greeting')
+    },
+    mcpGreetingIntroFull () {
+      return `${this.mcpGreetingBase}${this.$t('ai.mcp.greeting_tools_suffix')}`
+    },
+    mcpIntroParts () {
+      const full = this.mcpGreetingIntroFull
+      if (!full.includes(MCP_GREETING_TOOLS_TOKEN)) return null
+      const idx = full.indexOf(MCP_GREETING_TOOLS_TOKEN)
+      return {
+        before: full.slice(0, idx),
+        after: full.slice(idx + MCP_GREETING_TOOLS_TOKEN.length),
+      }
+    },
+    mcpToolsLinkLabel () {
+      const count = this.mcpTools.length
+      return this.$t('ai.mcp.tools_inline', { count })
+    },
+    mcpComposerPlaceholder () {
+      if (this.mcpNeedsRoutingUpdate) {
+        return this.$t('ai.mcp.update_routing_required_hint')
       }
       return this.$t('ai.mcp.input_placeholder')
+    },
+    mcpComposerIdle () {
+      return !String(this.inputMessage || '').trim()
+    },
+    mcpCanSubmit () {
+      return !this.loading && !!String(this.inputMessage || '').trim() && this.canSend
+    },
+    hasMcpClearableHistory () {
+      return this.messages.some(
+        m => !m.isIntro && (m.role === 'user' || (m.role === 'assistant' && String(m.content || '').trim())),
+      )
+    },
+    chatTestInputPlaceholder () {
+      if (this.mcpNeedsRoutingUpdate) {
+        return this.$t('ai.mcp.update_routing_required_hint')
+      }
+      if (!this.isChatTest || this.canSend) {
+        return this.$t('ai.mcp.input_placeholder')
+      }
+      return this.chatTestConfigMissingReason || this.$t('ai.mcp.chat_test.api_key_required')
     },
     chatTestConfigMissingReason () {
       if (!this.isChatTest || this.canSend) return ''
@@ -460,9 +493,7 @@ export default {
       if (this.virtualKeyLoading || this.endpointLoading) {
         return this.$t('common.loading')
       }
-      if (!this.selectedVirtualKeyKnown) {
-        if (this.virtualKeyRevealError) return this.virtualKeyRevealError
-        if (!this.canRevealVirtualKey) return this.$t('aice.aiproxy.virtual_key_unavailable_hint')
+      if (!this.selectedVirtualKey) {
         return this.$t('ai.mcp.chat_test.api_key_required')
       }
       if (!this.getChatTestModel()) {
@@ -484,7 +515,6 @@ export default {
       return {
         placeholder: this.$t('aice.llm_deployment.chat_test_select_vk'),
         allowClear: true,
-        loading: this.virtualKeyLoading,
       }
     },
     chatProtocolOptions () {
@@ -493,11 +523,19 @@ export default {
         { value: 'anthropic', label: this.$t('aice.aiproxy.protocol.anthropic') },
       ]
     },
+    showChatModelSelect () {
+      return this.chatModelOptions.length > 0
+    },
   },
   watch: {
     initialVirtualKeyId (val) {
       if (this.isChatTest && val) {
-        this.applyInitialVirtualKey(val)
+        this.applyInitialVirtualKey(val, this.initialVirtualKey)
+      }
+    },
+    initialVirtualKey (val) {
+      if (this.isChatTest && this.initialVirtualKeyId && val) {
+        this.applyInitialVirtualKey(this.initialVirtualKeyId, val)
       }
     },
     initialChatModel (val) {
@@ -539,6 +577,11 @@ export default {
       }
     },
   },
+  mounted () {
+    if (this.isMcpResource) {
+      this.$nextTick(() => this.syncMcpComposerHeight())
+    }
+  },
   created () {
     if (this.isMcpResource) {
       this.initGreetingMessage()
@@ -547,7 +590,7 @@ export default {
       this.loadChatTestEndpoint()
       this.loadChatTestModels()
       if (this.initialVirtualKeyId) {
-        this.applyInitialVirtualKey(this.initialVirtualKeyId)
+        this.applyInitialVirtualKey(this.initialVirtualKeyId, this.initialVirtualKey)
       }
     }
   },
@@ -558,7 +601,8 @@ export default {
     initGreetingMessage () {
       const greetingMessage = {
         role: 'assistant',
-        content: this.$t('ai.mcp.greeting'),
+        content: this.mcpGreetingBase,
+        isIntro: true,
         time: new Date(),
       }
       this.messages.push(greetingMessage)
@@ -610,12 +654,15 @@ export default {
       }
       this.messages.push(userMessage)
       this.inputMessage = ''
+      if (this.isMcpResource) {
+        this.syncMcpComposerHeight()
+      }
       this.loading = true
 
       const assistantMessage = {
         role: 'assistant',
         content: '',
-        ...(this.isChatTest ? { model: this.getChatTestModel(), reasoning: '', rawContent: '' } : {}),
+        ...(this.isChatTest ? { reasoning: '', rawContent: '' } : {}),
         time: new Date(),
       }
       this.messages.push(assistantMessage)
@@ -624,11 +671,9 @@ export default {
       const userMessageIndex = assistantMessageIndex - 1
       let history = []
       if (this.isMcpResource) {
-        const greetingText = this.$t('ai.mcp.greeting')
         history = this.messages
           .slice(0, userMessageIndex)
-          .filter(m => !m.isError)
-          .filter(m => !(m.role === 'assistant' && m.content === greetingText))
+          .filter(m => !m.isError && !m.isIntro)
           .slice(-6)
       } else {
         const greetingText = this.$t('ai.mcp.greeting')
@@ -1026,6 +1071,10 @@ export default {
       if (item.name) {
         this.virtualKeyExtraOpts = [{ id: item.id, name: item.name }]
       }
+      if (item.virtual_key) {
+        this.selectedVirtualKey = item.virtual_key
+        this.applyChatTestConfig()
+      }
     },
     resolveVirtualKeyId (id) {
       if (!id) return ''
@@ -1034,67 +1083,56 @@ export default {
       }
       return String(id).trim()
     },
-    onVirtualKeyChange (id) {
+    async onVirtualKeyChange (id) {
       const virtualKeyId = this.resolveVirtualKeyId(id)
-      this.virtualKeyRequestSeq += 1
-      this.selectedVirtualKeyId = virtualKeyId
-      this.selectedVirtualKey = ''
-      this.virtualKeyRevealError = ''
-      this.virtualKeyFetchPromise = null
-      this.virtualKeyLoading = false
       if (!virtualKeyId) {
+        this.selectedVirtualKey = ''
         this.virtualKeyExtraOpts = []
         this.applyChatTestConfig()
-        return Promise.resolve('')
+        return
       }
-      return this.fetchVirtualKeySecret(virtualKeyId)
+      if (
+        this.selectedVirtualKey &&
+        !isPlaceholderApiKey(`Bearer ${this.selectedVirtualKey}`) &&
+        this.resolveVirtualKeyId(this.selectedVirtualKeyId) === virtualKeyId
+      ) {
+        this.applyChatTestConfig()
+        return
+      }
+      await this.fetchVirtualKeySecret(virtualKeyId)
     },
     async fetchVirtualKeySecret (id) {
       const virtualKeyId = this.resolveVirtualKeyId(id)
       if (!virtualKeyId) {
         this.selectedVirtualKey = ''
         this.virtualKeyExtraOpts = []
-        this.virtualKeyRevealError = ''
-        this.virtualKeyFetchPromise = null
         this.applyChatTestConfig()
-        return ''
+        return
       }
-      if (!this.canRevealVirtualKey) {
-        this.selectedVirtualKey = ''
-        this.virtualKeyRevealError = this.$t('aice.aiproxy.virtual_key_unavailable_hint')
-        this.applyChatTestConfig()
-        return ''
-      }
-      const seq = ++this.virtualKeyRequestSeq
+      const cachedVirtualKey = this.selectedVirtualKey
       this.virtualKeyLoading = true
-      this.selectedVirtualKey = ''
-      this.virtualKeyRevealError = ''
-      this.applyChatTestConfig()
-      const task = Promise.resolve().then(async () => {
-        try {
-          const entry = await revealVirtualKey(virtualKeyId)
-          if (seq !== this.virtualKeyRequestSeq) return ''
-          this.selectedVirtualKey = entry.secret
-          if (entry.name) {
-            this.virtualKeyExtraOpts = [{ id: virtualKeyId, name: entry.name }]
-          }
-          return entry.secret
-        } catch (e) {
-          if (seq === this.virtualKeyRequestSeq) {
-            this.selectedVirtualKey = ''
-            this.virtualKeyRevealError = extractAiproxyError(e) || this.$t('aice.aiproxy.reveal_failed')
-          }
-          return ''
-        } finally {
-          if (seq === this.virtualKeyRequestSeq) {
-            this.virtualKeyLoading = false
-            this.virtualKeyFetchPromise = null
-          }
-          this.applyChatTestConfig()
+      try {
+        const manager = new Manager('ai_virtual_keys')
+        const { data } = await manager.get({
+          id: virtualKeyId,
+          params: getAiproxyVirtualKeySelectParams(this, {}, this.isChatTest ? this.data : null),
+        })
+        this.selectedVirtualKey = data?.virtual_key || cachedVirtualKey || ''
+        if (data?.id && data?.name) {
+          this.virtualKeyExtraOpts = [{
+            id: data.id,
+            name: data.name,
+          }]
         }
-      })
-      this.virtualKeyFetchPromise = task
-      return task
+      } catch (e) {
+        if (!cachedVirtualKey) {
+          this.selectedVirtualKey = ''
+          this.virtualKeyExtraOpts = []
+        }
+      } finally {
+        this.virtualKeyLoading = false
+        this.applyChatTestConfig()
+      }
     },
     applyChatTestConfig () {
       const model = this.getChatTestModel()
@@ -1127,32 +1165,6 @@ export default {
         this.applyChatTestConfig()
       }
     },
-    handleResetParams () {
-      this.chatTemperature = 1
-      this.chatTopP = 1
-      this.chatMaxTokens = undefined
-      this.systemPrompt = ''
-      this.onChatParamsChange()
-    },
-    handleComposerKeydown (event) {
-      if (!event || event.isComposing || event.keyCode === 229) return
-      if (event.key !== 'Enter') return
-      if (event.shiftKey) return
-      if (!this.canSubmit) return
-      event.preventDefault()
-      this.handleSend()
-    },
-    selectSamplePrompt (sample) {
-      const text = String(sample || '').trim()
-      if (!text) return
-      this.inputMessage = text
-      this.$nextTick(() => {
-        const input = this.$refs.composerInput
-        if (input && typeof input.focus === 'function') {
-          input.focus()
-        }
-      })
-    },
     handleStop () {
       this.abortRequest()
     },
@@ -1178,11 +1190,18 @@ export default {
         this.$message.error(this.$t('aice.aiproxy.playground.chat.copy_failed'))
       }
     },
-    applyInitialVirtualKey (virtualKeyId) {
+    async applyInitialVirtualKey (virtualKeyId, virtualKey = '') {
       const id = this.resolveVirtualKeyId(virtualKeyId)
-      if (!id) return Promise.resolve('')
-      this.virtualKeyExtraOpts = []
-      return this.onVirtualKeyChange(id)
+      if (!id) return
+      this.selectedVirtualKeyId = id
+      if (virtualKey) {
+        this.selectedVirtualKey = virtualKey
+      }
+      if (!virtualKey) {
+        await this.fetchVirtualKeySecret(id)
+        return
+      }
+      this.applyChatTestConfig()
     },
     abortRequest () {
       if (this.abortController) {
@@ -1200,6 +1219,61 @@ export default {
       //   this.initChatTestGreetingMessage()
       // }
       this.abortRequest()
+    },
+    handleMcpClearMessages () {
+      this.handleClear()
+      if (this.isMcpResource) {
+        this.initGreetingMessage()
+        this.syncMcpComposerHeight()
+      }
+    },
+    handleMcpComposerKeydown (event) {
+      if (!event || event.isComposing || event.keyCode === 229) return
+      if (event.key !== 'Enter') return
+      if (event.shiftKey) return
+      if (!this.mcpCanSubmit && !this.loading) return
+      event.preventDefault()
+      if (this.loading) {
+        this.handleStop()
+        return
+      }
+      this.handleSend()
+    },
+    onMcpComposerAction () {
+      if (this.loading) {
+        this.handleStop()
+        return
+      }
+      this.handleSend()
+    },
+    onMcpComposerSurfaceMouseDown (event) {
+      if (!event) return
+      const target = event.target
+      if (target && target.closest && target.closest('button')) return
+      const tag = String((target && target.tagName) || '').toUpperCase()
+      if (tag === 'TEXTAREA') return
+      event.preventDefault()
+      this.focusMcpComposerInput()
+    },
+    focusMcpComposerInput () {
+      this.$nextTick(() => {
+        const el = this.$refs.mcpComposerInput
+        if (el && typeof el.focus === 'function') {
+          el.focus()
+        }
+      })
+    },
+    syncMcpComposerHeight () {
+      this.$nextTick(() => {
+        const el = this.$refs.mcpComposerInput
+        if (!el) return
+        const lineHeight = 22
+        const maxHeight = lineHeight * 8
+        el.style.height = `${lineHeight}px`
+        const next = Math.min(el.scrollHeight, maxHeight)
+        el.style.height = `${next}px`
+        el.style.overflowY = el.scrollHeight > maxHeight ? 'auto' : 'hidden'
+      })
     },
     scrollToBottom () {
       const container = this.$refs.messagesContainer
@@ -1232,129 +1306,20 @@ export default {
 <style lang="less" scoped>
 @import '~@/styles/less/theme.less';
 
+@mcp-chat-link: #1677ff;
+@mcp-chat-link-hover: #4096ff;
+
 .mcp-chat-container {
   display: flex;
   flex-direction: column;
   height: 100%;
-  min-height: 0;
-  overflow: hidden;
-  background: #f6f8fb;
-  color: rgba(0, 0, 0, 0.85);
-}
-
-.chat-header {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 60px;
-  padding: 10px 16px;
-  background: #fff;
-  border-bottom: 1px solid #eceff3;
-
-  h3 {
-    margin: 0;
-    font-size: 16px;
-    font-weight: 600;
-    color: rgba(0, 0, 0, 0.85);
-  }
-}
-
-.chat-header-title {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
-
-.chat-toolbar {
-  display: flex;
-  align-items: flex-end;
-  gap: 12px;
-  width: 100%;
-  flex-wrap: wrap;
-}
-
-.chat-toolbar-field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-
-  &--model {
-    flex: 1 1 200px;
-  }
-
-  &--protocol {
-    flex: 0 0 auto;
-  }
-
-  &--vk {
-    flex: 1.2 1 190px;
-  }
-}
-
-.chat-toolbar-label {
-  font-size: 12px;
-  line-height: 1.2;
-  color: rgba(0, 0, 0, 0.5);
-  white-space: nowrap;
-}
-
-.chat-test-model-select,
-.chat-test-vk-select {
-  width: 100%;
-  min-width: 0;
-}
-
-.chat-test-protocol-select {
-  display: flex;
-
-  /deep/ .ant-radio-button-wrapper {
-    height: 32px;
-    line-height: 30px;
-    padding: 0 12px;
-    font-size: 13px;
-  }
-}
-
-.chat-toolbar-error {
-  color: #ff4d4f;
-  font-size: 12px;
-  line-height: 1.2;
-}
-
-.chat-toolbar-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: none;
-  padding-bottom: 1px;
-
-  .chat-toolbar-icon-btn {
-    width: 32px;
-    height: 32px;
-    padding: 0;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .chat-view-code-btn {
-    height: 32px;
-    padding: 0 12px;
-    display: inline-flex;
-    align-items: center;
-  }
+  background: #f5f5f5;
 }
 
 .chat-body {
   display: flex;
   flex: 1;
   min-height: 0;
-  overflow: hidden;
-  position: relative;
 }
 
 .chat-body--with-params {
@@ -1367,601 +1332,110 @@ export default {
   flex: 1;
   min-width: 0;
   min-height: 0;
-  position: relative;
 }
 
-.chat-messages {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 20px 20px 8px;
-}
-
-.chat-messages-inner {
-  width: 100%;
-  max-width: 920px;
-  min-height: 100%;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-}
-
-.chat-welcome {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 32px 12px 24px;
-}
-
-.chat-welcome-icon {
-  width: 56px;
-  height: 56px;
-  border-radius: 16px;
-  background: linear-gradient(135deg, #e6f4ff, #d6e9ff);
-  color: @primary-color;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 28px;
-  margin-bottom: 16px;
-}
-
-.chat-welcome-title {
-  margin: 0 0 8px;
-  font-size: 20px;
-  font-weight: 600;
-  color: rgba(0, 0, 0, 0.85);
-}
-
-.chat-welcome-desc {
-  margin: 0 0 14px;
-  max-width: 520px;
-  font-size: 13px;
-  line-height: 1.6;
-  color: rgba(0, 0, 0, 0.55);
-}
-
-.chat-welcome-model {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 20px;
-  font-size: 12px;
-  color: rgba(0, 0, 0, 0.5);
-}
-
-.chat-welcome-model-label {
-  white-space: nowrap;
-}
-
-.chat-welcome-samples {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
-  max-width: 680px;
-  margin-bottom: 14px;
-}
-
-.chat-welcome-sample {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 14px;
-  max-width: 100%;
-  border: 1px solid #e5e9f0;
-  border-radius: 10px;
+.chat-system-prompt {
   background: #fff;
-  color: rgba(0, 0, 0, 0.75);
-  font-size: 13px;
-  line-height: 1.4;
-  text-align: left;
-  cursor: pointer;
-  transition: all 0.2s;
+  border-bottom: 1px solid #e8e8e8;
+  padding: 0 8px;
 
-  &:hover {
-    border-color: fade(@primary-color, 45%);
-    color: @primary-color;
-    box-shadow: 0 2px 8px fade(@primary-color, 10%);
+  /deep/ .ant-collapse-borderless {
+    background: transparent;
   }
 
-  .anticon {
-    font-size: 11px;
-    color: rgba(0, 0, 0, 0.35);
-    flex-shrink: 0;
+  /deep/ .ant-collapse-item {
+    border-bottom: none;
   }
 
-  &:hover .anticon {
-    color: @primary-color;
+  /deep/ .ant-collapse-header {
+    padding: 8px 12px !important;
+    font-size: 13px;
+  }
+
+  /deep/ .ant-collapse-content-box {
+    padding: 0 12px 12px !important;
   }
 }
 
-.chat-welcome-hint {
+.chat-view-code-btn {
+  flex-shrink: 0;
+  margin-left: auto;
+  align-self: flex-end;
+}
+
+.chat-header {
   display: flex;
+  justify-content: space-between;
   align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  color: #d48806;
-}
+  padding: 16px 0;
+  background: #fff;
+  border-bottom: 1px solid #e8e8e8;
 
-.message-item {
-  display: flex;
-  align-items: flex-start;
-  margin-bottom: 22px;
-
-  &.user {
-    justify-content: flex-end;
-
-    .message-content {
-      max-width: 78%;
-      margin-left: 80px;
-      padding: 10px 14px;
-      background: #eaf3ff;
-      color: rgba(0, 0, 0, 0.85);
-      border-radius: 12px 12px 4px 12px;
-    }
-
-    .message-text {
-      line-height: 1.65;
-    }
-
-    .message-footer {
-      margin-top: 4px;
-    }
-
-    .message-time,
-    .message-copy-btn {
-      color: rgba(0, 0, 0, 0.45);
-    }
+  h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 500;
   }
 
-  &.assistant {
-    .message-avatar {
-      width: 30px;
-      height: 30px;
-      border-radius: 50%;
-      background: #eef5ff;
-      color: @primary-color;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      margin-top: 2px;
+  .chat-test-header-config {
+    flex: 1;
+    max-width: 760px;
+    margin-left: 16px;
+    display: flex;
+    gap: 16px;
+    align-items: flex-end;
+    flex-wrap: wrap;
 
-      .message-avatar-ai {
-        font-size: 16px;
-        color: @primary-color;
+    .chat-test-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .chat-test-field-label {
+      font-size: 12px;
+      color: var(--color-text-2, rgba(0, 0, 0, 0.65));
+      white-space: nowrap;
+      line-height: 1.2;
+    }
+
+    .chat-test-protocol-select {
+      width: 160px;
+      flex-shrink: 0;
+    }
+
+    .chat-test-vk-model {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      gap: 16px;
+      align-items: flex-end;
+    }
+
+    .chat-test-field-vk {
+      flex: 4 1 0;
+      min-width: 0;
+
+      .chat-test-vk-select {
+        width: 100%;
+        min-width: 0;
       }
     }
 
-    .message-content {
-      flex: 1;
+    .chat-test-vk-model:not(:has(.chat-test-field-model)) .chat-test-field-vk {
+      flex: 0 0 40%;
+    }
+
+    .chat-test-field-model {
+      flex: 6 1 0;
       min-width: 0;
-      margin-left: 12px;
-      padding: 0;
-      background: transparent;
+
+      .chat-test-model-select {
+        width: 100%;
+        min-width: 0;
+      }
     }
   }
-
-  &.is-error .message-content {
-    background: #fff2f0;
-    border: 1px solid #ffccc7;
-    border-radius: 8px;
-    padding: 10px 12px;
-  }
-}
-
-.message-meta {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  min-height: 20px;
-  margin-bottom: 4px;
-}
-
-.message-sender {
-  font-size: 13px;
-  font-weight: 600;
-  color: rgba(0, 0, 0, 0.78);
-}
-
-.message-streaming-state {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 12px;
-  color: @primary-color;
-}
-
-.message-reasoning {
-  margin: 6px 0 10px;
-  border: 1px solid #e9edf2;
-  border-radius: 8px;
-  background: #fafbfc;
-  overflow: hidden;
-}
-
-.reasoning-toggle {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  width: 100%;
-  padding: 8px 10px;
-  border: 0;
-  background: transparent;
-  color: rgba(0, 0, 0, 0.55);
-  font-size: 12px;
-  text-align: left;
-  cursor: pointer;
-
-  &:hover {
-    color: rgba(0, 0, 0, 0.8);
-  }
-}
-
-.reasoning-arrow {
-  font-size: 10px;
-  color: rgba(0, 0, 0, 0.4);
-}
-
-.reasoning-content {
-  padding: 8px 12px 10px;
-  border-top: 1px solid #eef1f5;
-  max-height: 320px;
-  overflow-y: auto;
-  font-size: 12px;
-  line-height: 1.6;
-  color: rgba(0, 0, 0, 0.55);
-}
-
-.message-text {
-  font-size: 14px;
-  line-height: 1.7;
-  overflow-wrap: anywhere;
-  word-break: normal;
-
-  .stream-plain {
-    margin: 0;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-    word-break: normal;
-    font-family: inherit;
-    font-size: inherit;
-  }
-
-  /deep/ p:first-child,
-  /deep/ h1:first-child,
-  /deep/ h2:first-child,
-  /deep/ h3:first-child,
-  /deep/ h4:first-child,
-  /deep/ h5:first-child,
-  /deep/ h6:first-child,
-  /deep/ ul:first-child,
-  /deep/ ol:first-child,
-  /deep/ blockquote:first-child,
-  /deep/ pre:first-child,
-  /deep/ table:first-child {
-    margin-top: 0;
-  }
-
-  /deep/ p:last-child,
-  /deep/ h1:last-child,
-  /deep/ h2:last-child,
-  /deep/ h3:last-child,
-  /deep/ h4:last-child,
-  /deep/ h5:last-child,
-  /deep/ h6:last-child,
-  /deep/ ul:last-child,
-  /deep/ ol:last-child,
-  /deep/ blockquote:last-child,
-  /deep/ pre:last-child,
-  /deep/ table:last-child {
-    margin-bottom: 0;
-  }
-
-  /deep/ h1,
-  /deep/ h2,
-  /deep/ h3,
-  /deep/ h4,
-  /deep/ h5,
-  /deep/ h6 {
-    margin: 16px 0 8px;
-    font-weight: 600;
-    line-height: 1.4;
-    color: rgba(0, 0, 0, 0.85);
-  }
-
-  /deep/ h1 { font-size: 1.5em; }
-  /deep/ h2 { font-size: 1.3em; }
-  /deep/ h3 { font-size: 1.1em; }
-
-  /deep/ p {
-    margin: 8px 0;
-  }
-
-  /deep/ ul,
-  /deep/ ol {
-    margin: 8px 0;
-    padding-left: 24px;
-  }
-
-  /deep/ li {
-    margin: 4px 0;
-  }
-
-  /deep/ blockquote {
-    margin: 10px 0;
-    padding: 4px 12px;
-    border-left: 3px solid #c9d4e3;
-    background: #f8fafc;
-    color: rgba(0, 0, 0, 0.6);
-  }
-
-  /deep/ code {
-    padding: 2px 5px;
-    background: #f2f4f7;
-    border: 1px solid #e5e9f0;
-    border-radius: 4px;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-    font-size: 0.9em;
-    color: #b42318;
-  }
-
-  /deep/ pre {
-    margin: 12px 0;
-    padding: 12px 14px;
-    background: #1f242c;
-    border-radius: 8px;
-    overflow-x: auto;
-    color: #e6edf3;
-
-    code {
-      padding: 0;
-      border: 0;
-      background: transparent;
-      color: inherit;
-      font-size: 13px;
-      line-height: 1.6;
-    }
-  }
-
-  /deep/ a {
-    color: @primary-color;
-    text-decoration: none;
-
-    &:hover {
-      text-decoration: underline;
-    }
-  }
-
-  /deep/ table {
-    border-collapse: collapse;
-    margin: 12px 0;
-    width: 100%;
-    overflow-x: auto;
-    display: block;
-    border: 1px solid #e8ecf1;
-    border-radius: 6px;
-    background: #fff;
-    font-size: 13px;
-    line-height: 1.5;
-
-    th,
-    td {
-      border: 1px solid #e8ecf1;
-      padding: 8px 12px;
-      text-align: left;
-      white-space: nowrap;
-      vertical-align: top;
-    }
-
-    th {
-      background: #f7f9fc;
-      font-weight: 600;
-      color: rgba(0, 0, 0, 0.85);
-    }
-
-    tr:nth-child(even) td {
-      background: #fcfdff;
-    }
-  }
-
-  /deep/ hr {
-    margin: 16px 0;
-    border: none;
-    border-top: 1px solid #e8ecf1;
-  }
-
-  /deep/ img {
-    max-width: 100%;
-    height: auto;
-    border-radius: 6px;
-    margin: 8px 0;
-  }
-}
-
-.message-item.is-error .message-text {
-  color: #cf1322;
-}
-
-.message-thinking {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 2px 0;
-  font-size: 13px;
-  color: rgba(0, 0, 0, 0.5);
-}
-
-.thinking-dots {
-  display: inline-flex;
-  gap: 4px;
-
-  i {
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    background: @primary-color;
-    opacity: 0.35;
-    animation: chat-thinking-bounce 1.2s infinite ease-in-out;
-
-    &:nth-child(2) {
-      animation-delay: 0.15s;
-    }
-
-    &:nth-child(3) {
-      animation-delay: 0.3s;
-    }
-  }
-}
-
-@keyframes chat-thinking-bounce {
-  0%,
-  80%,
-  100% {
-    opacity: 0.25;
-    transform: translateY(0);
-  }
-
-  40% {
-    opacity: 1;
-    transform: translateY(-2px);
-  }
-}
-
-.message-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: 6px;
-  min-height: 22px;
-}
-
-.message-time {
-  font-size: 12px;
-  color: rgba(0, 0, 0, 0.38);
-}
-
-.message-copy-btn {
-  padding: 0;
-  height: auto;
-  font-size: 12px;
-  color: rgba(0, 0, 0, 0.45);
-  opacity: 0;
-  transition: opacity 0.2s;
-
-  .anticon {
-    font-size: 12px;
-    margin-right: 4px;
-  }
-
-  &:hover {
-    color: @primary-color;
-  }
-}
-
-.message-item:hover .message-copy-btn,
-.message-item.is-streaming .message-copy-btn {
-  opacity: 1;
-}
-
-.chat-composer-wrap {
-  flex: none;
-  padding: 8px 20px 16px;
-}
-
-.chat-composer {
-  max-width: 920px;
-  margin: 0 auto;
-  padding: 10px 12px 8px;
-  background: #fff;
-  border: 1px solid #dfe4ea;
-  border-radius: 12px;
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
-  transition: border-color 0.2s, box-shadow 0.2s;
-
-  &:focus-within {
-    border-color: fade(@primary-color, 65%);
-    box-shadow: 0 0 0 2px fade(@primary-color, 10%), 0 2px 10px rgba(15, 23, 42, 0.06);
-  }
-
-  &.is-disabled {
-    opacity: 0.9;
-  }
-
-  /deep/ textarea {
-    padding: 2px 2px 4px;
-    border: 0 !important;
-    box-shadow: none !important;
-    resize: none;
-    background: transparent;
-    font-size: 14px;
-    line-height: 1.6;
-    color: rgba(0, 0, 0, 0.85);
-  }
-}
-
-.chat-composer-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 4px;
-}
-
-.chat-composer-hint {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  font-size: 12px;
-  line-height: 1.4;
-  color: rgba(0, 0, 0, 0.42);
-
-  &.is-warning {
-    color: #d48806;
-  }
-}
-
-.chat-composer-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
-.chat-send-btn {
-  height: 32px;
-  padding: 0 14px;
-  border-radius: 8px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.chat-stop-btn {
-  color: #cf1322;
-  border-color: #ffccc7;
-  background: #fff2f0;
-
-  &:hover,
-  &:focus {
-    color: #a8071a;
-    border-color: #ffa39e;
-    background: #fff1f0;
-  }
-}
-
-.mcp-chat-container > .ant-alert {
-  flex: none;
-  margin: 12px 16px 0;
 }
 
 .tools-list {
@@ -1983,7 +1457,7 @@ export default {
 
   .tool-name {
     font-weight: 500;
-    color: @primary-color;
+    color: #1890ff;
     margin-bottom: 4px;
   }
 
@@ -1994,29 +1468,629 @@ export default {
   }
 }
 
-@media (max-width: 960px) {
-  .chat-header {
-    padding: 10px 12px;
+.chat-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+
+  .message-item {
+    display: flex;
+    margin-bottom: 16px;
+
+    &.user {
+      flex-direction: row-reverse;
+
+      .message-content {
+        background: #1890ff;
+        color: #fff;
+        margin-right: 12px;
+        margin-left: 60px;
+      }
+    }
+
+    &.assistant {
+      .message-content {
+        background: #fff;
+        margin-left: 12px;
+        margin-right: 60px;
+      }
+    }
+
+    .message-avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #f0f0f0;
+      flex-shrink: 0;
+
+      .anticon {
+        font-size: 16px;
+        color: #666;
+      }
+
+      .message-avatar-ai {
+        font-size: 18px;
+        color: #666;
+      }
+    }
+
+    .message-content {
+      padding: 12px 16px;
+      border-radius: 8px;
+      max-width: 85%;
+      word-wrap: break-word;
+
+      .message-reasoning {
+        display: flex;
+        align-items: flex-start;
+        gap: 6px;
+        margin-bottom: 12px;
+        padding-bottom: 12px;
+        border-bottom: 1px dashed #e8e8e8;
+
+        .reasoning-arrow {
+          flex-shrink: 0;
+          margin-top: 4px;
+          color: #bbb;
+          font-size: 10px;
+          cursor: pointer;
+        }
+
+        .reasoning-content {
+          flex: 1;
+          min-width: 0;
+          font-size: 12px;
+          line-height: 1.5;
+          color: #999;
+          cursor: pointer;
+          overflow: hidden;
+          display: -webkit-box;
+          -webkit-line-clamp: 1;
+          -webkit-box-orient: vertical;
+        }
+
+        &.is-expanded .reasoning-content {
+          display: block;
+          overflow: visible;
+          -webkit-line-clamp: unset;
+          color: #666;
+        }
+      }
+
+      .message-text {
+        line-height: 1.6;
+        overflow-wrap: anywhere;
+        word-break: normal;
+
+        .stream-plain {
+          margin: 0;
+          white-space: pre-wrap;
+          overflow-wrap: anywhere;
+          word-break: normal;
+          font-family: inherit;
+          font-size: inherit;
+        }
+
+        /deep/ h1, /deep/ h2, /deep/ h3, /deep/ h4, /deep/ h5, /deep/ h6 {
+          margin: 12px 0 8px 0;
+          font-weight: 600;
+          line-height: 1.4;
+        }
+
+        /deep/ h1 { font-size: 1.5em; }
+        /deep/ h2 { font-size: 1.3em; }
+        /deep/ h3 { font-size: 1.1em; }
+
+        /deep/ p {
+          margin: 8px 0;
+        }
+
+        /deep/ ul, /deep/ ol {
+          margin: 8px 0;
+          padding-left: 24px;
+        }
+
+        /deep/ li {
+          margin: 4px 0;
+        }
+
+        /deep/ blockquote {
+          margin: 8px 0;
+          padding: 8px 16px;
+          border-left: 4px solid #ddd;
+          background: #f5f5f5;
+          color: #666;
+        }
+
+        /deep/ code {
+          padding: 2px 6px;
+          background: #f5f5f5;
+          border-radius: 3px;
+          font-family: 'Courier New', monospace;
+          font-size: 0.9em;
+        }
+
+        /deep/ pre {
+          margin: 12px 0;
+          padding: 12px;
+          background: #f5f5f5;
+          border-radius: 4px;
+          overflow-x: auto;
+
+          code {
+            padding: 0;
+            background: transparent;
+          }
+        }
+
+        /deep/ a {
+          color: #1890ff;
+          text-decoration: none;
+
+          &:hover {
+            text-decoration: underline;
+          }
+        }
+
+        /deep/ table {
+          border-collapse: collapse;
+          margin: 12px 0;
+          width: 100%;
+          overflow-x: auto;
+          display: block;
+          border: 1px solid #e8e8e8;
+          border-radius: 4px;
+          background: #fff;
+          font-size: 13px;
+          line-height: 1.5;
+
+          th,
+          td {
+            border: 1px solid #e8e8e8;
+            padding: 8px 12px;
+            text-align: left;
+            white-space: nowrap;
+            vertical-align: top;
+          }
+
+          th {
+            background: #fafafa;
+            font-weight: 600;
+            color: rgba(0, 0, 0, 0.85);
+          }
+
+          tr:nth-child(even) td {
+            background: #fcfcfc;
+          }
+        }
+
+        /deep/ hr {
+          margin: 16px 0;
+          border: none;
+          border-top: 1px solid #e8e8e8;
+        }
+
+        /deep/ img {
+          max-width: 100%;
+          height: auto;
+          border-radius: 4px;
+          margin: 8px 0;
+        }
+      }
+
+      .message-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-top: 4px;
+      }
+
+      .message-time {
+        font-size: 12px;
+        opacity: 0.7;
+      }
+
+      .message-copy-btn {
+        padding: 0;
+        height: auto;
+        font-size: 12px;
+        opacity: 0.85;
+      }
+    }
+
+    &.user .message-copy-btn {
+      color: rgba(255, 255, 255, 0.9);
+    }
+  }
+}
+
+.chat-input-area {
+  padding: 16px 0;
+  background: #fff;
+  border-top: 1px solid #e8e8e8;
+
+  .input-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 8px;
+  }
+}
+
+.mcp-chat-container.is-mcp-resource {
+  min-height: 0;
+  height: 100%;
+  background: transparent;
+
+  .chat-body {
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .chat-main {
+    flex: 1;
+    min-height: 0;
+  }
+
+  &.is-mcp-navbar-drawer .chat-messages {
+    padding-top: 4px;
   }
 
   .chat-messages {
-    padding: 16px 12px 8px;
+    padding: 12px 16px 8px;
+
+    .message-item {
+      &.assistant .message-content {
+        background: #f5f5f5;
+        color: rgba(0, 0, 0, 0.88);
+        border: 1px solid #f0f0f0;
+      }
+
+      &.user .message-content {
+        background: @primary-color;
+        color: #fff;
+        border: none;
+
+        .message-time {
+          color: rgba(255, 255, 255, 0.72);
+        }
+
+        .message-copy-btn--text {
+          color: rgba(255, 255, 255, 0.88);
+
+          &:hover {
+            color: #fff;
+          }
+        }
+      }
+
+      &.is-error .message-content {
+        background: #fff2f0;
+        border: 1px solid #ffccc7;
+        color: rgba(0, 0, 0, 0.88);
+
+        .message-text,
+        .stream-plain {
+          color: @error-color;
+        }
+      }
+
+      .message-avatar {
+        background: #f0f0f0;
+
+        .anticon,
+        .message-avatar-ai {
+          color: rgba(0, 0, 0, 0.45);
+        }
+      }
+
+      &.user .message-avatar {
+        background: fade(@primary-color, 14%);
+
+        .anticon {
+          color: @primary-color;
+        }
+      }
+
+      .message-time {
+        color: rgba(0, 0, 0, 0.45);
+        opacity: 1;
+      }
+
+      .message-copy-btn--text {
+        padding: 0;
+        border: none;
+        background: transparent;
+        font-size: 12px;
+        line-height: 1.5;
+        color: rgba(0, 0, 0, 0.45);
+        cursor: pointer;
+
+        &:hover {
+          color: rgba(0, 0, 0, 0.65);
+        }
+      }
+
+      .message-text /deep/ a {
+        color: @mcp-chat-link;
+
+        &:hover {
+          color: @mcp-chat-link-hover;
+        }
+      }
+    }
+
+    .message-intro-greeting {
+      color: rgba(0, 0, 0, 0.88);
+    }
+  }
+}
+
+.mcp-chat-alert {
+  flex-shrink: 0;
+  margin: 12px 16px 0;
+}
+
+.message-intro-greeting {
+  line-height: 1.6;
+  font-size: 14px;
+  color: rgba(0, 0, 0, 0.85);
+}
+
+.mcp-tools-inline-link {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  line-height: inherit;
+  color: @mcp-chat-link;
+  cursor: pointer;
+  vertical-align: baseline;
+
+  &:hover,
+  &:focus {
+    color: @mcp-chat-link-hover;
+    text-decoration: underline;
+  }
+}
+
+.mcp-composer-wrap {
+  flex-shrink: 0;
+  padding: 4px 16px 14px;
+  background: transparent;
+}
+
+.mcp-composer {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 12px;
+  min-height: 54px;
+  border: 1px solid #e8e8e8;
+  border-radius: 18px;
+  background: #fff;
+  color: rgba(0, 0, 0, 0.85);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+
+  &:focus-within {
+    border-color: #e8e8e8;
+    box-shadow: none;
   }
 
-  .chat-composer-wrap {
-    padding: 8px 12px 12px;
+  &--idle {
+    .mcp-composer-input-wrap {
+      height: 22px;
+      min-height: 22px;
+      max-height: 22px;
+    }
+
+    .mcp-composer-native {
+      height: 22px !important;
+      max-height: 22px !important;
+      overflow: hidden !important;
+    }
+  }
+}
+
+.mcp-composer-input-wrap {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  cursor: text;
+}
+
+.mcp-composer-placeholder-hint {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 22px;
+  line-height: 22px;
+  font-size: 14px;
+  color: rgba(0, 0, 0, 0.4);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  user-select: none;
+}
+
+.mcp-composer-native {
+  position: relative;
+  z-index: 2;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 22px;
+  max-height: 176px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  outline: none;
+  resize: none;
+  overflow: hidden;
+  background: transparent;
+  box-shadow: none;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 22px;
+  color: rgba(0, 0, 0, 0.85);
+
+  &::-webkit-resizer {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
   }
 
-  .chat-params-sidebar {
-    position: absolute;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 10;
-    width: 280px;
-    max-width: 86%;
-    height: 100%;
-    box-shadow: -4px 0 16px rgba(15, 23, 42, 0.12);
+  &:focus {
+    outline: none;
+    box-shadow: none;
   }
+
+  &:disabled {
+    cursor: not-allowed;
+    color: rgba(0, 0, 0, 0.25);
+    background: transparent;
+  }
+}
+
+.mcp-composer-footer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 28px;
+  cursor: text;
+}
+
+.mcp-composer-footer-spacer {
+  flex: 1 1 auto;
+  min-width: 8px;
+}
+
+.mcp-composer-config-btn-wrap {
+  display: inline-flex;
+}
+
+.mcp-composer-config-btn {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 28px;
+  margin: 0;
+  padding: 0 2px;
+  border: none;
+  background: transparent;
+  font-size: 11px;
+  line-height: 1;
+  color: rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  transition: color 0.15s ease, opacity 0.15s ease;
+
+  &:hover:not(:disabled) {
+    color: rgba(0, 0, 0, 0.65);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+  }
+}
+
+.mcp-composer-config-btn__icon {
+  width: 12px !important;
+  height: 12px !important;
+  font-size: 12px !important;
+}
+
+.mcp-composer-config-btn__text {
+  font-size: 11px;
+}
+
+.mcp-composer-clear {
+  flex-shrink: 0;
+  height: 28px;
+  margin: 0;
+  padding: 0 2px;
+  border: none;
+  background: transparent;
+  font-size: 12px;
+  line-height: 28px;
+  color: rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  position: relative;
+  z-index: 1;
+  transition: color 0.15s ease, opacity 0.15s ease;
+
+  &:hover:not(:disabled) {
+    color: rgba(0, 0, 0, 0.65);
+  }
+
+  &:disabled {
+    color: rgba(0, 0, 0, 0.25);
+    cursor: not-allowed;
+  }
+}
+
+.mcp-composer-action {
+  flex-shrink: 0;
+  position: relative;
+  z-index: 1;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: not-allowed;
+  color: rgba(0, 0, 0, 0.3);
+  background: #f0f0f0;
+  transition: background 0.2s ease, color 0.2s ease, transform 0.15s ease;
+
+  &.is-ready,
+  &.is-stop {
+    cursor: pointer;
+    color: #fff;
+    background: @primary-color;
+  }
+
+  &.is-ready:hover,
+  &.is-stop:hover {
+    filter: brightness(1.06);
+  }
+
+  &.is-ready:active,
+  &.is-stop:active {
+    transform: scale(0.96);
+  }
+
+  &[disabled]:not(.is-stop) {
+    cursor: not-allowed;
+  }
+}
+
+.mcp-composer-stop-mark {
+  display: block;
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+.mcp-composer-action-send {
+  font-size: 18px;
+  line-height: 1;
 }
 </style>

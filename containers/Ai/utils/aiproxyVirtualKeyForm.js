@@ -23,6 +23,13 @@ export function normalizeRouteIds (list) {
   return out
 }
 
+/** 未返回或空的 authorized_route_ids 视为授权全部路由 */
+export function virtualKeyAllowsAllRoutes (record = {}) {
+  if (!record || typeof record !== 'object') return true
+  if (record.allow_all_routes === true) return true
+  return normalizeRouteIds(record.authorized_route_ids).length === 0
+}
+
 export function sameRouteIds (a, b) {
   const left = normalizeRouteIds(a).slice().sort()
   const right = normalizeRouteIds(b).slice().sort()
@@ -37,11 +44,11 @@ export function virtualKeyFormFromData (data = {}) {
   const quotaAmount = quota && quota.unit === 'tokens' && Number(quota.amount) > 0
     ? Number(quota.amount)
     : undefined
-  const hasAllowAllRoutes = Object.prototype.hasOwnProperty.call(source, 'allow_all_routes')
+  const routeIds = normalizeRouteIds(source.authorized_route_ids || source.route_ids)
   return {
     generate_name: '',
-    allow_all_routes: hasAllowAllRoutes ? source.allow_all_routes === true : true,
-    route_ids: normalizeRouteIds(source.authorized_route_ids || source.route_ids),
+    allow_all_routes: virtualKeyAllowsAllRoutes(source),
+    route_ids: routeIds,
     expires_at: normalizeDateInput(data.expires_at),
     max_tokens_per_request: limits.max_tokens_per_request || undefined,
     requests_per_minute: limits.requests_per_minute || undefined,

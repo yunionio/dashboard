@@ -176,6 +176,64 @@ export function mergeRouteTargets (existingTargets = [], selectedModelIds = [], 
   })
 }
 
+function formatRouteTargetWeightShare (weight, totalWeight) {
+  const total = Number(totalWeight)
+  if (!Number.isFinite(total) || total <= 0) return '0%'
+  const w = Number(weight)
+  const safe = Number.isFinite(w) && w > 0 ? w : 1
+  const pct = Math.round((safe / total) * 1000) / 10
+  return Number.isInteger(pct) ? `${pct}%` : `${pct.toFixed(1)}%`
+}
+
+/**
+ * 按优先级分组展示路由目标顺序：跨级用 →；同级多模型用名（权重%）；仅一个优先级档时不加【】。
+ */
+export function formatRouteTargetsOrderSummary (targets = [], resolveModelName = id => id || '-') {
+  const rows = (Array.isArray(targets) ? targets : [])
+    .filter(item => item && String(item.ai_model_id || '').trim())
+  if (!rows.length) return '-'
+
+  const sorted = rows.slice().sort((a, b) => {
+    const pa = Number(a.priority)
+    const pb = Number(b.priority)
+    const na = Number.isFinite(pa) ? pa : 0
+    const nb = Number.isFinite(pb) ? pb : 0
+    return na - nb
+  })
+
+  const groups = []
+  sorted.forEach(item => {
+    const priority = Number.isFinite(Number(item.priority)) ? Number(item.priority) : 0
+    const last = groups[groups.length - 1]
+    if (!last || last.priority !== priority) {
+      groups.push({ priority, items: [item] })
+    } else {
+      last.items.push(item)
+    }
+  })
+
+  const singleTier = groups.length === 1
+  const segments = groups.map(({ items }) => {
+    if (items.length === 1) {
+      return resolveModelName(items[0])
+    }
+    const totalWeight = items.reduce((sum, it) => {
+      const w = Number(it.weight)
+      return sum + (Number.isFinite(w) && w > 0 ? w : 1)
+    }, 0)
+    const parts = items.map(it => {
+      const name = resolveModelName(it)
+      const w = Number(it.weight)
+      const safeWeight = Number.isFinite(w) && w > 0 ? w : 1
+      return `${name}（${formatRouteTargetWeightShare(safeWeight, totalWeight)}）`
+    })
+    const joined = parts.join('，')
+    return singleTier ? joined : `【${joined}】`
+  })
+
+  return segments.join(' → ')
+}
+
 export function buildRouteTargetsPayload (targets = []) {
   return (targets || [])
     .filter(item => item && String(item.ai_model_id || '').trim())
