@@ -1,3 +1,5 @@
+import { isGlobalMcpAgentConfigured } from '@/utils/globalMcpAgent'
+
 const isOpenSourceEdition = state => !process.env.VUE_APP_IS_PRIVATE || state.app.isSysCE
 
 const DEFAULT_THEME_COLOR = '#1890FF'
@@ -48,4 +50,8 @@ export default {
   projectTags: state => state.projectTags,
   globalSetting: state => state.globalSetting,
   isSysCE: state => state.app.isSysCE,
+  globalMcpAgentConfigured: (state) => {
+    const agent = state.common.globalMcpAgentDetail || state.common.globalMcpAgent
+    return isGlobalMcpAgentConfigured(agent)
+  },
 }

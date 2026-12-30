@@ -1,9 +1,5 @@
 <template>
   <div class="route-targets-editor">
-    <div class="route-target-rule-hint">
-      <a-icon type="info-circle" class="route-target-rule-icon" />
-      <span>{{ $t('aice.aiproxy.route_targets_priority_weight_hint') }}</span>
-    </div>
     <div class="route-targets-table">
       <div class="routing-binding-labels">
         <span>{{ $t('aice.aiproxy.route_target_provider_type') }}</span>
@@ -11,7 +7,7 @@
         <span>{{ $t('aice.aiproxy.model') }}</span>
         <span :title="$t('aice.aiproxy.target_priority')">{{ $t('aice.aiproxy.target_priority_short') }}</span>
         <span :title="$t('aice.aiproxy.target_weight')">{{ $t('aice.aiproxy.target_weight_short') }}</span>
-        <span />
+        <span class="route-target-actions-col" />
       </div>
       <div class="route-targets-table-body">
         <div
@@ -23,7 +19,10 @@
         <a-select
           :value="rowProviderKind(item) || undefined"
           option-label-prop="label"
+          :dropdown-match-select-width="false"
+          dropdown-class-name="route-target-select-dropdown"
           :placeholder="$t('aice.aiproxy.route_target_provider_type_placeholder')"
+          class="route-target-select"
           style="width: 100%"
           @change="v => onProviderTypeChange(index, v)">
           <a-select-option
@@ -43,8 +42,11 @@
           allow-clear
           option-filter-prop="label"
           option-label-prop="label"
+          :dropdown-match-select-width="false"
+          dropdown-class-name="route-target-select-dropdown"
           :disabled="!rowProviderKind(item)"
           :placeholder="$t('aice.aiproxy.route_target_provider_placeholder')"
+          class="route-target-select"
           style="width: 100%"
           @change="v => onProviderChange(index, v)">
           <a-select-option
@@ -89,8 +91,11 @@
           allow-clear
           option-filter-prop="label"
           option-label-prop="label"
+          :dropdown-match-select-width="false"
+          dropdown-class-name="route-target-select-dropdown"
           :disabled="!rowProviderId(item)"
           :placeholder="modelPlaceholder(item)"
+          class="route-target-select"
           style="width: 100%"
           @change="v => onModelChange(index, v)">
           <a-select-option
@@ -165,25 +170,35 @@
       </div>
       <div class="route-target-actions">
         <a-button
-          shape="circle"
-          icon="plus"
-          size="small"
-          class="route-target-add-btn"
-          :disabled="normalizedTargets.length >= maxTargets"
-          :title="$t('aice.aiproxy.route_target_add_next')"
-          @click="addTargetAfter(index)" />
-        <a-button
+          v-if="normalizedTargets.length > 1"
           shape="circle"
           icon="minus"
           size="small"
           class="route-target-remove-btn"
           :title="$t('table.action.delete')"
           @click="removeTarget(index)" />
-        </div>
       </div>
+      </div>
+      </div>
+      <div class="route-target-rule-hint">
+        <a-icon type="info-circle" class="route-target-rule-icon" />
+        <span>{{ $t('aice.aiproxy.route_targets_priority_weight_hint') }}</span>
       </div>
       <div class="route-target-order-summary">
         {{ $t('aice.aiproxy.route_targets_order_summary', [orderSummary]) }}
+      </div>
+      <div :class="appendBtnWrapClass">
+        <a-tooltip :title="appendBtnTooltip">
+          <a-button
+            type="dashed"
+            class="route-target-append-btn"
+            :block="appendButtonBlock"
+            :disabled="appendDisabled"
+            @click="appendTarget">
+            <a-icon type="plus" class="mr-1" />
+            {{ $t('aice.aiproxy.add_model_binding') }}
+          </a-button>
+        </a-tooltip>
       </div>
     </div>
   </div>
@@ -193,7 +208,11 @@
 import { aiModelCategoryI18nKey, normalizeAiModelCategory } from '@Ai/constants/aiModelCategory'
 import { formatContextWindow } from '@Ai/utils/aiproxyFormat'
 import { getModelIcon, getModelIconLabel } from '@Ai/utils/index'
-import { ROUTE_TARGET_SOURCE, routeModelReasonLabelKey } from '@Ai/utils/aiproxyRouteCreate'
+import {
+  ROUTE_TARGET_SOURCE,
+  formatRouteTargetsOrderSummary,
+  routeModelReasonLabelKey,
+} from '@Ai/utils/aiproxyRouteCreate'
 import AiproxyProviderIcon from '@Ai/components/AiproxyProviderIcon'
 
 export default {
@@ -213,6 +232,10 @@ export default {
     maxTargets: {
       type: Number,
       default: 32,
+    },
+    appendButtonBlock: {
+      type: Boolean,
+      default: false,
     },
   },
   data () {
@@ -269,22 +292,23 @@ export default {
       if (!rows.length) return [this.blankTarget()]
       return rows.map((item, index) => this.normalizeRow(item, index))
     },
+    appendDisabled () {
+      return this.normalizedTargets.length >= this.maxTargets
+    },
+    appendBtnTooltip () {
+      return this.appendDisabled ? this.$t('aice.aiproxy.models_too_many') : ''
+    },
+    appendBtnWrapClass () {
+      return [
+        'route-target-append-btn-wrap',
+        { 'route-target-append-btn-wrap--block': this.appendButtonBlock },
+      ]
+    },
     orderSummary () {
-      const rows = this.normalizedTargets
-        .filter(item => item && item.ai_model_id)
-        .sort((a, b) => {
-          const pa = Number(a.priority)
-          const pb = Number(b.priority)
-          const na = Number.isFinite(pa) ? pa : 0
-          const nb = Number.isFinite(pb) ? pb : 0
-          return na - nb
-        })
-      return rows.map(item => {
+      return formatRouteTargetsOrderSummary(this.normalizedTargets, (item) => {
         const model = this.modelById(item.ai_model_id)
-        const name = (model && (model.model_key || model.name)) || item.ai_model_id || '-'
-        const priority = Number.isFinite(Number(item.priority)) ? Number(item.priority) : 0
-        return `${name}(${priority})`
-      }).join(' → ') || '-'
+        return (model && (model.model_key || model.name)) || item.ai_model_id || '-'
+      })
     },
   },
   methods: {
@@ -507,6 +531,14 @@ export default {
       })
       this.emitTargets(next)
     },
+    appendTarget () {
+      const index = this.normalizedTargets.length - 1
+      if (index >= 0) {
+        this.addTargetAfter(index)
+        return
+      }
+      this.emitTargets([this.blankTarget()])
+    },
     removeTarget (index) {
       const next = this.normalizedTargets.filter((_, idx) => idx !== index)
       this.emitTargets(next)
@@ -520,7 +552,7 @@ export default {
   display: flex;
   align-items: flex-start;
   gap: 6px;
-  margin-bottom: 8px;
+  margin: 12px 0 6px;
   color: rgba(0, 0, 0, 0.45);
   font-size: 12px;
   line-height: 1.5;
@@ -530,35 +562,34 @@ export default {
   color: rgba(0, 0, 0, 0.35);
 }
 .route-targets-table {
-  border: 1px solid #e8e8e8;
-  border-radius: 4px;
-  overflow: hidden;
-  background: #fff;
+  margin-bottom: 4px;
 }
 .routing-binding-labels {
   display: grid;
-  grid-template-columns: minmax(120px, 0.55fr) minmax(160px, 1fr) minmax(200px, 1.3fr) 92px 88px 76px;
+  grid-template-columns: minmax(120px, 0.55fr) minmax(160px, 1fr) minmax(200px, 1.3fr) 92px 88px 40px;
   gap: 12px;
-  padding: 10px 14px;
-  border-bottom: 1px solid #f0f0f0;
-  background: #fafafa;
+  padding: 0;
+  margin-bottom: 2px;
   font-size: 12px;
+  line-height: 1.25;
   color: rgba(0, 0, 0, 0.45);
+}
+.route-targets-table-body {
+  margin-top: 0;
+}
+.route-target-actions-col {
+  width: 40px;
 }
 .route-target-card {
   display: grid;
-  grid-template-columns: minmax(120px, 0.55fr) minmax(160px, 1fr) minmax(200px, 1.3fr) 92px 88px 76px;
+  grid-template-columns: minmax(120px, 0.55fr) minmax(160px, 1fr) minmax(200px, 1.3fr) 92px 88px 40px;
   gap: 12px;
   align-items: start;
-  padding: 12px 14px;
-  border-bottom: 1px solid #f0f0f0;
-  background: #fff;
-  transition: background 0.15s;
-  &:hover {
-    background: #fafafa;
-  }
+  padding: 0 0 8px;
+  margin-bottom: 8px;
   &:last-child {
-    border-bottom: 0;
+    margin-bottom: 0;
+    padding-bottom: 0;
   }
 }
 .route-target-field-cell {
@@ -567,8 +598,13 @@ export default {
 .route-target-field-label {
   display: none;
   font-size: 12px;
+  line-height: 1.25;
   color: rgba(0, 0, 0, 0.45);
-  margin-bottom: 4px;
+  margin-bottom: 2px;
+}
+.route-target-field-cell ::v-deep .ant-select,
+.route-target-field-cell ::v-deep .ant-input-number {
+  margin-top: 0;
 }
 .route-target-option {
   display: flex;
@@ -654,18 +690,35 @@ export default {
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  gap: 8px;
   min-height: 32px;
   padding-top: 1px;
 }
 .route-target-order-summary {
-  padding: 9px 14px;
-  border-top: 1px solid #f0f0f0;
-  background: #fafafa;
-  color: rgba(0, 0, 0, 0.6);
+  margin: 0 0 10px;
+  color: rgba(0, 0, 0, 0.45);
   font-size: 12px;
   line-height: 1.6;
   word-break: break-all;
+}
+.route-target-append-btn-wrap {
+  display: inline-block;
+  margin-top: 4px;
+}
+.route-target-append-btn-wrap--block {
+  display: block;
+  width: 100%;
+}
+.route-target-append-btn-wrap--block ::v-deep .ant-tooltip-open {
+  display: block;
+  width: 100%;
+}
+.route-target-append-btn-wrap--block .route-target-append-btn {
+  min-width: 0;
+  width: 100%;
+}
+.route-target-append-btn {
+  min-width: 160px;
+  width: auto;
 }
 @media (max-width: 1200px) {
   .routing-binding-labels {
@@ -678,5 +731,41 @@ export default {
     align-self: end;
     padding-bottom: 2px;
   }
+}
+
+/* 下拉层挂到 body，需非 scoped */
+</style>
+
+<style lang="less">
+.route-target-select-dropdown.ant-select-dropdown {
+  width: auto !important;
+  min-width: 220px;
+  max-width: min(640px, calc(100vw - 32px));
+}
+.route-target-select-dropdown .ant-select-dropdown-menu-item {
+  height: auto;
+  min-height: 32px;
+  overflow: visible;
+  white-space: normal;
+  line-height: 1.4;
+  padding: 8px 12px;
+}
+.route-target-select-dropdown .route-target-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  max-width: none;
+  white-space: normal;
+}
+.route-target-select-dropdown .route-target-option-main {
+  flex: 1;
+  min-width: 0;
+  max-width: none;
+}
+.route-target-select-dropdown .route-target-option-name,
+.route-target-select-dropdown .route-target-option-meta,
+.route-target-select-dropdown .route-target-option-head {
+  white-space: normal;
+  word-break: break-word;
 }
 </style>
