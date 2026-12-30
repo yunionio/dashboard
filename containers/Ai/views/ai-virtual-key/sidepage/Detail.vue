@@ -25,38 +25,18 @@
         <div v-if="quotaPct >= 90" class="text-color-help mt-1">{{ $t('aice.aiproxy.quota_low_hint') }}</div>
       </div>
     </template>
-    <a-divider orientation="left">{{ $t('aice.aiproxy.endpoint_hint') }}</a-divider>
-    <p class="text-color-help mb-2">{{ $t('aice.aiproxy.virtual_key_dual_protocol_hint') }}</p>
-    <div class="mb-3">
-      <div class="mb-1">{{ $t('aice.aiproxy.access_protocol') }}</div>
-      <a-radio-group v-model="accessProtocol" button-style="solid" size="small">
-        <a-radio-button value="openai">{{ $t('aice.aiproxy.protocol.openai') }}</a-radio-button>
-        <a-radio-button value="anthropic">{{ $t('aice.aiproxy.protocol.anthropic') }}</a-radio-button>
-      </a-radio-group>
-    </div>
-    <aiproxy-client-access-detail
-      :protocol="accessProtocol"
-      :openai-base-url="openaiBaseUrl"
-      :anthropic-base-url="anthropicBaseUrl"
-      :openai-endpoint-url="openaiEndpointUrl"
-      :anthropic-messages-url="anthropicMessagesUrl"
-      :virtual-key="virtualKey"
-      :virtual-key-ref="virtualKeyRef"
-      model="your-model" />
   </div>
 </template>
 
 <script>
 import { hasPermission } from '@/utils/auth'
 import { getEnabledTableColumn, getProjectTableColumn, getTimeTableColumn } from '@/utils/common/tableColumn'
-import AiproxyClientAccessDetail from '@Ai/sections/AiproxyClientAccessDetail'
+import WindowsMixin from '@/mixins/windows'
 import {
-  buildAnthropicBaseUrl,
-  buildAnthropicMessagesUrl,
-  buildChatCompletionsUrl,
-  buildOpenAIBaseUrl,
-  resolveAiproxyBaseUrl,
-} from '@Ai/utils/aiproxyEndpoint'
+  getAiproxyCurrentProjectId,
+  getAiproxyResourceProjectId,
+} from '@Ai/constants/aiproxyResources'
+import { openAiRoutingSidepage } from '@Ai/utils/aiproxyRoutingLinkColumns'
 import { revealVirtualKey } from '@Ai/utils/aiproxyVirtualKeyApi'
 import {
   extractAiproxyError,
@@ -64,18 +44,19 @@ import {
   quotaPercent,
   virtualKeyStatusMeta,
 } from '@Ai/utils/aiproxyFormat'
+import { fetchAiRoutingNameMap, getAiRoutingDisplayName } from '@Ai/utils/aiRoutingNames'
 
 export default {
   name: 'AiVirtualKeyDetail',
-  components: { AiproxyClientAccessDetail },
+  mixins: [WindowsMixin],
   props: {
     data: { type: Object, required: true },
     onManager: { type: Function, required: true },
   },
   data () {
     return {
-      accessProtocol: 'openai',
-      endpointBase: '',
+      aiRoutingNameMap: {},
+      routeNamesSeq: 0,
       revealedSecret: '',
       revealLoading: false,
       revealError: '',
@@ -98,6 +79,16 @@ export default {
     quotaUnitLabel () {
       const unit = this.quota && this.quota.unit === 'tokens' ? 'tokens' : 'cost'
       return this.$t(`aice.aiproxy.quota_unit.${unit}`)
+    },
+    authorizedRouteIds () {
+      return this.data.authorized_route_ids || []
+    },
+    routeProjectId () {
+      return getAiproxyResourceProjectId(this.data) || getAiproxyCurrentProjectId(this)
+    },
+    routeNamesLoadKey () {
+      if (this.data.allow_all_routes) return ''
+      return `${this.data.id || ''}:${this.routeProjectId}:${this.authorizedRouteIds.join(',')}`
     },
     baseInfo () {
       return [
@@ -176,24 +167,6 @@ export default {
         getTimeTableColumn(),
       ]
     },
-    virtualKey () {
-      return this.revealedSecret || '<YOUR_API_KEY>'
-    },
-    virtualKeyRef () {
-      return this.data.name || this.data.id || '<virtual-key>'
-    },
-    openaiBaseUrl () {
-      return this.endpointBase ? buildOpenAIBaseUrl(this.endpointBase) : ''
-    },
-    anthropicBaseUrl () {
-      return this.endpointBase ? buildAnthropicBaseUrl(this.endpointBase) : ''
-    },
-    openaiEndpointUrl () {
-      return this.endpointBase ? buildChatCompletionsUrl(this.endpointBase) : ''
-    },
-    anthropicMessagesUrl () {
-      return this.endpointBase ? buildAnthropicMessagesUrl(this.endpointBase) : ''
-    },
   },
   watch: {
     'data.id' (id, prev) {
@@ -202,9 +175,12 @@ export default {
         this.revealError = ''
       }
     },
-  },
-  mounted () {
-    this.loadEndpoint()
+    routeNamesLoadKey: {
+      immediate: true,
+      handler () {
+        this.loadAuthorizedRouteNames()
+      },
+    },
   },
   beforeDestroy () {
     this.revealedSecret = ''
@@ -216,11 +192,14 @@ export default {
       }
       const ids = row.authorized_route_ids || []
       if (!ids.length) return [<span>-</span>]
-      const nodes = [<span class="mr-1">{`${this.$t('aice.aiproxy.authorized_routes_count', [ids.length])}:`}</span>]
+      const nodes = []
       ids.forEach((id, idx) => {
+        const text = getAiRoutingDisplayName({ ai_routing_id: id }, this.aiRoutingNameMap)
         nodes.push(
-          <side-page-trigger permission="ai_routings_get" name="AiRoutingSidePage" id={id} vm={this}>
-            {id}
+          <side-page-trigger
+            permission="ai_routings_get"
+            onTrigger={() => openAiRoutingSidepage(this, id, { projectId: this.routeProjectId })}>
+            {text}
           </side-page-trigger>,
         )
         if (idx !== ids.length - 1) nodes.push(<span class="mx-1">,</span>)
@@ -280,12 +259,20 @@ export default {
       return value ? this.$moment(value).format('YYYY-MM-DD HH:mm:ss') : '-'
     },
     formatQuotaAmount,
-    async loadEndpoint () {
-      try {
-        this.endpointBase = await resolveAiproxyBaseUrl(this)
-      } catch (e) {
-        this.endpointBase = ''
+    async loadAuthorizedRouteNames () {
+      const seq = ++this.routeNamesSeq
+      const ids = this.data.allow_all_routes ? [] : this.authorizedRouteIds.filter(Boolean)
+      if (!ids.length) {
+        this.aiRoutingNameMap = {}
+        return
       }
+      const map = await fetchAiRoutingNameMap(ids, {
+        vm: this,
+        projectId: this.routeProjectId,
+        useCache: false,
+      })
+      if (seq !== this.routeNamesSeq || this._isDestroyed) return
+      this.aiRoutingNameMap = map
     },
   },
 }
