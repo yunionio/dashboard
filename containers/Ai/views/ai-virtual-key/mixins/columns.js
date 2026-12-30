@@ -5,6 +5,7 @@ import {
   getTimeTableColumn,
 } from '@/utils/common/tableColumn'
 import { formatLimitsSummary, virtualKeyStatusMeta } from '@Ai/utils/aiproxyFormat'
+import { normalizeRouteIds, virtualKeyAllowsAllRoutes } from '@Ai/utils/aiproxyVirtualKeyForm'
 
 export default {
   created () {
@@ -53,17 +54,16 @@ export default {
         title: this.$t('aice.aiproxy.route_authorization'),
         minWidth: 140,
         formatter: ({ row }) => {
-          if (row.allow_all_routes) return this.$t('aice.aiproxy.allow_all_routes_short')
-          const count = (row.authorized_route_ids || []).length
-          return count ? this.$t('aice.aiproxy.authorized_routes_count', [count]) : '-'
+          if (virtualKeyAllowsAllRoutes(row)) return this.$t('aice.aiproxy.allow_all_routes_short')
+          const count = normalizeRouteIds(row.authorized_route_ids).length
+          return this.$t('aice.aiproxy.authorized_routes_count', [count])
         },
         slots: {
           default: ({ row }) => {
-            if (row.allow_all_routes) {
+            if (virtualKeyAllowsAllRoutes(row)) {
               return [<a-tag color="blue">{this.$t('aice.aiproxy.allow_all_routes_short')}</a-tag>]
             }
-            const count = (row.authorized_route_ids || []).length
-            if (!count) return [<span>-</span>]
+            const count = normalizeRouteIds(row.authorized_route_ids).length
             return [<a-tag>{this.$t('aice.aiproxy.authorized_routes_count', [count])}</a-tag>]
           },
         },

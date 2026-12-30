@@ -31,6 +31,8 @@ export default {
     globalConfig: {},
     openCloudShell: false,
     cloudShellHeight: 350,
+    globalMcpAgent: null,
+    globalMcpAgentDetail: null,
     globalServices: [],
     computeV2GlobalConfig: {},
     imageGlobalConfig: {},
@@ -111,6 +113,12 @@ export default {
     },
     SET_CLOUDSHELL_HEIGHT (state, payload) {
       state.cloudShellHeight = payload
+    },
+    SET_GLOBAL_MCP_AGENT (state, payload) {
+      state.globalMcpAgent = payload || null
+    },
+    SET_GLOBAL_MCP_AGENT_DETAIL (state, payload) {
+      state.globalMcpAgentDetail = payload || null
     },
     SET_GLOBAL_SERVICE (state, payload) {
       state.globalServices = payload
