@@ -1,53 +1,65 @@
 <template>
   <div class="resource-playground">
-    <div class="resource-playground__kinds">
-      <a-radio-group v-model="activeKind" size="small" button-style="solid" class="playground-kind-switch">
-        <a-radio-button
-          v-for="k in allKinds"
-          :key="k"
-          :value="k"
-          :disabled="!availableKinds.includes(k)">
-          {{ kindLabel(k) }}
-        </a-radio-button>
-      </a-radio-group>
-    </div>
-
     <div v-if="activeKind === 'chat'" class="resource-playground__chat">
       <ai-chat
         :key="chatKey"
         mode="chatTest"
+        chat-test-layout="playground"
         :data="data"
         :res-id="resId"
+        :playground-kinds="allKinds"
+        :playground-kind="activeKind"
+        :available-playground-kinds="availableKinds"
         :initial-virtual-key-id="initialVirtualKeyId"
         :initial-virtual-key="initialVirtualKey"
-        :initial-chat-model="initialModel" />
+        :initial-chat-model="initialModel"
+        :target-type="targetType"
+        @update:playgroundKind="onKindChange" />
     </div>
 
-    <div v-else class="resource-playground__body">
+    <div
+      v-else
+      class="resource-playground__body"
+      :class="{ 'resource-playground__body--fill': activeKind !== 'chat' }">
       <playground-toolbar
         :key="`toolbar-${activeKind}`"
         locked
+        show-scenario-select
         :kind="activeKind"
+        :all-kinds="allKinds"
+        :available-kinds="availableKinds"
         :locked-target="data"
         :locked-target-type="targetType"
         :initial-model="initialModel"
         :initial-virtual-key-id="initialVirtualKeyId"
-        @change="onToolbarChange" />
+        @update:kind="onKindChange"
+        @change="onToolbarChange">
+        <template #actions>
+          <playground-view-code
+            button-class="playground-toolbar__view-code"
+            :snippets="kindCodeSnippets" />
+        </template>
+      </playground-toolbar>
       <embedding-panel
         v-if="activeKind === 'embedding'"
-        :selection="selection" />
+        :selection="selection"
+        @code-snippets-change="onKindCodeSnippetsChange" />
       <rerank-panel
         v-else-if="activeKind === 'rerank'"
-        :selection="selection" />
+        :selection="selection"
+        @code-snippets-change="onKindCodeSnippetsChange" />
       <tts-panel
         v-else-if="activeKind === 'tts'"
-        :selection="selection" />
+        :selection="selection"
+        @code-snippets-change="onKindCodeSnippetsChange" />
       <stt-panel
         v-else-if="activeKind === 'stt'"
-        :selection="selection" />
+        :selection="selection"
+        @code-snippets-change="onKindCodeSnippetsChange" />
       <image-panel
         v-else-if="activeKind === 'image'"
-        :selection="selection" />
+        :selection="selection"
+        @code-snippets-change="onKindCodeSnippetsChange" />
     </div>
   </div>
 </template>
@@ -56,6 +68,7 @@
 import AiChat from '@Ai/sections/Chat'
 import { categoriesMatchKind } from '@Ai/utils/playgroundTargets'
 import PlaygroundToolbar from './PlaygroundToolbar'
+import PlaygroundViewCode from './PlaygroundViewCode.vue'
 import EmbeddingPanel from './EmbeddingPanel'
 import RerankPanel from './RerankPanel'
 import TtsPanel from './TtsPanel'
@@ -64,11 +77,15 @@ import ImagePanel from './ImagePanel'
 
 const ALL_KINDS = ['chat', 'embedding', 'rerank', 'tts', 'stt', 'image']
 
+/** QA：试验场全场景可切换；测完后改回 false 恢复按能力分类禁用 */
+const PLAYGROUND_UNLOCK_ALL_SCENARIOS_FOR_QA = false
+
 export default {
   name: 'ResourcePlayground',
   components: {
     AiChat,
     PlaygroundToolbar,
+    PlaygroundViewCode,
     EmbeddingPanel,
     RerankPanel,
     TtsPanel,
@@ -112,10 +129,14 @@ export default {
       allKinds: ALL_KINDS,
       activeKind: 'chat',
       selection: null,
+      kindCodeSnippets: { curl: '', python: '', node: '' },
     }
   },
   computed: {
     availableKinds () {
+      if (PLAYGROUND_UNLOCK_ALL_SCENARIOS_FOR_QA) {
+        return ALL_KINDS
+      }
       const cats = this.data?.categories
       const kinds = ALL_KINDS.filter(k => categoriesMatchKind(cats, k))
       return kinds.length ? kinds : ['chat']
@@ -136,9 +157,6 @@ export default {
     },
   },
   methods: {
-    kindLabel (kind) {
-      return this.$t(`aice.aiproxy.playground.kind.${kind}`)
-    },
     ensureActiveKind (kinds, preferred) {
       const list = Array.isArray(kinds) && kinds.length ? kinds : ['chat']
       const want = String(preferred || this.initialKind || this.activeKind || '').trim()
@@ -150,28 +168,28 @@ export default {
         this.activeKind = list[0]
       }
     },
+    onKindChange (kind) {
+      const next = String(kind || '').trim()
+      if (!next || !this.availableKinds.includes(next)) return
+      this.activeKind = next
+      this.kindCodeSnippets = { curl: '', python: '', node: '' }
+    },
     onToolbarChange (selection) {
       this.selection = selection
+    },
+    onKindCodeSnippetsChange (snippets) {
+      this.kindCodeSnippets = snippets || { curl: '', python: '', node: '' }
     },
   },
 }
 </script>
 
 <style lang="less" scoped>
-@import '~@/styles/less/theme.less';
-
 .resource-playground {
   display: flex;
   flex-direction: column;
   height: 100%;
   min-height: 0;
-
-  &__kinds {
-    flex: none;
-    display: flex;
-    flex-wrap: wrap;
-    margin-bottom: 10px;
-  }
 
   &__chat {
     flex: 1;
@@ -191,56 +209,24 @@ export default {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
-    padding-right: 2px;
-  }
-}
 
-.playground-kind-switch {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
+    &--fill {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
 
-  /deep/ .ant-radio-button-wrapper {
-    height: 30px;
-    line-height: 28px;
-    padding: 0 14px;
-    border: 1px solid transparent;
-    border-radius: 6px !important;
-    background: transparent;
-    color: rgba(0, 0, 0, 0.65);
-    font-size: 13px;
-    transition: all 0.2s;
+      > .playground-toolbar {
+        flex-shrink: 0;
+      }
 
-    &:not(:first-child)::before {
-      display: none;
+      .playground-rerank,
+      .playground-kind {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+      }
     }
-
-    &:hover {
-      color: @primary-color;
-      background: #f5f7fa;
-    }
-  }
-
-  /deep/ .ant-radio-button-wrapper-checked:not(.ant-radio-button-wrapper-disabled) {
-    color: @primary-color;
-    background: #eef5ff;
-    border-color: transparent;
-    box-shadow: none;
-    font-weight: 500;
-
-    &::before {
-      display: none;
-    }
-
-    &:hover {
-      color: @primary-color;
-      background: #e6f0ff;
-    }
-  }
-
-  /deep/ .ant-radio-button-wrapper-disabled {
-    color: rgba(0, 0, 0, 0.25);
-    background: transparent;
   }
 }
 </style>

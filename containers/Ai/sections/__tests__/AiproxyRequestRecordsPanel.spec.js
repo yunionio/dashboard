@@ -1,5 +1,5 @@
 import { shallowMount } from '@vue/test-utils'
-import AiproxyRequestRecordTable from '../AiproxyRequestRecordTable.vue'
+import AiproxyRequestRecordsPanel from '../AiproxyRequestRecordsPanel.vue'
 
 const mockCreateList = jest.fn()
 const mockFetchData = jest.fn()
@@ -35,6 +35,10 @@ jest.mock('@Ai/utils/aiproxyFormat', () => {
 jest.mock('@Ai/constants/aiproxyResources', () => ({
   getAiproxyResourceScope: () => 'system',
 }), { virtual: true })
+jest.mock('@Ai/utils/aiproxyRequestRecordListFilters', () => (
+  jest.requireActual('../../utils/aiproxyRequestRecordListFilters')
+), { virtual: true })
+jest.mock('@/components/DateTime', () => ({ name: 'DateTime', render (h) { return h('div') } }))
 jest.mock('@/utils/common/tableColumn', () => ({
   getTimeTableColumn: () => ({ field: 'started_at' }),
 }), { virtual: true })
@@ -57,7 +61,7 @@ function makeStore () {
   }
 }
 
-describe('AiproxyRequestRecordTable', () => {
+describe('AiproxyRequestRecordsPanel', () => {
   beforeEach(() => {
     mockCreateList.mockReset()
     mockFetchData.mockReset()
@@ -69,8 +73,56 @@ describe('AiproxyRequestRecordTable', () => {
     }))
   })
 
+  it('enables PageList filters and genParamsCb in list filter mode', () => {
+    const wrapper = shallowMount(AiproxyRequestRecordsPanel, {
+      provide: { inBaseSidePage: true },
+      propsData: {
+        id: 'AiRoutingRequestRecordTableForSidePage',
+        params: { route_id: 'route-1', target_id: 'target-1' },
+      },
+      mocks: {
+        $t: key => key,
+        $te: () => true,
+        $list: { createList: mockCreateList },
+        $store: makeStore(),
+      },
+      stubs: {
+        'page-list': true,
+      },
+    })
+    const options = mockCreateList.mock.calls[0][1]
+    expect(options.filterOptions.route_id).toBeUndefined()
+    expect(options.filter).toEqual({})
+    const optionParams = wrapper.vm.getRequestRecordOptionParams()
+    expect(optionParams).toEqual(expect.objectContaining({
+      scope: 'system',
+      limit: 50,
+      details: true,
+      route_id: 'route-1',
+      target_id: 'target-1',
+    }))
+    expect(optionParams.since).toBeTruthy()
+    expect(optionParams.until).toBeTruthy()
+    wrapper.vm.requestRecordApiKeyNameToId = { 'main-key': 'key-1' }
+    wrapper.vm.list.filter = { api_key_name: ['main-key'] }
+    const merged = wrapper.vm.genListFilterParams({
+      scope: 'system',
+      limit: 50,
+      details: true,
+      summary_stats: true,
+      show_fail_reason: true,
+    })
+    expect(merged.route_id).toBe('route-1')
+    expect(merged.target_id).toBe('target-1')
+    expect(merged.api_key_id).toBe('key-1')
+    expect(merged.since).toBeTruthy()
+    expect(merged.until).toBeTruthy()
+    expect(wrapper.find('page-list-stub').attributes('show-searchbox')).toBe('true')
+    wrapper.destroy()
+  })
+
   it('uses request_id as list row key and forwards route filter params', () => {
-    const wrapper = shallowMount(AiproxyRequestRecordTable, {
+    const wrapper = shallowMount(AiproxyRequestRecordsPanel, {
       provide: { inBaseSidePage: true },
       propsData: {
         id: 'AiRoutingRequestRecordTableForSidePage',
@@ -108,7 +160,7 @@ describe('AiproxyRequestRecordTable', () => {
       {},
     ]
     const fieldLists = contexts.map(params => {
-      const wrapper = shallowMount(AiproxyRequestRecordTable, {
+      const wrapper = shallowMount(AiproxyRequestRecordsPanel, {
         provide: { inBaseSidePage: true },
         propsData: {
           id: `request-records-${JSON.stringify(params)}`,
@@ -135,7 +187,7 @@ describe('AiproxyRequestRecordTable', () => {
   })
 
   it('shows request method and path and omits cost column', () => {
-    const wrapper = shallowMount(AiproxyRequestRecordTable, {
+    const wrapper = shallowMount(AiproxyRequestRecordsPanel, {
       provide: { inBaseSidePage: true },
       propsData: {
         id: 'AiRoutingRequestRecordTableForSidePage',
@@ -157,7 +209,7 @@ describe('AiproxyRequestRecordTable', () => {
     expect(requestColumn.formatter({ row: { path: '/v1/chat/completions', method: 'post' } })).toBe('POST /v1/chat/completions')
     expect(requestColumn.formatter({ row: { path: '/v1/embeddings' } })).toBe('POST /v1/embeddings')
     expect(columns.some(col => col.field === 'cost_micro')).toBe(false)
-    expect(columns.some(col => col.field === 'request_id')).toBe(false)
+    expect(columns.some(col => col.field === 'request_id')).toBe(true)
     expect(columns.some(col => col.field === 'actions')).toBe(false)
     const forwardColumn = columns.find(col => col.field === 'forward_mode')
     expect(forwardColumn).toBeTruthy()
@@ -177,6 +229,20 @@ describe('AiproxyRequestRecordTable', () => {
     expect(fields).not.toContain('target_id')
     expect(fields).not.toContain('http_status')
     expect(fields).not.toContain('error_code')
+    expect(fields).toContain('trace_id')
+    expect(fields).toContain('model_id')
+    expect(fields).toContain('provider_id')
+    expect(fields).toContain('has_fallback')
+    expect(fields).toContain('is_test')
+    const options = mockCreateList.mock.calls[0][1]
+    expect(options.hiddenColumns).toEqual(expect.arrayContaining([
+      'trace_id',
+      'has_fallback',
+    ]))
+    expect(options.hiddenColumns).not.toContain('error_code')
+    expect(options.hiddenColumns).not.toContain('request_id')
+    expect(fields.indexOf('request_id')).toBe(1)
+    expect(fields[0]).toBe('started_at')
     const credentialColumn = columns[credentialIndex]
     expect(credentialColumn.formatter({ row: { credential_name: 'main-key', credential_id: 'cred-1' } })).toBe('main-key')
     expect(credentialColumn.formatter({ row: { credential_id: 'cred-1' } })).toBe('cred-1')
@@ -230,7 +296,7 @@ describe('AiproxyRequestRecordTable', () => {
   })
 
   it('extracts the last per-attempt error message for error tooltip', () => {
-    const wrapper = shallowMount(AiproxyRequestRecordTable, {
+    const wrapper = shallowMount(AiproxyRequestRecordsPanel, {
       provide: { inBaseSidePage: true },
       propsData: {
         id: 'AiRoutingRequestRecordTableForSidePage',
@@ -268,7 +334,7 @@ describe('AiproxyRequestRecordTable', () => {
   })
 
   it('shows attempted target filter label from attempt chain rows', async () => {
-    const wrapper = shallowMount(AiproxyRequestRecordTable, {
+    const wrapper = shallowMount(AiproxyRequestRecordsPanel, {
       provide: { inBaseSidePage: true },
       propsData: {
         id: 'AiRoutingRequestRecordTableForSidePage',
@@ -303,7 +369,7 @@ describe('AiproxyRequestRecordTable', () => {
   })
 
   it('updates truncated state from list responses', () => {
-    const wrapper = shallowMount(AiproxyRequestRecordTable, {
+    const wrapper = shallowMount(AiproxyRequestRecordsPanel, {
       provide: { inBaseSidePage: true },
       propsData: {
         id: 'AiRoutingRequestRecordTableForSidePage',
@@ -327,15 +393,15 @@ describe('AiproxyRequestRecordTable', () => {
     wrapper.destroy()
   })
 
-  it('opens request detail when a row is clicked', () => {
+  it('opens request detail from the row action', () => {
     const PageListStub = {
       name: 'PageListStub',
-      props: ['rowClick'],
+      props: ['singleActions', 'showSingleActions'],
       render (h) {
         return h('div')
       },
     }
-    const wrapper = shallowMount(AiproxyRequestRecordTable, {
+    const wrapper = shallowMount(AiproxyRequestRecordsPanel, {
       provide: { inBaseSidePage: true },
       propsData: {
         id: 'AiRoutingRequestRecordTableForSidePage',
@@ -353,10 +419,12 @@ describe('AiproxyRequestRecordTable', () => {
       },
     })
     const pageList = wrapper.findComponent(PageListStub)
-    const rowClick = pageList.props('rowClick')
-    expect(typeof rowClick).toBe('function')
+    expect(pageList.props('showSingleActions')).toBe(true)
+    const actions = pageList.props('singleActions')
+    expect(actions).toHaveLength(1)
+    expect(actions[0].label).toBe('aice.aiproxy.observability.request_detail')
     const row = { request_id: 'req-1', path: '/v1/chat/completions' }
-    rowClick(row)
+    actions[0].action(row)
     expect(mockCreateDialog).toHaveBeenCalledWith('AiProxyRequestRecordDetailDialog', {
       data: row,
     })

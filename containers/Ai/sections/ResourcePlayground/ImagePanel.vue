@@ -1,176 +1,173 @@
 <template>
-  <div class="playground-image">
-    <a-card size="small" class="mb-3">
-      <div class="d-flex align-items-center justify-content-between mb-2">
-        <a-radio-group v-model="operation" size="small" button-style="solid" :disabled="loading">
-          <a-radio-button value="generate">
-            {{ $t('aice.aiproxy.playground.image.op_generate') }}
-          </a-radio-button>
-          <a-radio-button value="edit">
-            {{ $t('aice.aiproxy.playground.image.op_edit') }}
-          </a-radio-button>
-        </a-radio-group>
-        <div class="playground-doc-actions">
-          <a-button size="small" icon="delete" class="mr-2" :disabled="loading" @click="reset">
-            {{ $t('aice.aiproxy.playground.clear') }}
+  <playground-kind-layout class="playground-image">
+    <div class="playground-kind-block">
+      <div class="playground-image-top-bar">
+        <div class="playground-image-top-bar__start">
+          <a-radio-group
+            v-model="operation"
+            :disabled="loading"
+            class="playground-image-mode-group">
+            <a-radio-button value="generate">
+              {{ $t('aice.aiproxy.playground.image.op_generate') }}
+            </a-radio-button>
+            <a-radio-button value="edit">
+              {{ $t('aice.aiproxy.playground.image.op_edit') }}
+            </a-radio-button>
+          </a-radio-group>
+          <template v-if="isEdit">
+            <a-upload
+              accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
+              :show-upload-list="false"
+              :before-upload="beforeUploadSource"
+              :disabled="loading">
+              <a-button icon="upload" :disabled="loading">
+                {{ $t('aice.aiproxy.playground.image.upload_source') }}
+              </a-button>
+            </a-upload>
+            <a-button
+              v-if="sourceFile"
+              icon="delete"
+              :disabled="loading"
+              @click="clearSourceImage">
+              {{ $t('aice.aiproxy.playground.image.clear_source') }}
+            </a-button>
+          </template>
+        </div>
+        <div v-if="isEdit && sourcePreviewUrl" class="playground-image-top-bar__mask-tools">
+          <span class="playground-image__brush-label">{{ $t('aice.aiproxy.playground.image.brush_size') }}</span>
+          <a-slider
+            v-model="brushRadius"
+            class="playground-image__brush-slider"
+            :min="8"
+            :max="48"
+            :disabled="loading" />
+          <a-button :disabled="loading" @click="clearMask">
+            {{ $t('aice.aiproxy.playground.image.mask_clear') }}
           </a-button>
-          <playground-view-code :snippets="code" />
+          <a-button :disabled="loading" @click="invertMask">
+            {{ $t('aice.aiproxy.playground.image.mask_invert') }}
+          </a-button>
+          <a-button :disabled="loading" @click="exportMask">
+            {{ $t('aice.aiproxy.playground.image.mask_export') }}
+          </a-button>
+          <a-upload
+            accept="image/png,image/jpeg,.png,.jpg,.jpeg"
+            :show-upload-list="false"
+            :before-upload="beforeUploadMask"
+            :disabled="loading">
+            <a-button icon="upload" :disabled="loading">
+              {{ $t('aice.aiproxy.playground.image.mask_upload') }}
+            </a-button>
+          </a-upload>
         </div>
       </div>
 
       <template v-if="isEdit">
-        <div class="playground-field-label mb-1">{{ $t('aice.aiproxy.playground.image.source') }}</div>
-        <a-upload
-          accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
-          :before-upload="beforeUploadSource"
-          :file-list="sourceFileList"
-          :remove="onRemoveSource"
-          list-type="picture"
-          :disabled="loading">
-          <a-button icon="upload" :disabled="loading">
-            {{ $t('aice.aiproxy.playground.image.upload_source') }}
-          </a-button>
-        </a-upload>
-
         <div v-if="sourcePreviewUrl" class="playground-image__editor mt-3">
-          <div class="playground-image__editor-toolbar mb-2">
-            <span class="text-color-help mr-3">{{ $t('aice.aiproxy.playground.image.brush_hint') }}</span>
-            <span class="playground-image__brush-label mr-2">{{ $t('aice.aiproxy.playground.image.brush_size') }}</span>
-            <a-slider
-              v-model="brushRadius"
-              class="playground-image__brush-slider mr-3"
-              :min="8"
-              :max="48"
-              :disabled="loading" />
-            <a-button size="small" class="mr-2" :disabled="loading" @click="clearMask">
-              {{ $t('aice.aiproxy.playground.image.mask_clear') }}
-            </a-button>
-            <a-button size="small" class="mr-2" :disabled="loading" @click="invertMask">
-              {{ $t('aice.aiproxy.playground.image.mask_invert') }}
-            </a-button>
-            <a-button size="small" class="mr-2" :disabled="loading" @click="exportMask">
-              {{ $t('aice.aiproxy.playground.image.mask_export') }}
-            </a-button>
-            <a-upload
-              accept="image/png,image/jpeg,.png,.jpg,.jpeg"
-              :show-upload-list="false"
-              :before-upload="beforeUploadMask"
-              :disabled="loading">
-              <a-button size="small" icon="upload" :disabled="loading">
-                {{ $t('aice.aiproxy.playground.image.mask_upload') }}
-              </a-button>
-            </a-upload>
+          <div class="playground-image__editor-hint text-color-help">
+            {{ $t('aice.aiproxy.playground.image.brush_hint') }}
           </div>
-          <div
-            ref="editorWrap"
-            class="playground-image__editor-stage"
-            :style="{ width: editorWidth + 'px', height: editorHeight + 'px' }">
-            <img
-              :src="sourcePreviewUrl"
-              class="playground-image__editor-bg"
-              alt=""
-              draggable="false" />
-            <canvas
-              ref="maskCanvas"
-              class="playground-image__editor-canvas"
-              :width="editorWidth"
-              :height="editorHeight"
-              @mousedown="onBrushStart"
-              @mousemove="onBrushMove"
-              @mouseup="onBrushEnd"
-              @mouseleave="onBrushEnd"
-              @touchstart.prevent="onBrushStart"
-              @touchmove.prevent="onBrushMove"
-              @touchend.prevent="onBrushEnd" />
+          <div class="playground-image__editor-stage-wrap">
+            <div
+              ref="editorWrap"
+              class="playground-image__editor-stage"
+              :style="{ width: editorWidth + 'px', height: editorHeight + 'px' }">
+              <img
+                :src="sourcePreviewUrl"
+                class="playground-image__editor-bg"
+                alt=""
+                draggable="false" />
+              <canvas
+                ref="maskCanvas"
+                class="playground-image__editor-canvas"
+                :width="editorWidth"
+                :height="editorHeight"
+                @mousedown="onBrushStart"
+                @mousemove="onBrushMove"
+                @mouseup="onBrushEnd"
+                @mouseleave="onBrushEnd"
+                @touchstart.prevent="onBrushStart"
+                @touchmove.prevent="onBrushMove"
+                @touchend.prevent="onBrushEnd" />
+            </div>
           </div>
         </div>
       </template>
 
-      <div class="d-flex align-items-center justify-content-between mt-3 mb-1">
-        <div class="playground-field-label mb-0">{{ $t('aice.aiproxy.playground.image.prompt') }}</div>
-        <a-button size="small" icon="sync" :disabled="loading" @click="randomPrompt">
-          {{ $t('aice.aiproxy.playground.image.random_prompt') }}
-        </a-button>
+      <div class="playground-kind-section-head playground-image-prompt-head">
+        <div class="playground-section-title playground-kind-section-head__title mb-0">
+          {{ $t('aice.aiproxy.playground.image.prompt') }}
+        </div>
+        <div class="playground-kind-section-head__actions">
+          <a-button icon="sync" :disabled="loading" @click="randomPrompt">
+            {{ $t('aice.aiproxy.playground.image.random_prompt') }}
+          </a-button>
+        </div>
       </div>
-      <a-textarea
+      <playground-batch-textarea
         v-model="prompt"
-        class="playground-limited"
-        :rows="4"
         :placeholder="isEdit
           ? $t('aice.aiproxy.playground.image.edit_prompt_placeholder')
           : $t('aice.aiproxy.playground.image.prompt_placeholder')" />
-
-      <a-row :gutter="16" class="mt-3">
-        <a-col :span="8">
-          <div class="playground-field-label">{{ $t('aice.aiproxy.playground.image.size') }}</div>
-          <a-select v-model="size" style="width: 100%">
-            <a-select-option v-for="opt in sizeOptions" :key="opt" :value="opt">
-              {{ opt === 'custom' ? $t('aice.aiproxy.playground.image.size_custom') : opt }}
-            </a-select-option>
-          </a-select>
-        </a-col>
-        <a-col :span="8">
-          <div class="playground-field-label">{{ $t('aice.aiproxy.playground.image.n') }}</div>
-          <a-input-number v-model="n" :min="1" :max="4" style="width: 100%" />
-        </a-col>
-        <a-col :span="8" class="d-flex align-items-end">
-          <a-button type="primary" :loading="loading" @click="submit">
-            {{ $t('aice.aiproxy.playground.submit') }}
-          </a-button>
-        </a-col>
-      </a-row>
-
-      <a-row v-if="size === 'custom'" :gutter="16" class="mt-3">
-        <a-col :span="8">
-          <div class="playground-field-label">{{ $t('aice.aiproxy.playground.image.width') }}</div>
-          <a-input-number
-            v-model="customWidth"
-            :min="256"
-            :max="2048"
-            :step="64"
-            style="width: 100%" />
-        </a-col>
-        <a-col :span="8">
-          <div class="playground-field-label">{{ $t('aice.aiproxy.playground.image.height') }}</div>
-          <a-input-number
-            v-model="customHeight"
-            :min="256"
-            :max="2048"
-            :step="64"
-            style="width: 100%" />
-        </a-col>
-      </a-row>
-
-      <a-row :gutter="16" class="mt-3">
-        <a-col :span="8">
-          <div class="playground-field-label">{{ $t('aice.aiproxy.playground.image.seed') }}</div>
-          <a-input-number
-            v-model="seed"
-            :disabled="randomSeed"
-            :min="0"
-            :max="2147483647"
-            style="width: 100%"
-            :placeholder="$t('aice.aiproxy.playground.optional')" />
-        </a-col>
-        <a-col :span="8" class="d-flex align-items-end">
-          <a-checkbox v-model="randomSeed">
-            {{ $t('aice.aiproxy.playground.image.random_seed') }}
-          </a-checkbox>
-        </a-col>
-      </a-row>
-    </a-card>
-
-    <a-alert v-if="errorMessage" type="error" show-icon :message="errorMessage" class="mb-3" />
-
-    <a-card v-if="loading && !images.length" size="small" class="mb-3">
-      <div class="playground-image__generating">
-        <a-spin size="small" class="mr-2" />
-        <span>{{ $t('aice.aiproxy.playground.image.generating') }}</span>
+      <div class="playground-kind-main-actions">
+        <a-button type="primary" :loading="loading" @click="submit">
+          {{ $t('aice.aiproxy.playground.submit') }}
+        </a-button>
+        <a-button icon="delete" :disabled="loading" @click="clearPrompt">
+          {{ $t('aice.aiproxy.playground.image.clear_prompt') }}
+        </a-button>
       </div>
-    </a-card>
+    </div>
 
-    <template v-if="images.length">
-      <a-card size="small" class="mb-3">
+    <template #params>
+      <div class="playground-kind__params-field">
+        <div class="playground-kind__params-label">{{ $t('aice.aiproxy.playground.image.size') }}</div>
+        <a-select v-model="size" style="width: 100%">
+          <a-select-option v-for="opt in sizeOptions" :key="opt" :value="opt">
+            {{ opt === 'custom' ? $t('aice.aiproxy.playground.image.size_custom') : opt }}
+          </a-select-option>
+        </a-select>
+      </div>
+      <template v-if="size === 'custom'">
+        <div class="playground-kind__params-field">
+          <div class="playground-kind__params-label">{{ $t('aice.aiproxy.playground.image.width') }}</div>
+          <a-input-number v-model="customWidth" :min="256" :max="2048" :step="64" style="width: 100%" />
+        </div>
+        <div class="playground-kind__params-field">
+          <div class="playground-kind__params-label">{{ $t('aice.aiproxy.playground.image.height') }}</div>
+          <a-input-number v-model="customHeight" :min="256" :max="2048" :step="64" style="width: 100%" />
+        </div>
+      </template>
+      <div class="playground-kind__params-field">
+        <div class="playground-kind__params-label">{{ $t('aice.aiproxy.playground.image.n') }}</div>
+        <a-input-number v-model="n" :min="1" :max="4" style="width: 100%" />
+      </div>
+      <div class="playground-kind__params-field">
+        <div class="playground-kind__params-label">{{ $t('aice.aiproxy.playground.image.seed') }}</div>
+        <a-input-number
+          v-model="seed"
+          :disabled="randomSeed"
+          :min="0"
+          :max="2147483647"
+          style="width: 100%"
+          :placeholder="$t('aice.aiproxy.playground.optional')" />
+      </div>
+      <div class="playground-kind__params-field playground-kind__params-field--row playground-kind__params-field--last">
+        <span class="playground-kind__params-label playground-kind__params-label--inline">
+          {{ $t('aice.aiproxy.playground.image.random_seed') }}
+        </span>
+        <a-switch v-model="randomSeed" />
+      </div>
+    </template>
+
+    <template #footer>
+      <div v-if="loading && !images.length" class="playground-kind-result-card mb-3">
+        <div class="playground-image__generating">
+          <a-spin size="small" class="mr-2" />
+          <span>{{ $t('aice.aiproxy.playground.image.generating') }}</span>
+        </div>
+      </div>
+      <div v-if="images.length" class="playground-kind-result-card">
         <div class="playground-section-title mb-2">{{ $t('aice.aiproxy.playground.image.result') }}</div>
         <a-row :gutter="16">
           <a-col
@@ -203,7 +200,7 @@
             </div>
           </a-col>
         </a-row>
-      </a-card>
+      </div>
     </template>
 
     <a-modal
@@ -214,7 +211,7 @@
       @cancel="previewSrc = ''">
       <img v-if="previewSrc" :src="previewSrc" class="playground-image__preview" alt="" />
     </a-modal>
-  </div>
+  </playground-kind-layout>
 </template>
 
 <script>
@@ -236,7 +233,8 @@ import {
   srcToImageFile,
 } from '@Ai/utils/imageEditMask'
 import { uuid } from '@/utils/utils'
-import PlaygroundViewCode from './PlaygroundViewCode.vue'
+import PlaygroundKindLayout from './PlaygroundKindLayout.vue'
+import PlaygroundBatchTextarea from './PlaygroundBatchTextarea.vue'
 
 const SIZE_PRESETS = [
   '512x512',
@@ -270,7 +268,7 @@ function toImageSrc (item) {
 
 export default {
   name: 'ResourcePlaygroundImagePanel',
-  components: { PlaygroundViewCode },
+  components: { PlaygroundKindLayout, PlaygroundBatchTextarea },
   props: {
     selection: {
       type: Object,
@@ -300,6 +298,7 @@ export default {
       editorHeight: 0,
       brushing: false,
       brushRadius: 14,
+      lastBrushPoint: null,
       maskPainted: false,
     }
   },
@@ -352,6 +351,13 @@ export default {
     },
   },
   watch: {
+    code: {
+      handler (val) {
+        this.$emit('code-snippets-change', val)
+      },
+      immediate: true,
+      deep: true,
+    },
     operation () {
       this.errorMessage = ''
       this.images = []
@@ -395,12 +401,7 @@ export default {
       this.revokeSourcePreview()
       this.sourceFile = file
       this.sourcePreviewUrl = URL.createObjectURL(file)
-      this.sourceFileList = [{
-        uid: String(file.uid || Date.now()),
-        name: file.name,
-        status: 'done',
-        url: this.sourcePreviewUrl,
-      }]
+      this.sourceFileList = []
       this.$nextTick(() => this.setupEditor(file))
       return false
     },
@@ -410,7 +411,14 @@ export default {
       this.revokeSourcePreview()
       this.editorWidth = 0
       this.editorHeight = 0
+      this.maskPainted = false
       return true
+    },
+    clearSourceImage () {
+      this.onRemoveSource()
+    },
+    clearPrompt () {
+      this.prompt = ''
     },
     setupEditor (file) {
       const url = URL.createObjectURL(file)
@@ -433,34 +441,72 @@ export default {
       const canvas = this.$refs.maskCanvas
       if (!canvas) return null
       const rect = canvas.getBoundingClientRect()
+      if (!rect.width || !rect.height) return null
+      const scaleX = canvas.width / rect.width
+      const scaleY = canvas.height / rect.height
       const src = event.touches && event.touches[0] ? event.touches[0] : event
       return {
-        x: src.clientX - rect.left,
-        y: src.clientY - rect.top,
+        x: (src.clientX - rect.left) * scaleX,
+        y: (src.clientY - rect.top) * scaleY,
       }
     },
-    paintAt (point) {
+    getBrushRadius () {
+      return Number(this.brushRadius) || 14
+    },
+    paintBrushDot (point) {
       const canvas = this.$refs.maskCanvas
       if (!canvas || !point) return
       const ctx = canvas.getContext('2d')
       if (!ctx) return
+      const r = this.getBrushRadius()
       ctx.fillStyle = 'rgba(0, 0, 255, 0.3)'
       ctx.beginPath()
-      ctx.arc(point.x, point.y, Number(this.brushRadius) || 14, 0, Math.PI * 2)
+      ctx.arc(point.x, point.y, r, 0, Math.PI * 2)
       ctx.fill()
+      this.maskPainted = true
+    },
+    paintBrushSegment (from, to) {
+      const canvas = this.$refs.maskCanvas
+      if (!canvas || !to) return
+      const ctx = canvas.getContext('2d')
+      if (!ctx) return
+      const r = this.getBrushRadius()
+      ctx.strokeStyle = 'rgba(0, 0, 255, 0.3)'
+      ctx.lineWidth = r * 2
+      ctx.lineCap = 'round'
+      ctx.lineJoin = 'round'
+      ctx.beginPath()
+      if (from) {
+        ctx.moveTo(from.x, from.y)
+        ctx.lineTo(to.x, to.y)
+      } else {
+        ctx.moveTo(to.x, to.y)
+        ctx.lineTo(to.x, to.y)
+      }
+      ctx.stroke()
       this.maskPainted = true
     },
     onBrushStart (event) {
       if (this.loading) return
       this.brushing = true
-      this.paintAt(this.getBrushPoint(event))
+      const point = this.getBrushPoint(event)
+      this.paintBrushDot(point)
+      this.lastBrushPoint = point
     },
     onBrushMove (event) {
       if (!this.brushing) return
-      this.paintAt(this.getBrushPoint(event))
+      const point = this.getBrushPoint(event)
+      if (!point) return
+      if (this.lastBrushPoint) {
+        this.paintBrushSegment(this.lastBrushPoint, point)
+      } else {
+        this.paintBrushDot(point)
+      }
+      this.lastBrushPoint = point
     },
     onBrushEnd () {
       this.brushing = false
+      this.lastBrushPoint = null
     },
     clearMask () {
       const canvas = this.$refs.maskCanvas
@@ -721,7 +767,54 @@ export default {
 </script>
 
 <style lang="less" scoped>
+@import '~@/styles/less/theme.less';
 @import './playground-shared.less';
+
+.playground-image-top-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-bottom: 12px;
+}
+
+.playground-image-top-bar__start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.playground-image-top-bar__mask-tools {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.playground-image-mode-group {
+  flex: none;
+
+  ::v-deep .ant-radio-button-wrapper-checked:not(.ant-radio-button-wrapper-disabled) {
+    color: @primary-color;
+    background: #fff;
+    border-color: @primary-color;
+    box-shadow: -1px 0 0 0 @primary-color;
+
+    &::before {
+      background-color: @primary-color !important;
+    }
+  }
+
+  ::v-deep .ant-radio-button-wrapper-checked:not(.ant-radio-button-wrapper-disabled):hover {
+    color: @primary-color;
+  }
+}
 
 .playground-image__generating {
   display: flex;
@@ -760,20 +853,31 @@ export default {
   max-height: 70vh;
   object-fit: contain;
 }
-.playground-image__editor-toolbar {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-}
 .playground-image__brush-label {
   color: rgba(0, 0, 0, 0.65);
-  font-size: 12px;
+  font-size: 14px;
+  line-height: 22px;
   white-space: nowrap;
 }
+
 .playground-image__brush-slider {
   width: 120px;
   margin: 0;
 }
+
+.playground-image__editor-hint {
+  width: 100%;
+  margin-bottom: 8px;
+  font-size: 12px;
+  line-height: 20px;
+}
+
+.playground-image__editor-stage-wrap {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
 .playground-image__editor-stage {
   position: relative;
   max-width: 100%;
