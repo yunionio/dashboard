@@ -293,6 +293,7 @@ export default {
           path: '/llm-cache-service',
           meta: {
             label: i18n.t('aice.llm_cache_service'),
+            icon: 'res-llm-cache-service',
             permission: 'llm_cache_services_list',
             hidden: (userInfo, menu) => {
               if (isScopedPolicyMenuHidden('sub_hidden_menus.llm_cache_service')) {
@@ -345,6 +346,7 @@ export default {
           path: '/llm-eval',
           meta: {
             label: i18n.t('aice.llm_eval'),
+            icon: 'res-llm-eval',
             hidden: (userInfo, menu) => {
               if (isScopedPolicyMenuHidden('sub_hidden_menus.llm_eval')) {
                 return true
@@ -443,6 +445,7 @@ export default {
           path: '/ai-proxy-usage',
           meta: {
             label: i18n.t('aice.aiproxy.usage.aiproxy_usage'),
+            icon: 'res-ai-proxy-usage',
             permission: 'ai_proxy_usage_list',
             hidden: (userInfo, menu) => {
               if (isScopedPolicyMenuHidden('sub_hidden_menus.ai_proxy_usage')) {

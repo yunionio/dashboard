@@ -1,33 +1,26 @@
 <template>
-  <div class="playground-stt">
-    <a-card size="small" class="mb-3">
-      <div class="d-flex align-items-center justify-content-between mb-2">
-        <div class="playground-section-title">{{ $t('aice.aiproxy.playground.stt.audio') }}</div>
-        <div class="playground-doc-actions">
-          <a-button size="small" icon="delete" class="mr-2" :disabled="loading || recording" @click="reset">
-            {{ $t('aice.aiproxy.playground.clear') }}
-          </a-button>
-          <playground-view-code :snippets="code" />
+  <playground-kind-layout>
+    <div class="playground-kind-block">
+      <div class="playground-kind-section-head">
+        <div class="playground-section-title playground-kind-section-head__title">
+          {{ $t('aice.aiproxy.playground.stt.audio') }}
         </div>
       </div>
-
-      <a-row :gutter="16">
-        <a-col :span="16">
-          <a-upload
-            :before-upload="beforeUpload"
-            :file-list="fileList"
-            :remove="onRemoveFile"
-            accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac,.webm"
-            :disabled="loading || recording">
-            <a-button icon="upload" :disabled="loading || recording">
-              {{ $t('aice.aiproxy.playground.stt.upload') }}
-            </a-button>
-          </a-upload>
-          <div v-if="audioFile" class="playground-stt__file mt-2">
-            {{ audioFile.name }} ({{ formatSize(audioFile.size) }})
-          </div>
-        </a-col>
-        <a-col :span="8" class="d-flex align-items-start justify-content-end">
+      <div class="playground-stt-main">
+        <a-upload
+          :before-upload="beforeUpload"
+          :file-list="fileList"
+          :remove="onRemoveFile"
+          accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac,.webm"
+          :disabled="loading || recording">
+          <a-button icon="upload" :disabled="loading || recording">
+            {{ $t('aice.aiproxy.playground.stt.upload') }}
+          </a-button>
+        </a-upload>
+        <div v-if="audioFile" class="playground-stt__file mt-2">
+          {{ audioFile.name }} ({{ formatSize(audioFile.size) }})
+        </div>
+        <div class="playground-stt-record mt-3">
           <a-button
             :type="recording ? 'danger' : 'default'"
             :icon="recording ? 'pause-circle' : 'audio'"
@@ -35,55 +28,60 @@
             @click="toggleRecord">
             {{ recording ? $t('aice.aiproxy.playground.stt.stop_record') : $t('aice.aiproxy.playground.stt.record') }}
           </a-button>
-        </a-col>
-      </a-row>
-
-      <a-row :gutter="16" class="mt-3">
-        <a-col :span="8">
-          <div class="playground-field-label">{{ $t('aice.aiproxy.playground.stt.language') }}</div>
-          <a-auto-complete
-            v-model="language"
-            style="width: 100%"
-            :data-source="languageHints"
-            :placeholder="$t('aice.aiproxy.playground.optional')"
-            allow-clear />
-        </a-col>
-        <a-col :span="8" class="d-flex align-items-end">
-          <a-button type="primary" :loading="loading" :disabled="recording" @click="submit">
-            {{ $t('aice.aiproxy.playground.submit') }}
-          </a-button>
-        </a-col>
-      </a-row>
-    </a-card>
-
-    <a-alert v-if="errorMessage" type="error" show-icon :message="errorMessage" class="mb-3" />
-
-    <template v-if="resultText">
-      <a-card size="small" class="mb-3">
-        <div class="d-flex align-items-center justify-content-between mb-2">
-          <div class="playground-section-title">{{ $t('aice.aiproxy.playground.stt.result') }}</div>
-          <div class="playground-doc-actions">
-            <a-button size="small" icon="copy" @click="copyResult">
+        </div>
+      </div>
+      <div class="playground-kind-main-actions">
+        <a-button type="primary" :loading="loading" :disabled="recording" @click="submit">
+          {{ $t('aice.aiproxy.playground.submit') }}
+        </a-button>
+        <a-button icon="delete" :disabled="loading || recording" @click="reset">
+          {{ $t('aice.aiproxy.playground.clear') }}
+        </a-button>
+      </div>
+      <div v-if="resultText" class="playground-kind-block playground-stt-result">
+        <div class="playground-kind-section-head">
+          <div class="playground-section-title playground-kind-section-head__title">
+            {{ $t('aice.aiproxy.playground.stt.result') }}
+          </div>
+          <div class="playground-kind-section-head__actions">
+            <a-button icon="copy" @click="copyResult">
               {{ $t('aice.aiproxy.playground.stt.copy') }}
             </a-button>
           </div>
         </div>
-        <a-textarea :value="resultText" :rows="6" read-only class="playground-limited" />
-      </a-card>
+        <div class="playground-doc-card playground-doc-card--playground playground-stt-result-card">
+          <a-textarea :value="resultText" :auto-size="{ minRows: 4, maxRows: 12 }" read-only />
+        </div>
+      </div>
+    </div>
+
+    <template #params>
+      <div class="playground-kind__params-field">
+        <div class="playground-kind__params-label">
+          {{ $t('aice.aiproxy.playground.stt.language') }}
+          <span class="playground-kind__params-optional">({{ $t('aice.aiproxy.playground.optional') }})</span>
+        </div>
+        <a-auto-complete
+          v-model="language"
+          style="width: 100%"
+          :data-source="languageHints"
+          :placeholder="$t('aice.aiproxy.playground.optional')"
+          allow-clear />
+      </div>
     </template>
-  </div>
+  </playground-kind-layout>
 </template>
 
 <script>
 import { buildTranscriptionCodeSnippets } from '@Ai/utils/playgroundCode'
 import { buildAudioTranscriptionsUrl, rewriteAiproxyUrlForBrowser } from '@Ai/utils/aiproxyEndpoint'
-import PlaygroundViewCode from './PlaygroundViewCode.vue'
+import PlaygroundKindLayout from './PlaygroundKindLayout.vue'
 
 const LANGUAGE_HINTS = ['zh', 'en', 'ja', 'ko', 'de', 'fr', 'es']
 
 export default {
   name: 'ResourcePlaygroundSttPanel',
-  components: { PlaygroundViewCode },
+  components: { PlaygroundKindLayout },
   props: {
     selection: {
       type: Object,
@@ -100,7 +98,6 @@ export default {
       recording: false,
       mediaRecorder: null,
       recordedChunks: [],
-      errorMessage: '',
       resultText: '',
     }
   },
@@ -118,6 +115,14 @@ export default {
       })
     },
   },
+  watch: {
+    code: {
+      handler (val) {
+        this.$emit('code-snippets-change', val)
+      },
+      immediate: true,
+    },
+  },
   beforeDestroy () {
     this.stopRecorder()
   },
@@ -131,7 +136,6 @@ export default {
     beforeUpload (file) {
       this.audioFile = file
       this.fileList = [{ uid: '-1', name: file.name, status: 'done' }]
-      this.errorMessage = ''
       return false
     },
     onRemoveFile () {
@@ -144,9 +148,8 @@ export default {
         this.stopRecorder()
         return
       }
-      this.errorMessage = ''
       if (!navigator.mediaDevices?.getUserMedia) {
-        this.errorMessage = this.$t('aice.aiproxy.playground.stt.mic_unsupported')
+        this.$message.warning(this.$t('aice.aiproxy.playground.stt.mic_unsupported'))
         return
       }
       try {
@@ -170,7 +173,7 @@ export default {
         recorder.start()
         this.recording = true
       } catch (e) {
-        this.errorMessage = this.$t('aice.aiproxy.playground.stt.mic_denied')
+        this.$message.error(this.$t('aice.aiproxy.playground.stt.mic_denied'))
       }
     },
     stopRecorder () {
@@ -196,7 +199,6 @@ export default {
       this.audioFile = null
       this.fileList = []
       this.language = ''
-      this.errorMessage = ''
       this.resultText = ''
     },
     async copyResult () {
@@ -204,28 +206,28 @@ export default {
       if (!text) return
       try {
         await navigator.clipboard.writeText(text)
+        this.$message.success(this.$t('aice.aiproxy.playground.chat.copied'))
       } catch (e) {
-        // ignore
+        this.$message.error(this.$t('aice.aiproxy.playground.chat.copy_failed'))
       }
     },
     async submit () {
-      this.errorMessage = ''
       this.resultText = ''
       if (!this.endpoint) {
-        this.errorMessage = this.$t('aice.aiproxy.playground.endpoint_missing')
+        this.$message.error(this.$t('aice.aiproxy.playground.endpoint_missing'))
         return
       }
       const virtualKey = await this.ensureVirtualKeyReady()
       if (!virtualKey) {
-        this.errorMessage = this.$t('aice.aiproxy.playground.vk_missing')
+        this.$message.error(this.$t('aice.aiproxy.playground.vk_missing'))
         return
       }
       if (!this.selection?.model) {
-        this.errorMessage = this.$t('aice.aiproxy.playground.model_missing')
+        this.$message.error(this.$t('aice.aiproxy.playground.model_missing'))
         return
       }
       if (!this.audioFile) {
-        this.errorMessage = this.$t('aice.aiproxy.playground.stt.audio_required')
+        this.$message.warning(this.$t('aice.aiproxy.playground.stt.audio_required'))
         return
       }
       this.loading = true
@@ -248,7 +250,7 @@ export default {
         })
         const raw = await response.text()
         if (!response.ok) {
-          this.errorMessage = this.extractError(raw, response.status)
+          this.$message.error(this.extractError(raw, response.status))
           return
         }
         try {
@@ -258,7 +260,7 @@ export default {
           this.resultText = raw
         }
       } catch (e) {
-        this.errorMessage = String(e?.message || e)
+        this.$message.error(String(e?.message || e))
       } finally {
         this.loading = false
       }
@@ -282,10 +284,20 @@ export default {
 </script>
 
 <style lang="less" scoped>
-@import './playground-shared.less';
-
 .playground-stt__file {
   color: rgba(0, 0, 0, 0.45);
   font-size: 12px;
+}
+
+.playground-stt-result {
+  padding-top: 24px;
+}
+
+.playground-stt-result-card {
+  ::v-deep textarea.ant-input {
+    border: none !important;
+    box-shadow: none !important;
+    background: transparent;
+  }
 }
 </style>
