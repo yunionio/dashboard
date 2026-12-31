@@ -1,52 +1,54 @@
 <template>
-  <div class="ai-routing-access-panel p-3">
-    <div v-if="chatProtocolAvailable" class="mb-3">
-      <div class="mb-1">{{ $t('aice.aiproxy.access_protocol') }}</div>
-      <p class="text-color-help mb-2">{{ $t('aice.aiproxy.access_protocol_hint') }}</p>
-      <a-radio-group
-        v-model="activeProtocol"
-        button-style="solid"
-        size="small">
-        <a-radio-button value="openai">
-          {{ $t('aice.aiproxy.protocol.openai') }}
-        </a-radio-button>
-        <a-radio-button value="anthropic">
-          {{ $t('aice.aiproxy.protocol.anthropic') }}
-        </a-radio-button>
-      </a-radio-group>
-    </div>
-    <p class="text-color-help mb-2">{{ $t('aice.aiproxy.routing_access_hint') }}</p>
-    <div class="mb-3">
-      <div class="mb-1">{{ $t('aice.llm_deployment.aiproxy_access_select_vk') }}</div>
-      <div class="d-flex align-items-center">
-        <base-select
-          v-model="selectedVirtualKeyId"
-          resource="ai_virtual_keys"
-          :params="virtualKeySelectParams"
-          :extra-opts="virtualKeyExtraOpts"
-          filterable
-          version="v2"
-          allow-clear
-          class="virtual-key-select flex-fill"
-          :select-props="{ placeholder: $t('common.select'), loading: virtualKeyLoading }"
-          @change="onVirtualKeyChange" />
-        <a-button
-          type="link"
-          size="small"
-          class="ml-2 flex-shrink-0"
-          @click="openQuickTest">
-          {{ $t('aice.aiproxy.route_test.tab') }}
-        </a-button>
+  <div class="ai-routing-access-panel">
+    <section class="access-section access-section--setup">
+      <div v-if="chatProtocolAvailable" class="access-lrow">
+        <div class="access-lrow-label">{{ $t('aice.aiproxy.access_protocol') }}</div>
+        <div class="access-lrow-body">
+          <a-radio-group
+            v-model="activeProtocol">
+            <a-radio-button value="openai">
+              {{ $t('aice.aiproxy.protocol.openai') }}
+            </a-radio-button>
+            <a-radio-button value="anthropic">
+              {{ $t('aice.aiproxy.protocol.anthropic') }}
+            </a-radio-button>
+          </a-radio-group>
+        </div>
       </div>
-      <div v-if="virtualKeyRevealError" class="text-color-danger mt-1">{{ virtualKeyRevealError }}</div>
-      <a-alert
-        v-if="!selectedVirtualKeyId"
-        type="info"
-        show-icon
-        class="mt-2"
-        :message="$t('aice.aiproxy.routing_no_api_key_hint')" />
-    </div>
+      <p v-if="chatProtocolAvailable" class="access-lrow-hint">{{ $t('aice.aiproxy.access_protocol_hint') }}</p>
+
+      <div class="access-lrow">
+        <div class="access-lrow-label">{{ $t('aice.llm_deployment.aiproxy_access_select_vk') }}</div>
+        <div class="access-lrow-body">
+          <div class="access-vk-toolbar d-flex align-items-center">
+            <base-select
+              v-model="selectedVirtualKeyId"
+              resource="ai_virtual_keys"
+              :params="virtualKeySelectParams"
+              :mapper="virtualKeySelectMapper"
+              :extra-opts="virtualKeyExtraOpts"
+              filterable
+              version="v2"
+              allow-clear
+              class="virtual-key-select"
+              :select-props="{ placeholder: $t('common.select'), loading: virtualKeyLoading }"
+              @change="onVirtualKeyChange" />
+            <a-button
+              type="link"
+              size="small"
+              class="ml-2 flex-shrink-0"
+              @click="openQuickTest">
+              {{ $t('aice.aiproxy.route_test.tab') }}
+            </a-button>
+          </div>
+          <div v-if="virtualKeyRevealError" class="text-color-danger mt-1">{{ virtualKeyRevealError }}</div>
+        </div>
+      </div>
+      <p class="access-lrow-hint">{{ $t('aice.aiproxy.routing_access_hint') }}</p>
+    </section>
+
     <aiproxy-client-access-detail
+      class="routing-access-detail"
       :protocol="activeProtocol"
       :openai-base-url="openaiBaseUrl"
       :anthropic-base-url="anthropicBaseUrl"
@@ -66,7 +68,8 @@
 <script>
 import { Manager } from '@/utils/manager'
 import WindowsMixin from '@/mixins/windows'
-import { getAiproxyResourceScope } from '@Ai/constants/aiproxyResources'
+import { getAiproxyResourceScope, getAiproxyVirtualKeySelectParams } from '@Ai/constants/aiproxyResources'
+import { filterVirtualKeysForRouting } from '@Ai/utils/aiproxyVirtualKeyForm'
 import AiproxyVirtualKeySelectMixin from '@Ai/mixins/aiproxyVirtualKeySelectMixin'
 import AiproxyClientAccessDetail from '@Ai/sections/AiproxyClientAccessDetail'
 import { fetchRoutingClientModelOptions } from '@Ai/utils/aiproxyClientModelId'
@@ -118,6 +121,9 @@ export default {
       const cat = String(this.selectedModelCategory || '').trim().toLowerCase()
       return !['embedding', 'reranker', 'text_to_speech', 'speech_to_text', 'image'].includes(cat)
     },
+    virtualKeySelectParams () {
+      return getAiproxyVirtualKeySelectParams(this, { enabled: true, limit: 200 }, this.data)
+    },
   },
   watch: {
     selectedModelCategory () {
@@ -138,6 +144,9 @@ export default {
     this.loadRoutingModels()
   },
   methods: {
+    virtualKeySelectMapper (list) {
+      return filterVirtualKeysForRouting(list, this.routingId)
+    },
     async loadEndpoint () {
       if (!this.routingId) {
         this.openaiBaseUrl = ''
@@ -223,9 +232,60 @@ export default {
 
 <style lang="less" scoped>
 .ai-routing-access-panel {
-  .virtual-key-select,
-  .client-model-select {
-    max-width: 480px;
+  padding: 16px 20px 20px;
+}
+
+.access-section--setup {
+  margin-bottom: 0;
+}
+
+.routing-access-detail {
+  margin-top: 24px;
+}
+
+.access-lrow {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: 12px 16px;
+  align-items: flex-start;
+  margin-bottom: 4px;
+
+  &:last-of-type {
+    margin-bottom: 0;
   }
+}
+
+.access-lrow-label {
+  padding-top: 6px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: rgba(0, 0, 0, 0.65);
+  word-break: break-word;
+}
+
+.access-lrow-body {
+  min-width: 0;
+}
+
+.access-lrow-hint {
+  margin: 4px 0 16px 136px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: rgba(0, 0, 0, 0.45);
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+}
+
+.access-vk-toolbar {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+
+.virtual-key-select {
+  flex: 0 0 auto;
+  width: 360px;
+  max-width: 100%;
 }
 </style>

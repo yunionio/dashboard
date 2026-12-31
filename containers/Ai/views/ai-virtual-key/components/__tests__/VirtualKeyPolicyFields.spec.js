@@ -30,7 +30,7 @@ jest.mock('@Ai/utils/index', () => ({
 }), { virtual: true })
 
 const STUBS = {
-  'a-form-model-item': { props: ['label'], template: '<div class="form-item">{{ label }}<slot /></div>' },
+  'a-form-model-item': { props: ['label', 'extra'], template: '<div class="form-item">{{ label }}<slot /><slot name="extra" /></div>' },
   'a-switch': true,
   'a-radio-group': { template: '<div class="radio-group"><slot /></div>' },
   'a-radio': { props: ['value'], template: '<label class="radio"><slot /></label>' },

@@ -30,6 +30,21 @@ export function virtualKeyAllowsAllRoutes (record = {}) {
   return normalizeRouteIds(record.authorized_route_ids).length === 0
 }
 
+/** 与网关鉴权一致：allow_all_routes 或 authorized_route_ids 包含目标路由 */
+export function virtualKeyAuthorizesRouting (record, routingId) {
+  const routeId = String(routingId || '').trim()
+  if (!routeId || !record || typeof record !== 'object') return false
+  if (record.allow_all_routes === true) return true
+  return normalizeRouteIds(record.authorized_route_ids).includes(routeId)
+}
+
+/** List mapper for base-select: only keys authorized for the given routing. */
+export function filterVirtualKeysForRouting (list, routingId) {
+  const routeId = String(routingId || '').trim()
+  if (!routeId) return Array.isArray(list) ? list : []
+  return (list || []).filter(row => virtualKeyAuthorizesRouting(row, routeId))
+}
+
 export function sameRouteIds (a, b) {
   const left = normalizeRouteIds(a).slice().sort()
   const right = normalizeRouteIds(b).slice().sort()
