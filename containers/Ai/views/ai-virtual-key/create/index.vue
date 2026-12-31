@@ -2,13 +2,22 @@
   <div>
     <page-header :title="$t('common.create') + $t('aice.aiproxy.virtual_key')" />
     <page-body needMarginBottom>
-      <a-form-model ref="form" :model="form" :rules="rules" :label-col="{ span: 4 }" :wrapper-col="{ span: 16 }" class="mt-4">
-        <a-form-model-item :label="$t('common.name')" prop="generate_name">
-          <a-input v-model="form.generate_name" />
-        </a-form-model-item>
-        <a-divider orientation="left">{{ $t('aice.aiproxy.policy_and_limits') }}</a-divider>
-        <virtual-key-policy-fields :form="form" :project-id="projectId" />
-      </a-form-model>
+      <div class="virtual-key-create-page">
+        <a-form-model
+          ref="form"
+          class="mt-3"
+          :model="form"
+          :rules="rules"
+          :label-col="{ md: { span: 6 }, xl: { span: 4 }, xxl: { span: 2 } }"
+          :wrapper-col="{ md: { span: 18 }, xl: { span: 20 }, xxl: { span: 22 } }"
+          hide-required-mark>
+          <a-form-model-item :label="$t('common.name')" prop="generate_name">
+            <a-input v-model="form.generate_name" />
+          </a-form-model-item>
+          <a-divider orientation="left">{{ $t('aice.aiproxy.policy_and_limits') }}</a-divider>
+          <virtual-key-policy-fields :form="form" :project-id="projectId" />
+        </a-form-model>
+      </div>
     </page-body>
     <page-footer>
       <template v-slot:right>

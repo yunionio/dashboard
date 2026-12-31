@@ -11,8 +11,16 @@ import UsageRequestAreaChart from '../UsageRequestAreaChart.vue'
 import UsageApiKeyDistribution from '../UsageApiKeyDistribution.vue'
 import { OTHER_COLOR, USAGE_COLORS, colorForIndex } from '../../utils/usageColors'
 jest.mock('@/components/DateTime', () => ({ name: 'DateTime', render (h) { return h('div') } }))
-jest.mock('@Ai/components/AiproxyRequestRecordTable', () => ({ name: 'AiproxyRequestRecordTable', render (h) { return h('div') } }), { virtual: true })
-jest.mock('@Ai/components/AiproxyHealthEventTable', () => ({ name: 'AiproxyHealthEventTable', render (h) { return h('div') } }), { virtual: true })
+jest.mock('@Ai/sections/AiproxyRequestRecordsPanel', () => ({
+  name: 'AiproxyRequestRecordsPanel',
+  props: ['timeFilters', 'refreshKey', 'id', 'params'],
+  render (h) { return h('div') },
+}), { virtual: true })
+jest.mock('@Ai/components/AiproxyHealthEventTable', () => ({
+  name: 'AiproxyHealthEventTable',
+  props: ['timeFilters', 'refreshKey', 'id', 'params', 'hideScope'],
+  render (h) { return h('div') },
+}), { virtual: true })
 jest.mock('../AiproxyObservabilityFilterBar.vue', () => ({ name: 'AiproxyObservabilityFilterBar', render (h) { return h('div') } }))
 jest.mock('@/components/Uchart', () => ({ name: 'Uchart', render (h) { return h('div') } }))
 
@@ -285,40 +293,31 @@ describe('aiproxy usage redesigned components', () => {
     expect(manager.getSpecific).not.toHaveBeenCalled()
   })
 
-  it('uses the shared request records panel and unified time filter for events', async () => {
+  it('passes unified time filters to request records and health event table', async () => {
+    const filters = {
+      range: 'custom',
+      start: '2026-12-20T00:00:00Z',
+      end: '2026-12-21T00:00:00Z',
+    }
     const wrapper = shallowMount(AiproxyObservabilityPanel, {
       mocks,
       stubs: STRINGS,
       propsData: {
         tab: 'requests',
-        filters: {
-          range: 'custom',
-          start: '2026-12-20T00:00:00Z',
-          end: '2026-12-21T00:00:00Z',
-        },
+        filters,
         refreshKey: 3,
       },
     })
     const panel = wrapper.findComponent({ name: 'AiproxyRequestRecordsPanel' })
     expect(panel.exists()).toBe(true)
-    expect(panel.props('filters')).toEqual({
-      range: 'custom',
-      start: '2026-12-20T00:00:00Z',
-      end: '2026-12-21T00:00:00Z',
-    })
+    expect(panel.props('timeFilters')).toEqual(filters)
     expect(panel.props('refreshKey')).toBe(3)
-    expect(panel.props('showTimeToolbar')).toBe(false)
-    expect(wrapper.vm.eventParamsApplied.since).toBe('2026-12-20T00:00:00Z')
-    expect(wrapper.vm.eventParamsApplied.until).toBe('2026-12-21T00:00:00Z')
-    await wrapper.setProps({
-      filters: {
-        range: 'custom',
-        start: '2026-12-22T00:00:00Z',
-        end: '2026-12-23T00:00:00Z',
-      },
-    })
-    expect(wrapper.vm.eventParamsApplied.since).toBe('2026-12-22T00:00:00Z')
-    expect(wrapper.vm.eventParamsApplied.until).toBe('2026-12-23T00:00:00Z')
+
+    await wrapper.setProps({ tab: 'events' })
+    const table = wrapper.findComponent({ name: 'AiproxyHealthEventTable' })
+    expect(table.exists()).toBe(true)
+    expect(table.props('timeFilters')).toEqual(filters)
+    expect(table.props('refreshKey')).toBe(3)
   })
 
   it('ignores the initial DateTime emit after an external range change', async () => {

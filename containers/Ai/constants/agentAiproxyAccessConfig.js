@@ -7,7 +7,7 @@ export const AIPROXY_CLIENT_PROTOCOLS = ['openai', 'anthropic']
 export const OPENAI_AIPROXY_ACCESS_FIELDS = [
   {
     id: 'baseUrl',
-    labelKey: 'aice.llm_deployment.aiproxy_access_endpoint',
+    labelKey: 'aice.aiproxy.access_endpoint',
     valueKey: 'baseUrl',
     icon: 'link',
   },

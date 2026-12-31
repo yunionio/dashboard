@@ -1,58 +1,138 @@
 <template>
-  <a-card size="small" class="playground-toolbar mb-3">
-    <div class="playground-toolbar__row">
-      <template v-if="!locked">
-        <div class="playground-toolbar__field playground-toolbar__field--target">
-          <div class="playground-field-label">{{ $t('aice.aiproxy.playground.target') }}</div>
-          <a-radio-group v-model="targetType" size="small" button-style="solid" @change="onTargetTypeChange">
-            <a-radio-button value="deployment">{{ $t('aice.llm_deployment') }}</a-radio-button>
-            <a-radio-button value="routing">{{ $t('aice.aiproxy.routing') }}</a-radio-button>
-          </a-radio-group>
-        </div>
-        <div class="playground-toolbar__field">
-          <div class="playground-field-label">
-            {{ targetType === 'deployment'
-              ? $t('aice.aiproxy.playground.select_deployment')
-              : $t('aice.aiproxy.playground.select_routing') }}
-          </div>
-          <base-select
-            v-model="selectedTargetId"
-            :resource="targetType === 'routing' ? 'ai_routings' : 'llm_deployments'"
-            :options="targetSelectOptions"
-            filterable
-            version="v2"
-            :select-props="{ placeholder: $t('common.tips.select', [$t('aice.aiproxy.playground.target')]), loading: targetsLoading }"
-            @change="onTargetChange" />
-        </div>
-      </template>
-      <div class="playground-toolbar__field">
-        <div class="playground-field-label">{{ $t('aice.aiproxy.client_model_select') }}</div>
+  <div
+    class="playground-toolbar"
+    :class="{ 'playground-toolbar--header': usePlaygroundHeaderStyle }">
+    <div class="playground-toolbar__inner">
+      <div class="playground-toolbar__filters">
         <a-select
-          v-model="selectedModelId"
-          style="width: 100%"
-          :loading="modelsLoading"
+          v-if="showScenarioSelect"
+          :value="kind"
+          class="playground-toolbar-select playground-toolbar-select--scenario"
+          :option-label-prop="usePlaygroundHeaderStyle ? 'children' : undefined"
+          :dropdown-class-name="usePlaygroundHeaderStyle ? 'oc-select-dropdown' : undefined"
           :dropdown-match-select-width="false"
-          :placeholder="$t('aice.aiproxy.client_model_select')"
-          :not-found-content="modelsEmptyText"
-          @change="onModelChange">
-          <a-select-option v-for="opt in filteredModelOptions" :key="opt.id" :value="opt.id">
-            {{ opt.id }}
+          :placeholder="playgroundSelectPlaceholder('aice.aiproxy.playground.scenario')"
+          @change="onKindChange">
+          <a-select-option
+            v-for="k in scenarioKindOptions"
+            :key="k"
+            :value="k"
+            :disabled="!availableKinds.includes(k)">
+            <playground-select-option-label
+              v-if="usePlaygroundHeaderStyle"
+              :prefix="$t('aice.aiproxy.playground.scenario')"
+              :text="kindOptionLabel(k)" />
+            <template v-else>{{ kindOptionLabel(k) }}</template>
           </a-select-option>
         </a-select>
+        <template v-if="!locked">
+          <div class="playground-toolbar__field playground-toolbar__field--target">
+            <div class="playground-field-label">{{ $t('aice.aiproxy.playground.target') }}</div>
+            <a-radio-group v-model="targetType" size="small" button-style="solid" @change="onTargetTypeChange">
+              <a-radio-button value="deployment">{{ $t('aice.llm_deployment') }}</a-radio-button>
+              <a-radio-button value="routing">{{ $t('aice.aiproxy.routing') }}</a-radio-button>
+            </a-radio-group>
+          </div>
+          <div class="playground-toolbar__field">
+            <div class="playground-field-label">
+              {{ targetType === 'deployment'
+                ? $t('aice.aiproxy.playground.select_deployment')
+                : $t('aice.aiproxy.playground.select_routing') }}
+            </div>
+            <base-select
+              v-model="selectedTargetId"
+              :resource="targetType === 'routing' ? 'ai_routings' : 'llm_deployments'"
+              :options="targetSelectOptions"
+              filterable
+              version="v2"
+              :select-props="{ placeholder: $t('common.tips.select', [$t('aice.aiproxy.playground.target')]), loading: targetsLoading }"
+              @change="onTargetChange" />
+          </div>
+        </template>
+        <div
+          v-if="!usePlaygroundHeaderStyle"
+          class="playground-toolbar__field">
+          <div class="playground-field-label">{{ $t('aice.aiproxy.client_model_select') }}</div>
+          <a-select
+            v-model="playgroundModelId"
+            style="width: 100%"
+            :loading="modelsLoading"
+            :dropdown-match-select-width="false"
+            :placeholder="modelSelectPlaceholder"
+            :not-found-content="modelsEmptyText"
+            @change="onModelChange">
+            <a-select-option v-for="opt in filteredModelOptions" :key="opt.id" :value="opt.id">
+              {{ opt.id }}
+            </a-select-option>
+          </a-select>
+        </div>
+        <div
+          v-if="!usePlaygroundHeaderStyle"
+          class="playground-toolbar__field">
+          <div class="playground-field-label">{{ $t('aice.aiproxy.virtual_key') }}</div>
+          <base-select
+            v-model="selectedVirtualKeyId"
+            resource="ai_virtual_keys"
+            :params="virtualKeySelectParams"
+            :extra-opts="virtualKeyExtraOpts"
+            filterable
+            version="v2"
+            class="flex-fill"
+            :mapper="virtualKeySelectMapper"
+            :select-props="{ placeholder: $t('common.tips.select', [$t('aice.aiproxy.virtual_key')]), loading: virtualKeyLoading }"
+            @change="onVirtualKeyChange" />
+          <div v-if="virtualKeyRevealError" class="text-color-danger mt-1">{{ virtualKeyRevealError }}</div>
+        </div>
+        <div
+          v-else
+          class="playground-toolbar__vk-model playground-toolbar__vk-model--header">
+          <a-select
+            v-model="playgroundModelId"
+            class="playground-toolbar-select playground-toolbar-select--model"
+            option-label-prop="children"
+            dropdown-class-name="oc-select-dropdown"
+            :loading="modelsLoading"
+            :dropdown-match-select-width="false"
+            :placeholder="modelSelectPlaceholder"
+            :not-found-content="modelsEmptyText"
+            @change="onModelChange">
+            <a-select-option
+              v-for="opt in filteredModelOptions"
+              :key="opt.id"
+              :value="opt.id">
+              <playground-select-option-label
+                :prefix="$t('aice.aiproxy.client_model_select')"
+                :text="opt.id" />
+            </a-select-option>
+          </a-select>
+          <div class="playground-toolbar__field-vk">
+            <base-select
+              v-model="playgroundVirtualKeyId"
+              resource="ai_virtual_keys"
+              :params="virtualKeySelectParams"
+              :extra-opts="virtualKeyExtraOpts"
+              filterable
+              version="v2"
+              min-width="0"
+              option-label-prop="children"
+              class="playground-toolbar-select playground-toolbar-select--vk"
+              :mapper="virtualKeySelectMapper"
+              :select-props="virtualKeySelectProps"
+              @change="onVirtualKeyChange">
+              <template #optionLabelTemplate="{ item }">
+                <playground-select-option-label
+                  :prefix="$t('aice.aiproxy.virtual_key')"
+                  :text="item.name" />
+              </template>
+            </base-select>
+            <div v-if="virtualKeyRevealError" class="playground-toolbar__vk-error text-color-danger">
+              {{ virtualKeyRevealError }}
+            </div>
+          </div>
+        </div>
       </div>
-      <div class="playground-toolbar__field">
-        <div class="playground-field-label">{{ $t('aice.aiproxy.virtual_key') }}</div>
-        <base-select
-          v-model="selectedVirtualKeyId"
-          resource="ai_virtual_keys"
-          :params="virtualKeySelectParams"
-          :extra-opts="virtualKeyExtraOpts"
-          filterable
-          version="v2"
-          class="flex-fill"
-          :select-props="{ placeholder: $t('common.tips.select', [$t('aice.aiproxy.virtual_key')]), loading: virtualKeyLoading }"
-          @change="onVirtualKeyChange" />
-        <div v-if="virtualKeyRevealError" class="text-color-danger mt-1">{{ virtualKeyRevealError }}</div>
+      <div v-if="$slots.actions" class="playground-toolbar__actions">
+        <slot name="actions" />
       </div>
     </div>
     <a-alert
@@ -67,7 +147,7 @@
       type="warning"
       show-icon
       :message="noCategoryModelHint" />
-  </a-card>
+  </div>
 </template>
 
 <script>
@@ -90,6 +170,8 @@ import {
   filterTargetsByKind,
   fetchTargetOptions,
 } from '@Ai/utils/playgroundTargets'
+import { filterVirtualKeysForRouting } from '@Ai/utils/aiproxyVirtualKeyForm'
+import PlaygroundSelectOptionLabel from './PlaygroundSelectOptionLabel.vue'
 
 const CATEGORY_KIND_LABEL = {
   chat: 'chat',
@@ -107,6 +189,9 @@ const CATEGORY_KIND_LABEL = {
  */
 export default {
   name: 'PlaygroundToolbar',
+  components: {
+    PlaygroundSelectOptionLabel,
+  },
   mixins: [AiproxyVirtualKeySelectMixin],
   props: {
     kind: {
@@ -126,6 +211,18 @@ export default {
       type: String,
       default: 'deployment',
       validator: v => ['deployment', 'routing'].includes(v),
+    },
+    showScenarioSelect: {
+      type: Boolean,
+      default: false,
+    },
+    allKinds: {
+      type: Array,
+      default: () => [],
+    },
+    availableKinds: {
+      type: Array,
+      default: () => ['chat'],
     },
     initialTargetType: {
       type: String,
@@ -162,9 +259,61 @@ export default {
     }
   },
   computed: {
+    usePlaygroundHeaderStyle () {
+      return this.locked && this.showScenarioSelect
+    },
+    scenarioKindOptions () {
+      if (Array.isArray(this.allKinds) && this.allKinds.length) return this.allKinds
+      return ['chat', 'embedding', 'rerank', 'tts', 'stt', 'image']
+    },
+    playgroundModelId: {
+      get () {
+        if (!this.usePlaygroundHeaderStyle) return this.selectedModelId
+        return this.selectedModelId || undefined
+      },
+      set (val) {
+        this.selectedModelId = val || ''
+      },
+    },
+    playgroundVirtualKeyId: {
+      get () {
+        if (!this.usePlaygroundHeaderStyle) return this.selectedVirtualKeyId
+        return this.selectedVirtualKeyId || undefined
+      },
+      set (val) {
+        this.selectedVirtualKeyId = val || ''
+      },
+    },
+    modelSelectPlaceholder () {
+      if (this.usePlaygroundHeaderStyle) {
+        return this.playgroundSelectPlaceholder('aice.aiproxy.client_model_select')
+      }
+      return this.$t('aice.aiproxy.client_model_select')
+    },
+    virtualKeySelectProps () {
+      return {
+        placeholder: this.playgroundSelectPlaceholder('aice.aiproxy.virtual_key'),
+        allowClear: true,
+        loading: this.virtualKeyLoading,
+        dropdownClassName: this.usePlaygroundHeaderStyle ? 'oc-select-dropdown' : undefined,
+      }
+    },
     /** Same owner scoping as gateway access panels (project_ids + enabled). */
     virtualKeyOwner () {
       return this.targetRecord || this.lockedTarget || null
+    },
+    playgroundRoutingId () {
+      if (this.locked) {
+        if (this.lockedTargetType !== 'routing') return ''
+        return String(this.lockedTarget?.id || '').trim()
+      }
+      if (this.targetType !== 'routing') return ''
+      return String(this.selectedTargetId || '').trim()
+    },
+    virtualKeySelectMapper () {
+      if (!this.playgroundRoutingId) return undefined
+      const routingId = this.playgroundRoutingId
+      return list => filterVirtualKeysForRouting(list, routingId)
     },
     /** Targets that can serve the current kind (embedding playground lists embedding targets only). */
     kindTargetOptions () {
@@ -279,6 +428,18 @@ export default {
     }
   },
   methods: {
+    playgroundSelectPlaceholder (i18nKey) {
+      return this.$t('common.tips.select', [this.$t(i18nKey)])
+    },
+    kindOptionLabel (kind) {
+      return this.$t(`aice.aiproxy.playground.kind.${CATEGORY_KIND_LABEL[kind] || 'chat'}`)
+    },
+    onKindChange (value) {
+      const next = String(value || '').trim()
+      if (next && next !== this.kind) {
+        this.$emit('update:kind', next)
+      }
+    },
     async reloadLockedTarget () {
       if (!this.locked) return
       this.targetType = this.lockedTargetType === 'routing' ? 'routing' : 'deployment'
@@ -428,29 +589,108 @@ export default {
 
 <style lang="less" scoped>
 .playground-toolbar {
+  margin-bottom: 12px;
+
   .playground-field-label {
     margin-bottom: 4px;
     font-size: 12px;
     color: rgba(0, 0, 0, 0.45);
   }
-  &__row {
+
+  &__inner {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  &__filters {
+    flex: 1;
+    min-width: 0;
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-end;
-    gap: 12px 16px;
+    align-items: center;
+    gap: 16px;
+    row-gap: 12px;
   }
+
+  &__actions {
+    flex-shrink: 0;
+    margin-left: auto;
+    align-self: center;
+  }
+
+  &__vk-model--header {
+    flex: 1 1 360px;
+    min-width: 0;
+    max-width: 100%;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+
+  &__field-vk {
+    flex: 1 1 160px;
+    min-width: 0;
+    max-width: 280px;
+    overflow: hidden;
+
+    ::v-deep .base-select-wrap,
+    ::v-deep .ant-select {
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+    }
+  }
+
+  &__vk-error {
+    margin-top: 4px;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
   &__field {
     flex: 0 1 260px;
     min-width: 180px;
     max-width: 320px;
+
     ::v-deep .ant-select {
       width: 100%;
     }
+
+    &--target {
+      flex: 0 0 auto;
+      min-width: 0;
+      max-width: none;
+    }
   }
-  &__field--target {
-    flex: 0 0 auto;
-    min-width: 0;
-    max-width: none;
+
+  &--header {
+    margin-bottom: 16px;
+
+    .playground-toolbar-select {
+      flex-shrink: 0;
+
+      &--scenario {
+        width: 180px;
+      }
+
+      &--model {
+        flex: 1 1 200px;
+        min-width: 0;
+        max-width: 360px;
+      }
+
+      &--vk {
+        width: 100%;
+      }
+
+    }
+
+  }
+
+  &__view-code {
+    flex-shrink: 0;
   }
 }
 </style>

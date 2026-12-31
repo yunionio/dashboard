@@ -2,13 +2,9 @@
   <aside class="chat-params-sidebar">
     <div class="chat-params-header">
       <div class="chat-params-title">{{ $t('aice.aiproxy.playground.chat.params') }}</div>
-      <a-button
-        type="link"
-        size="small"
-        icon="close"
-        class="chat-params-close"
-        :aria-label="$t('aice.aiproxy.playground.chat.params_close')"
-        @click="$emit('close')" />
+      <a-button type="link" class="chat-params-reset" @click="$emit('reset')">
+        {{ $t('aice.aiproxy.playground.chat.reset') }}
+      </a-button>
     </div>
     <div class="chat-params-body">
       <div class="chat-params-field">
@@ -17,7 +13,6 @@
           :value="systemPrompt"
           :rows="4"
           :placeholder="$t('aice.aiproxy.playground.chat.system_prompt_placeholder')"
-          class="chat-params-system-input"
           @change="onSystemPrompt" />
       </div>
       <div class="chat-params-divider" />
@@ -26,7 +21,6 @@
           <div class="chat-params-label">{{ $t('aice.aiproxy.playground.chat.temperature') }}</div>
           <a-input-number
             class="chat-params-number"
-            size="small"
             :min="0"
             :max="2"
             :step="0.01"
@@ -45,7 +39,6 @@
           <div class="chat-params-label">{{ $t('aice.aiproxy.playground.chat.top_p') }}</div>
           <a-input-number
             class="chat-params-number"
-            size="small"
             :min="0"
             :max="1"
             :step="0.01"
@@ -59,23 +52,17 @@
           :value="topP"
           @change="onTopP" />
       </div>
-      <div class="chat-params-field">
+      <div class="chat-params-field chat-params-field--last">
         <div class="chat-params-label">
           {{ $t('aice.aiproxy.playground.chat.max_tokens') }}
           <span class="chat-params-optional">({{ $t('aice.aiproxy.playground.optional') }})</span>
         </div>
         <a-input-number
-          size="small"
+          class="chat-params-max-tokens"
           :min="1"
           :value="maxTokens"
-          style="width: 100%"
           :placeholder="$t('aice.aiproxy.playground.optional')"
           @change="onMaxTokens" />
-      </div>
-      <div class="chat-params-footer">
-        <a-button size="small" icon="reload" @click="$emit('reset')">
-          {{ $t('aice.aiproxy.playground.chat.reset_params') }}
-        </a-button>
       </div>
     </div>
   </aside>
@@ -128,8 +115,6 @@ export default {
 </script>
 
 <style lang="less" scoped>
-@import '~@/styles/less/theme.less';
-
 .chat-params-sidebar {
   width: 280px;
   flex-shrink: 0;
@@ -145,35 +130,38 @@ export default {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 44px;
-  padding: 0 12px 0 16px;
+  gap: 8px;
+  min-height: 48px;
+  padding: 8px 12px 8px 16px;
   border-bottom: 1px solid #eceff3;
 }
 
 .chat-params-title {
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 500;
   color: rgba(0, 0, 0, 0.85);
 }
 
-.chat-params-close {
-  color: rgba(0, 0, 0, 0.45);
+.chat-params-reset {
+  flex-shrink: 0;
+  height: auto;
   padding: 0 4px;
-
-  &:hover {
-    color: rgba(0, 0, 0, 0.75);
-  }
+  font-size: 14px;
 }
 
 .chat-params-body {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 14px 16px 16px;
+  padding: 16px;
 }
 
 .chat-params-field {
-  margin-bottom: 16px;
+  margin-bottom: 20px;
+
+  &--last {
+    margin-bottom: 0;
+  }
 }
 
 .chat-params-field-head {
@@ -181,7 +169,7 @@ export default {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 4px;
+  margin-bottom: 8px;
 
   .chat-params-label {
     margin-bottom: 0;
@@ -189,35 +177,38 @@ export default {
 }
 
 .chat-params-label {
-  font-size: 12px;
-  color: rgba(0, 0, 0, 0.6);
-  margin-bottom: 6px;
+  display: block;
+  font-size: 14px;
+  color: rgba(0, 0, 0, 0.65);
+  margin-bottom: 8px;
+  line-height: 1.5715;
 }
 
 .chat-params-number {
-  width: 88px;
+  width: 96px;
+}
+
+.chat-params-max-tokens {
+  width: 100%;
 }
 
 .chat-params-optional {
-  color: rgba(0, 0, 0, 0.4);
+  color: rgba(0, 0, 0, 0.45);
   font-weight: normal;
-}
-
-.chat-params-system-input {
-  resize: vertical;
 }
 
 .chat-params-divider {
   height: 1px;
-  margin: 0 0 16px;
+  margin: 4px 0 20px;
   background: #eceff3;
 }
 
-.chat-params-footer {
-  padding-top: 2px;
+.chat-params-field /deep/ .ant-slider {
+  margin: 0 6px;
 }
 
-.chat-params-field /deep/ .ant-slider {
-  margin: 6px 4px 0;
+.chat-params-field /deep/ .ant-input-number,
+.chat-params-field /deep/ .ant-input {
+  font-size: 14px;
 }
 </style>

@@ -12,7 +12,9 @@
       </a-form-model-item>
       <a-form-model-item :label="$t('aice.aiproxy.model_key')" prop="model_key">
         <a-input v-model="form.model_key" :placeholder="modelKeyPlaceholder" />
-        <div class="text-color-help mt-1">{{ $t('aice.aiproxy.routing_model_key_tip') }}</div>
+        <template slot="extra">
+          <span class="text-color-help">{{ $t('aice.aiproxy.routing_model_key_tip') }}</span>
+        </template>
       </a-form-model-item>
 
       <a-form-model-item :label="$t('aice.aiproxy.strategy.max_attempts')">
@@ -21,7 +23,9 @@
           :min="1"
           :max="8"
           style="width: 100%" />
-        <div class="text-color-help mt-1">{{ $t('aice.aiproxy.strategy.max_attempts_hint') }}</div>
+        <template slot="extra">
+          <span class="text-color-help">{{ $t('aice.aiproxy.strategy.max_attempts_hint') }}</span>
+        </template>
       </a-form-model-item>
       <a-form-model-item :label="$t('aice.aiproxy.strategy.request_timeout_seconds')">
         <a-input-number
@@ -29,10 +33,12 @@
           :min="0"
           :max="3600"
           style="width: 100%" />
-        <div class="text-color-help mt-1">{{ $t('aice.aiproxy.strategy.request_timeout_hint') }}</div>
+        <template slot="extra">
+          <span class="text-color-help">{{ $t('aice.aiproxy.strategy.request_timeout_hint') }}</span>
+        </template>
       </a-form-model-item>
 
-      <a-form-model-item :label="$t('aice.aiproxy.wizard.set_targets')" class="routing-models-section">
+      <a-form-model-item :label="$t('aice.aiproxy.routing_models')" class="routing-models-section">
         <route-targets-panel
           v-if="!modelsLoading"
           v-model="targets"
@@ -42,11 +48,12 @@
           append-button-block
           @go-provider="$emit('create-provider')"
           @configure-provider="onConfigureProvider" />
-        <div v-if="showProviderLink" slot="extra" class="text-color-help routing-binding-provider-hint">
+        <template v-if="showProviderLink" slot="extra">
           <routing-binding-provider-hint
+            class="text-color-help"
             :use-stack-create-link="stackAccessEnforced"
             @create-provider="$emit('create-provider')" />
-        </div>
+        </template>
       </a-form-model-item>
     </a-form-model>
   </a-spin>

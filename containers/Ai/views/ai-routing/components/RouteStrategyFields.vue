@@ -5,7 +5,9 @@
         <a-radio-button value="priority">{{ $t('aice.aiproxy.strategy.type.priority') }}</a-radio-button>
         <a-radio-button value="decision">{{ $t('aice.aiproxy.strategy.type.decision') }}</a-radio-button>
       </a-radio-group>
-      <div class="text-color-help mt-1">{{ typeHint }}</div>
+      <template slot="extra">
+        <span class="text-color-help">{{ typeHint }}</span>
+      </template>
     </a-form-model-item>
     <template v-if="isDecision">
       <a-form-model-item :label="$t('aice.aiproxy.strategy.model_id')" required>
@@ -19,29 +21,41 @@
           :placeholder="$t('aice.aiproxy.strategy.model_placeholder')"
           style="width: 100%"
           @change="v => patch({ model_id: v || '' })" />
-        <div v-if="conflict" class="text-color-danger mt-1">{{ $t('aice.aiproxy.strategy_decision_model_conflict') }}</div>
-        <div v-else class="text-color-help mt-1">{{ $t('aice.aiproxy.strategy.model_hint') }}</div>
+        <template slot="extra">
+          <span v-if="conflict" class="text-color-danger">{{ $t('aice.aiproxy.strategy_decision_model_conflict') }}</span>
+          <span v-else class="text-color-help">{{ $t('aice.aiproxy.strategy.model_hint') }}</span>
+        </template>
       </a-form-model-item>
       <a-form-model-item :label="$t('aice.aiproxy.strategy.preference')">
         <a-select :value="value.preference || 'balanced'" :options="preferenceOptions" style="width: 100%" @change="v => patch({ preference: v })" />
-        <div class="text-color-help mt-1">{{ $t('aice.aiproxy.strategy.preference_hint') }}</div>
+        <template slot="extra">
+          <span class="text-color-help">{{ $t('aice.aiproxy.strategy.preference_hint') }}</span>
+        </template>
       </a-form-model-item>
       <a-form-model-item :label="$t('aice.aiproxy.strategy.timeout_seconds')">
         <a-input-number :value="value.timeout_seconds" :min="1" :max="30" style="width: 100%" @change="v => patch({ timeout_seconds: v || 1 })" />
-        <div class="text-color-help mt-1">{{ $t('aice.aiproxy.strategy.timeout_hint') }}</div>
+        <template slot="extra">
+          <span class="text-color-help">{{ $t('aice.aiproxy.strategy.timeout_hint') }}</span>
+        </template>
       </a-form-model-item>
       <a-form-model-item :label="$t('aice.aiproxy.strategy.on_error')">
         <a-select :value="value.on_error || 'priority'" :options="onErrorOptions" style="width: 100%" @change="v => patch({ on_error: v })" />
-        <div class="text-color-help mt-1">{{ onErrorHint }}</div>
+        <template slot="extra">
+          <span class="text-color-help">{{ onErrorHint }}</span>
+        </template>
       </a-form-model-item>
     </template>
     <a-form-model-item :label="$t('aice.aiproxy.strategy.max_attempts')">
       <a-input-number :value="value.max_attempts" :min="1" :max="8" style="width: 100%" @change="v => patch({ max_attempts: v || 1 })" />
-      <div class="text-color-help mt-1">{{ $t('aice.aiproxy.strategy.max_attempts_hint') }}</div>
+      <template slot="extra">
+        <span class="text-color-help">{{ $t('aice.aiproxy.strategy.max_attempts_hint') }}</span>
+      </template>
     </a-form-model-item>
     <a-form-model-item :label="$t('aice.aiproxy.strategy.request_timeout_seconds')">
       <a-input-number :value="value.request_timeout_seconds" :min="0" :max="3600" style="width: 100%" @change="v => patch({ request_timeout_seconds: v || 0 })" />
-      <div class="text-color-help mt-1">{{ $t('aice.aiproxy.strategy.request_timeout_hint') }}</div>
+      <template slot="extra">
+        <span class="text-color-help">{{ $t('aice.aiproxy.strategy.request_timeout_hint') }}</span>
+      </template>
     </a-form-model-item>
   </div>
 </template>

@@ -7,6 +7,8 @@ import {
   shouldSetRoutesAfterCreate,
   shouldSetRoutesAfterUpdate,
   virtualKeyAllowsAllRoutes,
+  virtualKeyAuthorizesRouting,
+  filterVirtualKeysForRouting,
   virtualKeyFormFromData,
 } from '../aiproxyVirtualKeyForm'
 
@@ -48,6 +50,24 @@ describe('aiproxyVirtualKeyForm', () => {
       allow_all_routes: false,
       authorized_route_ids: ['r1'],
     }).allow_all_routes).toBe(false)
+  })
+
+  it('filterVirtualKeysForRouting keeps only route-authorized keys', () => {
+    const list = [
+      { id: 'k1', allow_all_routes: true },
+      { id: 'k2', allow_all_routes: false, authorized_route_ids: ['r1'] },
+      { id: 'k3', allow_all_routes: false, authorized_route_ids: ['r2'] },
+    ]
+    expect(filterVirtualKeysForRouting(list, 'r1').map(k => k.id)).toEqual(['k1', 'k2'])
+    expect(filterVirtualKeysForRouting(list, '').map(k => k.id)).toEqual(['k1', 'k2', 'k3'])
+  })
+
+  it('virtualKeyAuthorizesRouting matches gateway route auth', () => {
+    expect(virtualKeyAuthorizesRouting(null, 'r1')).toBe(false)
+    expect(virtualKeyAuthorizesRouting({ allow_all_routes: true }, 'r1')).toBe(true)
+    expect(virtualKeyAuthorizesRouting({ allow_all_routes: false, authorized_route_ids: ['r1'] }, 'r1')).toBe(true)
+    expect(virtualKeyAuthorizesRouting({ allow_all_routes: false, authorized_route_ids: ['r2'] }, 'r1')).toBe(false)
+    expect(virtualKeyAuthorizesRouting({ allow_all_routes: false, authorized_route_ids: [] }, 'r1')).toBe(false)
   })
 
   it('virtualKeyAllowsAllRoutes treats missing or empty authorized_route_ids as allow all', () => {
