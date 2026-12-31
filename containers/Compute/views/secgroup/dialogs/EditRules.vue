@@ -103,6 +103,9 @@ export default {
       decorators: {
         type: [
           'type',
+          {
+            initialValue: this.params.title !== 'edit' ? 'custom' : undefined,
+          },
         ],
         source: [
           'source',
@@ -191,7 +194,7 @@ export default {
       portsCheckboxDisabled: selectItem.protocol === 'any' || selectItem.protocol === 'icmp',
       portsChecked: JSON.stringify(selectItem) === '{}' ? false : !selectItem.ports,
       decLabel: this.params.type === 'in' ? this.$t('compute.text_979') : this.$t('compute.text_978'),
-      protocolDisabled: this.params.title !== 'edit',
+      protocolDisabled: false,
       priorityMin,
       priorityMax,
       isPrioritySupport: !item.priorityNoSupport,
