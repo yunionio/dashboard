@@ -300,7 +300,9 @@ export default {
       this.syncItem(v)
     },
     extraOpts (list) {
-      this.resList = [..._.cloneDeep(list), ...this.sourceList]
+      const extras = _.cloneDeep(list || [])
+      const fromSource = this.mapListWithMapper(this.sourceList)
+      this.resList = this.mergeListByIdKey(extras, fromSource)
       this.$emit('update:resList', this.resList)
       const resOpts = arrayToObj(this.resList)
       this.resOpts = resOpts
@@ -317,6 +319,12 @@ export default {
     this.destroyedCallBack()
   },
   methods: {
+    /** When mapper is set, filter list rows for display without dropping bare extraOpts ({ id, name }). */
+    mapListWithMapper (list) {
+      if (!this.mapper) return list || []
+      if (!list || !list.length) return []
+      return this.mapper(R.clone(list))
+    },
     dropdownChange (open) {
       this.$emit('dropdownChange', open)
       if (!this.remote) return
@@ -531,7 +539,8 @@ export default {
             this.showLoadMore = false
             this.noMoreData = true // 没有更多了
           }
-          const expectedSelectedList = this.getSelectedList(query)
+          let expectedSelectedList = this.getSelectedList(query)
+          expectedSelectedList = this.mapListWithMapper(expectedSelectedList)
           this.sourceList = this.mergeListByIdKey(sourceList, expectedSelectedList)
           // 额外待选项也参与过滤
           const targetExtraOpts = this.extraOpts.filter(item => {

@@ -28,14 +28,11 @@
       </div>
     </page-body>
     <page-footer v-if="!completed">
-      <template v-slot:left>
-        <a-button v-if="wizardCurrentStep === 0" @click="handleCancel">{{ $t('dialog.cancel') }}</a-button>
-        <a-button v-else @click="wizardBack">{{ $t('aice.aiproxy.wizard.prev_step') }}</a-button>
-      </template>
       <template v-slot:right>
         <a-button
           v-if="wizardCurrentStep === 0"
           type="primary"
+          class="mr-2"
           :loading="wizardTesting"
           @click="wizardTestOrNext">
           {{ wizardStep0PrimaryLabel }}
@@ -43,11 +40,14 @@
         <a-button
           v-else
           type="primary"
+          class="mr-2"
           :loading="wizardLoading"
           :disabled="wizardCreateDisabled"
           @click="wizardSubmit">
           {{ $t('aice.aiproxy.wizard.create_provider') }}
         </a-button>
+        <a-button v-if="wizardCurrentStep === 0" @click="handleCancel">{{ $t('dialog.cancel') }}</a-button>
+        <a-button v-else @click="wizardBack">{{ $t('aice.aiproxy.wizard.prev_step') }}</a-button>
       </template>
     </page-footer>
   </div>
@@ -133,9 +133,3 @@ export default {
   },
 }
 </script>
-
-<style lang="less" scoped>
-.provider-create-page {
-  max-width: 1080px;
-}
-</style>
