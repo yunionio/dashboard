@@ -180,25 +180,29 @@
       </div>
       </div>
       </div>
-      <div class="route-target-rule-hint">
-        <a-icon type="info-circle" class="route-target-rule-icon" />
-        <span>{{ $t('aice.aiproxy.route_targets_priority_weight_hint') }}</span>
-      </div>
-      <div class="route-target-order-summary">
-        {{ $t('aice.aiproxy.route_targets_order_summary', [orderSummary]) }}
-      </div>
-      <div :class="appendBtnWrapClass">
-        <a-tooltip :title="appendBtnTooltip">
-          <a-button
-            type="dashed"
-            class="route-target-append-btn"
-            :block="appendButtonBlock"
-            :disabled="appendDisabled"
-            @click="appendTarget">
-            <a-icon type="plus" class="mr-1" />
-            {{ $t('aice.aiproxy.add_model_binding') }}
-          </a-button>
-        </a-tooltip>
+      <div class="route-targets-editor-footer">
+        <div :class="appendBtnWrapClass">
+          <a-tooltip :title="appendBtnTooltip">
+            <a-button
+              type="dashed"
+              class="route-target-append-btn"
+              :block="appendButtonBlock"
+              :disabled="appendDisabled"
+              @click="appendTarget">
+              <a-icon type="plus" class="mr-1" />
+              {{ $t('aice.aiproxy.add_model_binding') }}
+            </a-button>
+          </a-tooltip>
+        </div>
+        <div class="route-target-meta">
+          <div class="route-target-meta-hint">
+            <a-icon type="info-circle" class="route-target-meta-icon" />
+            <span>{{ $t('aice.aiproxy.route_targets_priority_weight_hint') }}</span>
+          </div>
+          <div class="route-target-meta-order">
+            {{ $t('aice.aiproxy.route_targets_order_summary', [orderSummary]) }}
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -548,21 +552,41 @@ export default {
 </script>
 
 <style lang="less" scoped>
-.route-target-rule-hint {
+.route-targets-table {
+  margin-bottom: 0;
+}
+.route-targets-editor-footer {
+  margin-top: 4px;
+  padding-top: 4px;
+}
+.route-target-meta {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 4px;
+  background: #fafafa;
+  border: 1px solid #f0f0f0;
+}
+.route-target-meta-hint {
   display: flex;
   align-items: flex-start;
-  gap: 6px;
-  margin: 12px 0 6px;
+  gap: 8px;
+  color: rgba(0, 0, 0, 0.65);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.route-target-meta-icon {
+  flex-shrink: 0;
+  margin-top: 3px;
+  color: #1890ff;
+  font-size: 13px;
+}
+.route-target-meta-order {
+  margin-top: 6px;
+  padding-left: 21px;
   color: rgba(0, 0, 0, 0.45);
   font-size: 12px;
   line-height: 1.5;
-}
-.route-target-rule-icon {
-  margin-top: 2px;
-  color: rgba(0, 0, 0, 0.35);
-}
-.route-targets-table {
-  margin-bottom: 4px;
+  word-break: break-word;
 }
 .routing-binding-labels {
   display: grid;
@@ -585,8 +609,8 @@ export default {
   grid-template-columns: minmax(120px, 0.55fr) minmax(160px, 1fr) minmax(200px, 1.3fr) 92px 88px 40px;
   gap: 12px;
   align-items: start;
-  padding: 0 0 8px;
-  margin-bottom: 8px;
+  padding: 0 0 10px;
+  margin-bottom: 10px;
   &:last-child {
     margin-bottom: 0;
     padding-bottom: 0;
@@ -693,16 +717,9 @@ export default {
   min-height: 32px;
   padding-top: 1px;
 }
-.route-target-order-summary {
-  margin: 0 0 10px;
-  color: rgba(0, 0, 0, 0.45);
-  font-size: 12px;
-  line-height: 1.6;
-  word-break: break-all;
-}
 .route-target-append-btn-wrap {
   display: inline-block;
-  margin-top: 4px;
+  margin-top: 8px;
 }
 .route-target-append-btn-wrap--block {
   display: block;
@@ -726,10 +743,46 @@ export default {
   }
   .route-target-field-label {
     display: block;
+    margin-bottom: 4px;
+    font-weight: 500;
+    color: rgba(0, 0, 0, 0.65);
+  }
+  .route-target-card {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px 16px;
+    padding: 0 0 10px;
+  }
+  .route-target-model-cell {
+    grid-column: 1 / -1;
+  }
+  .route-target-provider-type-cell,
+  .route-target-provider-cell {
+    min-width: 0;
   }
   .route-target-actions {
+    grid-column: 2;
+    justify-self: end;
     align-self: end;
-    padding-bottom: 2px;
+    padding-bottom: 0;
+  }
+  .route-target-field-cell:not(.route-target-model-cell):not(.route-target-provider-type-cell):not(.route-target-provider-cell) {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 576px) {
+  .route-target-card {
+    grid-template-columns: 1fr;
+  }
+  .route-target-model-cell,
+  .route-target-actions {
+    grid-column: auto;
+  }
+  .route-target-actions {
+    justify-self: start;
+  }
+  .route-target-meta-order {
+    padding-left: 0;
   }
 }
 

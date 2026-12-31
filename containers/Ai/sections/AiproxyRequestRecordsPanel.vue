@@ -1,5 +1,5 @@
 <template>
-  <div>
+  <div class="aiproxy-request-records-panel">
     <a-alert
       v-if="truncated"
       type="warning"
@@ -16,14 +16,37 @@
     <page-list
       :list="list"
       :columns="columns"
-      :show-searchbox="false"
-      :show-single-actions="false"
-      :group-actions="[]"
-      :row-click="openDetail" />
+      :export-data-options="exportDataOptions"
+      :show-searchbox="true"
+      :show-single-actions="true"
+      :single-actions="singleActions"
+      :group-actions="[]">
+      <template v-slot:group-actions-prepend>
+        <date-time
+          ref="usageDateTime"
+          :key="usageDateTimeKey"
+          class="aiproxy-request-record-date-time ml-2"
+          start="start"
+          end="end"
+          :timeOpts="usageTimeOpts"
+          :defaultDateMode="usageDefaultDateMode"
+          :defaultTime="usageDefaultTime"
+          :disableLocalTime="true"
+          :disableLocalTimeSet="true"
+          :timeToEnd="false"
+          :canSelectTodayAfter="false"
+          paramTimeFormatter="custom"
+          :timeFormatter="formatUsageTime"
+          @update:getParams="onUsageDateParamsChange"
+          @refresh="onUsageDateRefresh" />
+      </template>
+    </page-list>
   </div>
 </template>
 
 <script>
+import moment from 'moment'
+import DateTime from '@/components/DateTime'
 import ListMixin from '@/mixins/list'
 import WindowsMixin from '@/mixins/windows'
 import { getTimeTableColumn } from '@/utils/common/tableColumn'
@@ -44,38 +67,67 @@ import {
   requestStatusLabel,
 } from '@Ai/utils/aiproxyFormat'
 import { getAiproxyResourceScope } from '@Ai/constants/aiproxyResources'
+import {
+  buildAiproxyRequestRecordFilterOptions,
+  defaultAiproxyRequestRecordListFilter,
+  mergeAiproxyRequestRecordQueryParams,
+  omittedAiproxyRequestRecordFilterKeys,
+  AIPROXY_REQUEST_RECORD_MIRROR_COLUMN_FIELDS,
+} from '@Ai/utils/aiproxyRequestRecordListFilters'
 
 export default {
-  name: 'AiproxyRequestRecordTable',
+  name: 'AiproxyRequestRecordsPanel',
+  components: { DateTime },
   mixins: [WindowsMixin, ListMixin],
   props: {
     id: {
       type: String,
-      default: 'AiproxyRequestRecordTable',
+      default: 'AiproxyRequestRecordsPanel',
     },
+    /** Fixed list query params (route_id, api_key_id, provider_id, target_id, …). */
     params: {
       type: Object,
       default: () => ({}),
     },
+    /** Optional external time window (e.g. usage analysis page). */
+    timeFilters: {
+      type: Object,
+      default: null,
+    },
+    refreshKey: {
+      type: Number,
+      default: 0,
+    },
   },
   data () {
+    const baseTimeFilters = { range: '1d', start: '', end: '', timezone: '' }
+    const externalTimeFilters = this.timeFilters
+    const initialTimeFilters = (externalTimeFilters && typeof externalTimeFilters === 'object')
+      ? { ...baseTimeFilters, ...externalTimeFilters }
+      : baseTimeFilters
     return {
       attemptFilterLabel: '',
       truncated: false,
+      usageTimeFilters: initialTimeFilters,
+      usageDateTimeReady: false,
+      ignoreUsageDateTimeEmit: false,
+      requestRecordApiKeyNameToId: {},
+      requestRecordCredentialNameToId: {},
       list: this.$list.createList(this, {
         id: this.id,
         resource: 'ai_request_records',
         idKey: 'request_id',
-        getParams: () => ({
-          ...(this.params || {}),
-          scope: getAiproxyResourceScope('ai_request_records', this),
-          limit: 50,
-          details: true,
+        filter: defaultAiproxyRequestRecordListFilter(),
+        filterOptions: buildAiproxyRequestRecordFilterOptions(this, {
+          omitKeys: omittedAiproxyRequestRecordFilterKeys(this.params),
         }),
+        genParamsCb: params => this.genListFilterParams(params),
+        getParams: () => this.getRequestRecordOptionParams(),
         fetchDataCb: response => {
           this.updateAttemptFilterLabel(response)
           this.updateTruncated(response)
         },
+        hiddenColumns: AIPROXY_REQUEST_RECORD_MIRROR_COLUMN_FIELDS,
       }),
       columns: [
         getTimeTableColumn({
@@ -84,6 +136,12 @@ export default {
           minWidth: 150,
           vm: this,
         }),
+        {
+          field: 'request_id',
+          title: this.$t('aice.aiproxy.request_id'),
+          minWidth: 180,
+          formatter: ({ row }) => row.request_id || '-',
+        },
         {
           field: 'path',
           title: this.$t('aice.aiproxy.observability.request'),
@@ -199,6 +257,10 @@ export default {
                 </a-tooltip>,
               ]
             },
+          },
+          formatter: ({ row }) => {
+            const items = this.attemptChainItems(row)
+            return items.length ? items.map(item => item.label).join(' → ') : '-'
           },
         },
         {
@@ -317,10 +379,94 @@ export default {
           },
           formatter: ({ row }) => `${row.input_tokens || 0}/${row.output_tokens || 0}`,
         },
+        {
+          field: 'trace_id',
+          title: this.$t('aice.aiproxy.trace_id'),
+          minWidth: 160,
+          formatter: ({ row }) => row.trace_id || '-',
+        },
+        {
+          field: 'upstream_request_id',
+          title: this.$t('aice.aiproxy.observability.upstream_request_id'),
+          minWidth: 180,
+          formatter: ({ row }) => row.upstream_request_id || '-',
+        },
+        {
+          field: 'model_id',
+          title: this.$t('aice.aiproxy.model'),
+          minWidth: 170,
+          slots: {
+            default: ({ row }) => {
+              const label = this.modelRowLabel(row)
+              const id = row.model_id || ''
+              if (!label && !id) return [<span>-</span>]
+              if (id && label !== id) {
+                return [<a-tooltip title={id}><span>{label || id}</span></a-tooltip>]
+              }
+              return [<span>{label || '-'}</span>]
+            },
+          },
+          formatter: ({ row }) => this.modelRowLabel(row) || row.model_id || '-',
+        },
+        {
+          field: 'provider_id',
+          title: this.$t('aice.aiproxy.provider'),
+          minWidth: 150,
+          formatter: ({ row }) => this.providerText(row),
+        },
+        {
+          field: 'has_fallback',
+          title: this.$t('aice.aiproxy.observability.fallback'),
+          width: 90,
+          formatter: ({ row }) => this.formatRequestRecordBoolCell(this.rowHasFallback(row)),
+        },
+        {
+          field: 'is_test',
+          title: this.$t('aice.aiproxy.observability.is_test'),
+          width: 90,
+          formatter: ({ row }) => this.formatRequestRecordBoolCell(row.is_test),
+        },
       ],
     }
   },
   computed: {
+    usageTimeOpts () {
+      return [
+        { key: '1h', label: this.$t('monitor.text00001') },
+        { key: '6h', label: this.$t('monitor.text00003') },
+        { key: '12h', label: this.$t('monitor.text00003_1') },
+        { key: '1d', label: this.$t('monitor.text00004') },
+        { key: '7d', label: this.$t('monitor.text00005_1') },
+        { key: '1M', label: this.$t('monitor.text00005_2') },
+      ]
+    },
+    usageDefaultDateMode () {
+      const filters = this.usageTimeFilters || {}
+      if (filters.range === 'custom' && moment(filters.start).isValid() && moment(filters.end).isValid()) {
+        return 'custom'
+      }
+      if (this.usageTimeOpts.some(item => item.key === filters.range)) {
+        return filters.range
+      }
+      return '1d'
+    },
+    usageDateTimeKey () {
+      const filters = this.usageTimeFilters || {}
+      if (this.usageDefaultDateMode === 'custom') {
+        return `custom:${filters.start}:${filters.end}`
+      }
+      return this.usageDefaultDateMode
+    },
+    usageDefaultTime () {
+      const filters = this.usageTimeFilters || {}
+      if (filters.range === 'custom' && filters.start && filters.end) {
+        return {
+          start: moment(filters.start),
+          end: moment(filters.end),
+        }
+      }
+      return { start: null, end: null }
+    },
     hasAttemptFilter () {
       return !!(this.params && this.params.attempt_target_id)
     },
@@ -329,20 +475,195 @@ export default {
         this.attemptFilterLabel || (this.params && this.params.attempt_target_id) || '',
       ])
     },
+    singleActions () {
+      return [
+        {
+          label: this.$t('aice.aiproxy.observability.request_detail'),
+          action: row => this.openDetail(row),
+        },
+      ]
+    },
+    exportDataOptions () {
+      return {
+        downloadType: 'local',
+        title: this.$t('aice.aiproxy.request_records'),
+        items: this.columns,
+      }
+    },
   },
   watch: {
     params: {
       deep: true,
       handler () {
         this.attemptFilterLabel = ''
+        this.syncListFilterOptions()
         this.refresh()
       },
+    },
+    timeFilters: {
+      deep: true,
+      handler (val) {
+        if (!val) return
+        this.applyExternalTimeFilters(val)
+      },
+    },
+    refreshKey () {
+      this.refresh()
     },
   },
   created () {
     this.list.fetchData()
   },
+  mounted () {
+    this.$nextTick(() => {
+      this.usageDateTimeReady = true
+    })
+  },
   methods: {
+    resolveInitialTimeFilters () {
+      const base = { range: '1d', start: '', end: '', timezone: '' }
+      if (this.timeFilters && typeof this.timeFilters === 'object') {
+        return { ...base, ...this.timeFilters }
+      }
+      return base
+    },
+    applyExternalTimeFilters (val) {
+      this.usageTimeFilters = {
+        range: '1d',
+        start: '',
+        end: '',
+        timezone: '',
+        ...(val || {}),
+      }
+      this.ignoreUsageDateTimeEmit = true
+      this.$nextTick(() => {
+        this.ignoreUsageDateTimeEmit = false
+        this.refresh()
+      })
+    },
+    fixedListBaseParams () {
+      const fixed = { ...(this.params || {}) }
+      return fixed
+    },
+    getRequestRecordOptionParams () {
+      const base = {
+        scope: getAiproxyResourceScope('ai_request_records', this),
+        limit: 50,
+        details: true,
+      }
+      const timeQuery = mergeAiproxyRequestRecordQueryParams({}, {
+        baseParams: {},
+        timeFilters: this.usageTimeFilters,
+      })
+      const fixed = this.fixedListBaseParams()
+      return {
+        ...base,
+        ...fixed,
+        ...(timeQuery.since ? { since: timeQuery.since } : {}),
+        ...(timeQuery.until ? { until: timeQuery.until } : {}),
+      }
+    },
+    modelRowLabel (row) {
+      if (!row) return ''
+      return String(row.model_key || row.model_name || '').trim()
+    },
+    rowHasFallback (row) {
+      if (!row) return undefined
+      if (row.has_fallback === true || row.has_fallback === false) return row.has_fallback
+      const count = Number(row.fallback_count)
+      if (Number.isFinite(count) && count > 0) return true
+      return undefined
+    },
+    formatRequestRecordBoolCell (value) {
+      if (value === true) return this.$t('aice.aiproxy.observability.bool_yes')
+      if (value === false) return this.$t('aice.aiproxy.observability.bool_no')
+      return '-'
+    },
+    syncListFilterOptions () {
+      if (!this.list) return
+      this.list.filterOptions = buildAiproxyRequestRecordFilterOptions(this, {
+        omitKeys: omittedAiproxyRequestRecordFilterKeys(this.params),
+      })
+    },
+    formatUsageTime (time) {
+      const m = moment(time)
+      if (!m.isValid()) return ''
+      return m.utc().format('YYYY-MM-DDTHH:mm:ss[Z]')
+    },
+    buildRelativeUsageTimeRange (dateMode) {
+      const matched = /^(\d+)(h|d|M)$/.exec(dateMode)
+      if (!matched) return null
+      const amount = parseInt(matched[1], 10)
+      const unitMap = { h: 'hours', d: 'days', M: 'months' }
+      const end = moment()
+      const start = moment().subtract(amount, unitMap[matched[2]])
+      return {
+        start: start.utc().format('YYYY-MM-DDTHH:mm:ss[Z]'),
+        end: end.utc().format('YYYY-MM-DDTHH:mm:ss[Z]'),
+      }
+    },
+    sameUsageTime (left, right) {
+      if (!left || !right) return left === right
+      const leftMoment = moment(left)
+      const rightMoment = moment(right)
+      if (leftMoment.isValid() && rightMoment.isValid()) {
+        return leftMoment.valueOf() === rightMoment.valueOf()
+      }
+      return left === right
+    },
+    applyUsageTimeFilters (patch) {
+      const next = { ...this.usageTimeFilters, ...patch }
+      const changed = !this.sameUsageTime(next.start, this.usageTimeFilters.start) ||
+        !this.sameUsageTime(next.end, this.usageTimeFilters.end) ||
+        next.range !== this.usageTimeFilters.range
+      this.usageTimeFilters = next
+      if (changed) this.refresh()
+      return changed
+    },
+    onUsageDateParamsChange (params = {}) {
+      if (!this.usageDateTimeReady || this.ignoreUsageDateTimeEmit) return
+      const dateMode = (this.$refs.usageDateTime && this.$refs.usageDateTime.time &&
+        this.$refs.usageDateTime.time.dateMode) || this.usageDefaultDateMode
+      const relative = this.buildRelativeUsageTimeRange(dateMode)
+      if (relative) {
+        this.applyUsageTimeFilters({ ...relative, range: dateMode })
+        return
+      }
+      const start = params.start || ''
+      const end = params.end || ''
+      if (!start || !end || start === 'Invalid date' || end === 'Invalid date') return
+      this.applyUsageTimeFilters({ start, end, range: 'custom' })
+    },
+    onUsageDateRefresh () {
+      const dateMode = (this.$refs.usageDateTime && this.$refs.usageDateTime.time &&
+        this.$refs.usageDateTime.time.dateMode) || this.usageDefaultDateMode
+      const relative = this.buildRelativeUsageTimeRange(dateMode)
+      if (relative) {
+        const changed = this.applyUsageTimeFilters({ ...relative, range: dateMode })
+        if (!changed) this.refresh()
+        return
+      }
+      this.refresh()
+    },
+    genListFilterParams (params) {
+      const query = mergeAiproxyRequestRecordQueryParams(this.list.filter || {}, {
+        baseParams: this.fixedListBaseParams(),
+        timeFilters: this.usageTimeFilters,
+        nameResolvers: {
+          apiKeyIdForName: name => this.requestRecordApiKeyNameToId[name],
+          credentialIdForName: name => this.requestRecordCredentialNameToId[name],
+        },
+      })
+      return {
+        scope: params.scope,
+        show_fail_reason: params.show_fail_reason,
+        summary_stats: params.summary_stats,
+        details: params.details,
+        limit: params.limit,
+        offset: params.offset,
+        ...query,
+      }
+    },
     finalTargetView (row) {
       const model = String(row?.model_key || row?.model_name || row?.model_id || '').trim()
       let provider = ''
@@ -499,6 +820,11 @@ export default {
 </script>
 
 <style lang="less" scoped>
+.aiproxy-request-record-date-time {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
 .request-final-target-cell {
   line-height: 18px;
 }

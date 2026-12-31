@@ -9,47 +9,55 @@
       <a-tabs v-model="activeDetailTab" size="small" class="access-detail-tabs">
         <a-tab-pane key="access" :tab="$t('aice.aiproxy.access_detail_tab_access')">
           <a-alert
-            v-if="clientHintKey"
+            v-if="showAccessSuggestionAlert"
             type="info"
             show-icon
-            class="mb-3">
+            class="access-inline-notice">
             <template slot="message">{{ $t('aice.aiproxy.provider_client_hint.title') }}</template>
             <template slot="description">
-              <p class="mb-0">{{ $t(clientHintKey, { model: displayModel }) }}</p>
+              <p v-if="clientHintKey" class="mb-0">{{ $t(clientHintKey, { model: displayModel }) }}</p>
+              <p
+                v-if="protocol === 'anthropic'"
+                :class="clientHintKey ? 'mb-0 access-suggestion-extra-line' : 'mb-0'">
+                {{ $t('aice.aiproxy.anthropic_base_url_hint') }}
+              </p>
             </template>
           </a-alert>
-          <p
-            v-if="protocol === 'anthropic'"
-            class="text-color-help mb-3">
-            {{ $t('aice.aiproxy.anthropic_base_url_hint') }}
-          </p>
-          <div
-            v-for="field in fields"
-            :key="field.id"
-            class="access-field-row">
-            <div class="access-field-label">
-              <a-icon v-if="field.icon" :type="field.icon" class="mr-1" />
-              <span>{{ $t(field.labelKey) }}</span>
+          <div class="access-code-panel access-info-panel">
+            <div class="access-code-panel__head">
+              <span class="access-code-panel__title">{{ $t('aice.aiproxy.routing_access') }}</span>
             </div>
-            <a-input-group compact class="access-field-control">
-              <a-input
-                :value="fieldValue(field)"
-                read-only
-                class="access-field-value"
-                :class="{ 'is-placeholder': isPlaceholder(field) }" />
-              <a-tooltip :title="$t('common.copy')">
-                <a-button
-                  icon="copy"
-                  :disabled="!canCopy(field)"
-                  @click="copyField(field)" />
-              </a-tooltip>
-            </a-input-group>
+            <div class="access-param-sheet">
+              <div
+                v-for="field in fields"
+                :key="field.id"
+                class="access-lrow access-lrow--param">
+                <div class="access-lrow-label">
+                  <a-icon v-if="field.icon" :type="field.icon" class="mr-1" />
+                  <span>{{ $t(field.labelKey) }}</span>
+                </div>
+                <div class="access-lrow-body">
+                  <span
+                    v-if="canCopy(field)"
+                    class="access-param-copyable">
+                    <span class="access-param-value-text">{{ fieldValue(field) }}</span>
+                    <copy :message="fieldValue(field)" class="access-param-copy-icon" />
+                  </span>
+                  <span
+                    v-else
+                    class="access-param-value-text"
+                    :class="{ 'is-placeholder': isPlaceholder(field) }">{{ fieldValue(field) }}</span>
+                </div>
+              </div>
+            </div>
           </div>
-          <div class="access-example-section">
-            <div class="access-example-title mb-2">{{ $t('aice.aiproxy.endpoint_example') }}</div>
-            <div class="access-code-block access-code-block--panel">
-              <copy class="access-code-copy" :message="curlExample" />
-              <pre class="mb-0 access-code">{{ curlExample }}</pre>
+          <div class="access-tab-block">
+            <div class="access-code-panel">
+              <div class="access-code-panel__head">
+                <span class="access-code-panel__title">{{ $t('aice.aiproxy.endpoint_example') }}</span>
+                <copy class="access-code-panel__copy" :message="curlExample" />
+              </div>
+              <pre class="access-code-panel__body mb-0">{{ curlExample }}</pre>
             </div>
           </div>
         </a-tab-pane>
@@ -59,60 +67,67 @@
           :tab="agentCliTabLabel">
           <div class="agent-cli-pane">
             <template v-if="protocol === 'openai'">
-              <a-alert type="info" show-icon class="mb-3">
+              <a-alert type="info" show-icon class="access-inline-notice">
                 <template slot="message">{{ $t('aice.aiproxy.codex_config_title') }}</template>
                 <template slot="description">
                   <p class="mb-0">{{ $t('aice.aiproxy.codex_config_hint') }}</p>
                 </template>
               </a-alert>
-              <div class="access-code-block access-code-block--panel">
-                <copy class="access-code-copy" :message="codexClimcExample" />
-                <pre class="mb-0 access-code access-shell-script">
-                  <span
-                    v-for="(line, index) in codexScriptLines"
-                    :key="index"
-                    class="access-shell-line"
-                    :class="{ 'access-shell-comment': line.type === 'comment' }">{{ line.text }}{{ index !== codexScriptLines.length - 1 ? '\n' : '' }}</span>
-                </pre>
+              <div class="access-code-panel">
+                <div class="access-code-panel__head access-code-panel__head--end">
+                  <copy class="access-code-panel__copy" :message="codexClimcExample" />
+                </div>
+                <pre class="access-code-panel__body access-shell-script mb-0"><span
+                  v-for="(line, index) in codexScriptLines"
+                  :key="index"
+                  class="access-shell-line"
+                  :class="{
+                    'access-shell-comment': line.type === 'comment',
+                    'access-shell-blank': !String(line.text || '').length,
+                  }">{{ line.text }}</span></pre>
               </div>
             </template>
             <template v-else-if="protocol === 'anthropic'">
               <template v-if="showClaudeModelMapping">
-                <a-alert type="info" show-icon class="mb-3">
+                <a-alert type="info" show-icon class="access-inline-notice">
                   <template slot="message">{{ $t('aice.aiproxy.claude_code_model_mapping') }}</template>
                   <template slot="description">
                     <p class="mb-0">{{ $t('aice.aiproxy.claude_code_model_mapping_hint') }}</p>
                   </template>
                 </a-alert>
-                <div class="claude-env-mapping claude-env-mapping--panel mb-3">
+                <div class="claude-env-sheet access-inline-notice-block">
                   <div
                     v-for="field in claudeEnvModelFields"
                     :key="field.key"
-                    class="claude-env-row">
-                    <div class="claude-env-label">{{ $t(field.labelKey) }}</div>
-                    <a-select
-                      v-model="claudeEnvSelections[field.key]"
-                      class="claude-env-select"
-                      style="width: 100%;">
-                      <a-select-option
-                        v-for="opt in clientModelOptions"
-                        :key="opt.id"
-                        :value="opt.id">
-                        {{ opt.id }}
-                      </a-select-option>
-                    </a-select>
+                    class="access-lrow access-lrow--param">
+                    <div class="access-lrow-label">{{ $t(field.labelKey) }}</div>
+                    <div class="access-lrow-body">
+                      <a-select
+                        v-model="claudeEnvSelections[field.key]"
+                        class="claude-env-select"
+                        style="width: 100%;">
+                        <a-select-option
+                          v-for="opt in clientModelOptions"
+                          :key="opt.id"
+                          :value="opt.id">
+                          {{ opt.id }}
+                        </a-select-option>
+                      </a-select>
+                    </div>
                   </div>
                 </div>
-                <a-alert type="info" show-icon class="mb-3">
-                  <template slot="message">{{ $t('aice.aiproxy.claude_code_config_title') }}</template>
-                  <template slot="description">
-                    <p class="mb-0">{{ $t('aice.aiproxy.claude_code_config_hint') }}</p>
-                  </template>
-                </a-alert>
               </template>
-              <div class="access-code-block access-code-block--panel">
-                <copy class="access-code-copy" :message="claudeCodeEnvExample" />
-                <pre class="mb-0 access-code">{{ claudeCodeEnvExample }}</pre>
+              <a-alert type="info" show-icon class="access-inline-notice">
+                <template slot="message">{{ $t('aice.aiproxy.claude_code_config_title') }}</template>
+                <template slot="description">
+                  <p class="mb-0">{{ $t('aice.aiproxy.claude_code_config_hint') }}</p>
+                </template>
+              </a-alert>
+              <div class="access-code-panel">
+                <div class="access-code-panel__head access-code-panel__head--end">
+                  <copy class="access-code-panel__copy" :message="claudeCodeEnvExample" />
+                </div>
+                <pre class="access-code-panel__body mb-0">{{ claudeCodeEnvExample }}</pre>
               </div>
             </template>
           </div>
@@ -146,7 +161,6 @@ import {
   isPlaceholderApiKey,
   parseShellScriptLines,
 } from '@Ai/utils/aiproxyEndpoint'
-import { copyText } from '@Ai/utils/aiproxyUtils'
 import { normalizeAiModelCategory } from '@Ai/constants/aiModelCategory'
 
 export default {
@@ -249,6 +263,9 @@ export default {
         return this.$t('aice.aiproxy.claude_code_config_title')
       }
       return this.$t('aice.aiproxy.codex_config_title')
+    },
+    showAccessSuggestionAlert () {
+      return Boolean(this.clientHintKey) || this.protocol === 'anthropic'
     },
     claudeEnvModelFields () {
       return CLAUDE_CODE_ENV_MODEL_FIELDS
@@ -395,170 +412,232 @@ export default {
       if (this.isPlaceholder(field)) return false
       return !!String(this.fieldValue(field) || '').trim()
     },
-    copyField (field) {
-      copyText(this, this.fieldValue(field))
-    },
   },
 }
 </script>
 
 <style lang="less" scoped>
+@access-label-col: 120px;
+
 .aiproxy-client-access-detail {
+  // side-page-container 内 ant-tabs-bar margin-bottom 为 0，pane 顶距在此补齐
   .access-detail-tabs {
-    margin-top: -4px;
-  }
-
-  .access-field-row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 12px;
-
-    &:last-of-type {
-      margin-bottom: 0;
+    ::v-deep .ant-tabs-tabpane {
+      padding-top: 16px;
     }
   }
 
-  .access-field-label {
-    display: flex;
-    align-items: center;
-    width: 140px;
-    flex-shrink: 0;
-    font-size: 13px;
-    color: var(--color-text-2, rgba(0, 0, 0, 0.65));
-  }
-
-  .access-field-control {
-    flex: 1;
-    min-width: 0;
-    display: flex !important;
-  }
-
-  .access-field-value {
-    font-family: SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
-    font-size: 13px;
-
-    &.is-placeholder {
-      color: var(--color-text-3, rgba(0, 0, 0, 0.45));
-    }
-  }
-
-  .access-example-section {
+  .access-tab-block {
     margin-top: 16px;
   }
 
-  .access-example-title {
-    font-weight: 500;
-    font-size: 13px;
-    color: var(--color-text-1, rgba(0, 0, 0, 0.85));
-  }
+  .access-section-desc {
+    margin: 0 0 12px;
+    font-size: 14px;
+    line-height: 1.6;
+    color: rgba(0, 0, 0, 0.45);
 
-  .access-code-block {
-    position: relative;
-    padding-right: 28px;
-
-    .access-code-copy {
-      position: absolute;
-      top: 0;
-      right: 0;
-      line-height: 1;
+    &--tight {
+      margin-bottom: 8px;
     }
   }
 
-  .access-code {
-    white-space: pre-wrap;
-    word-break: break-all;
-    font-family: SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
-    font-size: 12px;
-    background: transparent;
+  .access-inline-notice {
+    margin: 0 0 16px;
+  }
+
+  .access-inline-notice-block {
+    margin-bottom: 16px;
+  }
+
+  .access-suggestion-extra-line {
+    margin-top: 8px;
   }
 
   .agent-cli-pane {
-    padding-top: 4px;
-  }
-
-  .access-code-block--panel {
-    padding: 12px 36px 12px 16px;
-    background: var(--color-fill-2, #f6f8fa);
-    border: 1px solid var(--color-border, #e8e8e8);
-    border-radius: 6px;
-
-    .access-code-copy {
-      top: 8px;
-      right: 8px;
-    }
-
-    .access-code {
-      color: var(--color-text-1, #24292f);
-      margin: 0;
-    }
-
-    .access-shell-script {
-      .access-shell-line {
-        display: block;
-      }
-
-      .access-shell-comment {
-        color: var(--color-text-3, #6a737d);
-      }
+    .access-code-panel {
+      margin-top: 0;
     }
   }
 
-  .claude-env-mapping--panel {
-    padding: 12px 16px;
-    background: var(--color-fill-2, #f6f8fa);
-    border: 1px solid var(--color-border, #e8e8e8);
-    border-radius: 6px;
+  .access-info-panel {
+    .access-param-sheet {
+      border: none;
+      border-radius: 0;
+    }
   }
 
-  .claude-env-mapping-title {
-    font-weight: 500;
-    margin-bottom: 4px;
+  .access-param-sheet {
+    border: 1px solid #f0f0f0;
+    border-radius: 4px;
+    background: #fafafa;
+    overflow: hidden;
   }
 
-  .claude-env-row {
+  .access-lrow {
+    display: grid;
+    grid-template-columns: @access-label-col minmax(0, 1fr);
+    gap: 8px 16px;
+    align-items: flex-start;
+    padding: 10px 14px;
+    background: #fff;
+
+    &--param + &--param {
+      border-top: 1px solid #f0f0f0;
+    }
+  }
+
+  .access-lrow-label {
     display: flex;
     align-items: center;
-    gap: 12px;
-    margin-bottom: 8px;
+    font-size: 14px;
+    line-height: 1.5;
+    color: rgba(0, 0, 0, 0.65);
+    word-break: break-word;
+  }
 
-    &:last-child {
-      margin-bottom: 0;
+  .access-lrow-body {
+    min-width: 0;
+    padding-top: 1px;
+    line-height: 1.5;
+  }
+
+  .access-param-value-text {
+    font-family: SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+    font-size: 14px;
+    color: rgba(0, 0, 0, 0.85);
+    word-break: break-all;
+
+    &.is-placeholder {
+      color: rgba(0, 0, 0, 0.45);
     }
   }
 
-  .claude-env-label {
-    width: 240px;
-    flex-shrink: 0;
-    font-size: 12px;
-    font-family: SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
-    color: var(--color-text-2, rgba(0, 0, 0, 0.65));
+  .access-param-copyable {
+    display: inline-flex;
+    align-items: flex-start;
+    gap: 4px;
+    max-width: 100%;
+    vertical-align: top;
   }
 
-  .claude-env-select {
-    flex: 1;
+  .access-param-copyable .access-param-value-text {
     min-width: 0;
   }
 
+  .access-param-copy-icon {
+    flex-shrink: 0;
+    margin-top: 2px;
+    line-height: 1;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.15s ease;
+  }
+
+  .access-param-copyable:hover .access-param-copy-icon {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .access-code-panel {
+    border: 1px solid #f0f0f0;
+    border-radius: 4px;
+    background: #fafafa;
+    overflow: hidden;
+  }
+
+  .access-code-panel__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 12px;
+    border-bottom: 1px solid #f0f0f0;
+    background: #fff;
+
+    &--end {
+      justify-content: flex-end;
+      border-bottom: none;
+      padding: 4px 8px 0;
+      background: transparent;
+    }
+  }
+
+  .access-code-panel__title {
+    font-size: 14px;
+    font-weight: 500;
+    color: rgba(0, 0, 0, 0.85);
+  }
+
+  .access-code-panel__copy {
+    flex-shrink: 0;
+    line-height: 1;
+  }
+
+  .access-code-panel__body {
+    margin: 0;
+    padding: 12px 14px;
+    white-space: pre-wrap;
+    word-break: break-all;
+    font-family: SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+    font-size: 14px;
+    line-height: 1.6;
+    color: rgba(0, 0, 0, 0.85);
+    background: transparent;
+  }
+
+  .access-code-panel__body.access-shell-script {
+    padding: 8px 12px;
+    line-height: 1.45;
+  }
+
+  .access-shell-script {
+    .access-shell-line {
+      display: block;
+    }
+
+    .access-shell-comment {
+      color: rgba(0, 0, 0, 0.45);
+
+      &:not(:first-child) {
+        margin-top: 6px;
+      }
+    }
+
+    .access-shell-blank {
+      height: 4px;
+      line-height: 0;
+      overflow: hidden;
+    }
+  }
+
+  .access-subsection {
+    margin-bottom: 16px;
+  }
+
+  .access-subsection-title {
+    margin-bottom: 4px;
+    font-size: 14px;
+    font-weight: 500;
+    color: rgba(0, 0, 0, 0.85);
+  }
+
+  .claude-env-sheet {
+    margin-top: 8px;
+    border: 1px solid #f0f0f0;
+    border-radius: 4px;
+    background: #fafafa;
+    overflow: hidden;
+  }
+
   @media (max-width: 576px) {
-    .access-field-row {
-      flex-direction: column;
-      align-items: stretch;
+    .access-lrow {
+      grid-template-columns: 1fr;
       gap: 6px;
     }
 
-    .access-field-label {
-      width: auto;
-    }
-
-    .claude-env-row {
-      flex-direction: column;
-      align-items: stretch;
-      gap: 4px;
-    }
-
-    .claude-env-label {
-      width: auto;
+    .access-lrow-label {
+      padding-top: 0;
     }
   }
 }

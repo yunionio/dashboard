@@ -1,56 +1,53 @@
 <template>
-  <div class="routing-targets-traffic">
+  <div class="routing-targets-traffic p-3">
+    <div class="targets-traffic-overview">
+      <a-alert
+        type="info"
+        show-icon
+        class="mb-3"
+        :message="$t('aice.aiproxy.routing_traffic.hint')" />
+      <div class="traffic-toolbar d-flex align-items-center flex-wrap mb-3">
+        <a-button
+          class="flex-shrink-0"
+          :disabled="statsLoading || (list && list.loading)"
+          @click="refresh">
+          <icon v-if="statsLoading || (list && list.loading)" type="refresh" spin />
+          <icon v-else type="refresh" />
+        </a-button>
+        <a-radio-group v-model="rangeHours" class="traffic-range-group">
+          <a-radio-button v-for="option in rangeOptions" :key="option.value" :value="option.value">
+            {{ option.label }}
+          </a-radio-button>
+        </a-radio-group>
+      </div>
+      <a-alert v-if="statsError" type="error" show-icon :message="statsError" class="mb-3" />
+      <routing-traffic-summary :stats="trafficStats" class="mb-3" />
+      <div v-if="hasTraffic" class="traffic-share-card">
+        <div class="traffic-section-title">{{ $t('aice.aiproxy.routing_traffic.actual_share') }}</div>
+        <div class="traffic-share-bar">
+          <div
+            v-for="target in barTargets"
+            :key="target.key"
+            class="traffic-share-segment"
+            :title="segmentTitle(target)"
+            :style="segmentStyle(target)" />
+        </div>
+        <div class="traffic-legend">
+          <div v-for="target in legendTargets" :key="target.key" class="traffic-legend-item">
+            <span class="traffic-legend-dot" :style="{ background: target.traffic_color }" />
+            <span class="traffic-legend-name">{{ targetLabel(target) }}</span>
+            <span class="text-color-help">{{ formatTrafficPercent(target.share) }} · {{ formatTrafficCount(target.requests) }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
     <page-list
       :list="list"
       :columns="columns"
       :group-actions="groupActions"
       :single-actions="[]"
-      :show-searchbox="false">
-      <template slot="table-prepend">
-        <div class="targets-traffic-overview">
-          <a-alert
-            type="info"
-            show-icon
-            class="mb-3"
-            :message="$t('aice.aiproxy.routing_traffic.hint')" />
-          <div class="traffic-toolbar d-flex align-items-center flex-wrap mb-3">
-            <a-radio-group v-model="rangeHours" button-style="solid" size="small">
-              <a-radio-button v-for="option in rangeOptions" :key="option.value" :value="option.value">
-                {{ option.label }}
-              </a-radio-button>
-            </a-radio-group>
-            <a-button
-              class="ml-2"
-              size="small"
-              icon="sync"
-              :loading="statsLoading || (list && list.loading)"
-              @click="refresh">
-              {{ $t('common.refresh') }}
-            </a-button>
-          </div>
-          <a-alert v-if="statsError" type="error" show-icon :message="statsError" class="mb-3" />
-          <routing-traffic-summary :stats="trafficStats" class="mb-3" />
-          <div v-if="hasTraffic" class="traffic-share-card mb-3">
-            <div class="traffic-section-title">{{ $t('aice.aiproxy.routing_traffic.actual_share') }}</div>
-            <div class="traffic-share-bar">
-              <div
-                v-for="target in barTargets"
-                :key="target.key"
-                class="traffic-share-segment"
-                :title="segmentTitle(target)"
-                :style="segmentStyle(target)" />
-            </div>
-            <div class="traffic-legend">
-              <div v-for="target in legendTargets" :key="target.key" class="traffic-legend-item">
-                <span class="traffic-legend-dot" :style="{ background: target.traffic_color }" />
-                <span class="traffic-legend-name">{{ targetLabel(target) }}</span>
-                <span class="text-color-help">{{ formatTrafficPercent(target.share) }} · {{ formatTrafficCount(target.requests) }}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </template>
-    </page-list>
+      :show-searchbox="false"
+      :show-sync="false" />
     <div v-if="historyRows.length" class="history-section mt-3">
       <div class="history-title">{{ $t('aice.aiproxy.routing_traffic.history_only') }}</div>
       <a-table
@@ -148,6 +145,8 @@ export default {
       statsSeq: 0,
       trafficStats: emptyTrafficStats(),
       mergedRows: [],
+      /** 路由模型配置行（不含时间窗流量），用于切换时间时只重拉 stats */
+      configuredTargetRows: [],
       list: this.$list.createList(this, {
         id: this.id,
         resource: 'ai_routing_models',
@@ -160,13 +159,9 @@ export default {
           await this.ensureRoutingModelsResponse(response)
           const rows = response?.data?.data
           if (!Array.isArray(rows) || !rows.length) {
+            this.configuredTargetRows = []
             const stats = await this.fetchTrafficStats()
-            const merged = mergeRouteTrafficRows([], stats)
-            merged.forEach((row, index) => {
-              row.traffic_color = routeTrafficColor(index)
-            })
-            this.trafficStats = stats
-            this.mergedRows = merged
+            await this.applyTrafficMergeToList([], stats)
             response.data.data = []
             response.data.total = 0
             return
@@ -183,32 +178,13 @@ export default {
             }
           })
           const stats = await this.fetchTrafficStats()
-          const configuredRows = buildConfiguredTargetRows(rows, briefMap)
-          const merged = mergeRouteTrafficRows(configuredRows, stats)
-          merged.forEach((row, index) => {
-            row.traffic_color = routeTrafficColor(index)
-          })
-          const visibleRows = merged.filter(row => !row.is_history_only)
-          this.trafficStats = stats
-          this.mergedRows = merged
+          this.configuredTargetRows = buildConfiguredTargetRows(rows, briefMap)
+          const visibleRows = await this.applyTrafficMergeToList(this.configuredTargetRows, stats)
           response.data.data = visibleRows
           response.data.total = visibleRows.length
-          this.markRoutingModelRowsVisible(visibleRows)
         },
       }),
       groupActions: [
-        {
-          label: this.$t('aice.aiproxy.preview.tab'),
-          permission: 'ai_routings_get',
-          action: () => {
-            if (!this.data?.id) return
-            this.createDialog('AiRoutingPreviewDialog', {
-              resId: this.data.id,
-              data: this.data,
-            })
-          },
-          meta: () => ({ validate: !!this.data?.id }),
-        },
         {
           label: this.$t('aice.aiproxy.edit_route_targets'),
           permission: 'ai_routings_update',
@@ -222,6 +198,21 @@ export default {
                 this.list.fetchData()
                 this.$bus.$emit('refresh-detail')
               },
+            })
+          },
+          meta: () => ({
+            validate: !!this.data?.id,
+            buttonType: 'primary',
+          }),
+        },
+        {
+          label: this.$t('aice.aiproxy.preview.tab'),
+          permission: 'ai_routings_get',
+          action: () => {
+            if (!this.data?.id) return
+            this.createDialog('AiRoutingPreviewDialog', {
+              resId: this.data.id,
+              data: this.data,
             })
           },
           meta: () => ({ validate: !!this.data?.id }),
@@ -575,7 +566,7 @@ export default {
     },
     rangeHours () {
       if (this.data?.id) {
-        this.list.fetchData()
+        this.refreshTrafficOnly()
       }
     },
   },
@@ -621,6 +612,28 @@ export default {
       )
     },
     routeTargetTotalTokens,
+    async applyTrafficMergeToList (configuredRows, stats) {
+      const merged = mergeRouteTrafficRows(configuredRows || [], stats)
+      merged.forEach((row, index) => {
+        row.traffic_color = routeTrafficColor(index)
+      })
+      const visibleRows = merged.filter(row => !row.is_history_only)
+      this.trafficStats = stats
+      this.mergedRows = merged
+      this.markRoutingModelRowsVisible(visibleRows)
+      if (this.list && typeof this.list.wrapData === 'function' && typeof this.list.pageRender === 'function') {
+        const allData = this.list.wrapData(visibleRows)
+        await this.list.pageRender(allData)
+        this.list.total = visibleRows.length
+      }
+      return visibleRows
+    },
+    async refreshTrafficOnly () {
+      if (!this.data?.id) return
+      const stats = await this.fetchTrafficStats()
+      if (this._isDestroyed) return
+      await this.applyTrafficMergeToList(this.configuredTargetRows, stats)
+    },
     refresh () {
       if (this.data?.id) {
         this.list.fetchData()
@@ -833,10 +846,14 @@ export default {
   min-width: 0;
 }
 .targets-traffic-overview {
-  padding-top: 8px;
+  margin-bottom: 16px;
 }
 .traffic-toolbar {
   gap: 0;
+}
+
+.traffic-range-group {
+  margin-left: 8px;
 }
 .traffic-share-card {
   padding: 12px;
