@@ -1,13 +1,9 @@
 <template>
-  <div class="playground-tts">
-    <a-card size="small" class="mb-3">
-      <div class="d-flex align-items-center justify-content-between mb-2">
-        <div class="playground-section-title">{{ $t('aice.aiproxy.playground.tts.input') }}</div>
-        <div class="playground-doc-actions">
-          <a-button size="small" icon="delete" class="mr-2" :disabled="loading" @click="reset">
-            {{ $t('aice.aiproxy.playground.clear') }}
-          </a-button>
-          <playground-view-code :snippets="code" />
+  <playground-kind-layout>
+    <div class="playground-kind-block">
+      <div class="playground-kind-section-head">
+        <div class="playground-section-title playground-kind-section-head__title">
+          {{ $t('aice.aiproxy.playground.tts.input') }}
         </div>
       </div>
 
@@ -18,125 +14,109 @@
         class="mb-3"
         :message="taskTypeHint" />
 
-      <a-textarea
+      <playground-batch-textarea
         v-model="inputText"
-        class="playground-limited"
-        :rows="5"
         :placeholder="$t('aice.aiproxy.playground.tts.input_placeholder')" />
 
-      <a-row :gutter="16" class="mt-3">
-        <a-col v-if="showVoice" :span="8">
-          <div class="playground-field-label">{{ $t('aice.aiproxy.playground.tts.voice') }}</div>
-          <a-auto-complete
-            v-model="voice"
-            style="width: 100%"
-            :data-source="voiceHints"
-            :placeholder="$t('aice.aiproxy.playground.tts.voice_placeholder')"
-            allow-clear />
-        </a-col>
-        <a-col v-if="showRefAudio" :span="8">
-          <div class="playground-field-label">{{ $t('aice.aiproxy.playground.tts.ref_audio') }}</div>
-          <a-input
-            v-model="refAudio"
-            :placeholder="$t('aice.aiproxy.playground.tts.ref_audio_placeholder')"
-            allow-clear />
-        </a-col>
-        <a-col v-if="showInstructionsPrimary" :span="8">
-          <div class="playground-field-label">{{ $t('aice.aiproxy.playground.tts.instructions') }}</div>
-          <a-input
-            v-model="instructions"
-            :placeholder="$t('aice.aiproxy.playground.tts.instructions_placeholder')"
-            allow-clear />
-        </a-col>
-        <a-col :span="8">
-          <div class="playground-field-label">{{ $t('aice.aiproxy.playground.tts.response_format') }}</div>
-          <a-select
-            v-model="responseFormat"
-            style="width: 100%"
-            :disabled="streamEnabled">
-            <a-select-option value="mp3">mp3</a-select-option>
-            <a-select-option value="wav">wav</a-select-option>
-            <a-select-option value="pcm">pcm</a-select-option>
-          </a-select>
-        </a-col>
-        <a-col :span="8" class="d-flex align-items-end flex-wrap">
-          <a-button type="primary" :loading="loading" class="mr-3" @click="submit">
-            {{ $t('aice.aiproxy.playground.submit') }}
-          </a-button>
-          <a-checkbox v-model="autoplayEnabled" class="mr-3">
-            {{ $t('aice.aiproxy.playground.tts.autoplay') }}
-          </a-checkbox>
-          <a-checkbox v-model="streamEnabled">
-            {{ $t('aice.aiproxy.playground.tts.stream') }}
-          </a-checkbox>
-        </a-col>
-      </a-row>
-
-      <template v-if="showRefAudio">
-        <a-row :gutter="16" class="mt-3">
-          <a-col :span="24">
-            <a-checkbox v-model="xVectorOnlyMode">
-              {{ $t('aice.aiproxy.playground.tts.x_vector_only_mode') }}
-            </a-checkbox>
-            <div class="playground-tts__hint">{{ $t('aice.aiproxy.playground.tts.x_vector_only_mode_hint') }}</div>
-          </a-col>
-        </a-row>
-        <a-row v-if="!xVectorOnlyMode" :gutter="16" class="mt-3">
-          <a-col :span="24">
-            <div class="playground-field-label">{{ $t('aice.aiproxy.playground.tts.ref_text') }}</div>
-            <a-textarea
-              v-model="refText"
-              :rows="2"
-              :placeholder="$t('aice.aiproxy.playground.tts.ref_text_placeholder')" />
-          </a-col>
-        </a-row>
+      <template v-if="showRefAudio && !xVectorOnlyMode">
+        <div class="playground-kind-block playground-tts-ref-block">
+          <div class="playground-kind__params-label mb-2">{{ $t('aice.aiproxy.playground.tts.ref_text') }}</div>
+          <playground-batch-textarea
+            v-model="refText"
+            textarea-class="playground-tts-ref-textarea"
+            :placeholder="$t('aice.aiproxy.playground.tts.ref_text_placeholder')" />
+        </div>
       </template>
-
-      <a-collapse class="mt-3" :bordered="false">
-        <a-collapse-panel key="advanced" :header="$t('aice.aiproxy.playground.tts.advanced')">
-          <a-row :gutter="16">
-            <a-col :span="8">
-              <div class="playground-field-label">{{ $t('aice.aiproxy.playground.tts.task_type') }}</div>
-              <a-select
-                v-model="taskType"
-                style="width: 100%"
-                allow-clear
-                :placeholder="$t('aice.aiproxy.playground.optional')">
-                <a-select-option value="CustomVoice">CustomVoice</a-select-option>
-                <a-select-option value="VoiceDesign">VoiceDesign</a-select-option>
-                <a-select-option value="Base">Base</a-select-option>
-              </a-select>
-            </a-col>
-            <a-col :span="8">
-              <div class="playground-field-label">{{ $t('aice.aiproxy.playground.tts.language') }}</div>
-              <a-input
-                v-model="language"
-                :placeholder="$t('aice.aiproxy.playground.optional')"
-                allow-clear />
-            </a-col>
-            <a-col v-if="!showInstructionsPrimary" :span="8">
-              <div class="playground-field-label">{{ $t('aice.aiproxy.playground.tts.instructions') }}</div>
-              <a-input
-                v-model="instructions"
-                :placeholder="$t('aice.aiproxy.playground.optional')"
-                allow-clear />
-            </a-col>
-          </a-row>
-        </a-collapse-panel>
-      </a-collapse>
-    </a-card>
-
-    <a-alert v-if="errorMessage" type="error" show-icon :message="errorMessage" class="mb-3" />
-
-    <a-card v-if="showStreamStatus" size="small" class="mb-3">
-      <div class="playground-tts__stream-status">
-        <a-spin size="small" class="mr-2" />
-        <span>{{ streamStatusText }}</span>
+      <div class="playground-kind-main-actions">
+        <a-button type="primary" :loading="loading" @click="submit">
+          {{ $t('aice.aiproxy.playground.submit') }}
+        </a-button>
+        <a-button icon="delete" :disabled="loading" @click="reset">
+          {{ $t('aice.aiproxy.playground.clear') }}
+        </a-button>
       </div>
-    </a-card>
+    </div>
 
-    <template v-if="audioUrl">
-      <a-card size="small" class="mb-3">
+    <template #params>
+      <div v-if="showVoice" class="playground-kind__params-field">
+        <div class="playground-kind__params-label">{{ $t('aice.aiproxy.playground.tts.voice') }}</div>
+        <a-auto-complete
+          v-model="voice"
+          style="width: 100%"
+          :data-source="voiceHints"
+          :placeholder="$t('aice.aiproxy.playground.tts.voice_placeholder')"
+          allow-clear />
+      </div>
+      <div v-if="showRefAudio" class="playground-kind__params-field">
+        <div class="playground-kind__params-label">{{ $t('aice.aiproxy.playground.tts.ref_audio') }}</div>
+        <a-input
+          v-model="refAudio"
+          :placeholder="$t('aice.aiproxy.playground.tts.ref_audio_placeholder')"
+          allow-clear />
+      </div>
+      <div v-if="showInstructionsPrimary" class="playground-kind__params-field">
+        <div class="playground-kind__params-label">{{ $t('aice.aiproxy.playground.tts.instructions') }}</div>
+        <a-input
+          v-model="instructions"
+          :placeholder="$t('aice.aiproxy.playground.tts.instructions_placeholder')"
+          allow-clear />
+      </div>
+      <div class="playground-kind__params-field">
+        <div class="playground-kind__params-label">{{ $t('aice.aiproxy.playground.tts.response_format') }}</div>
+        <a-select v-model="responseFormat" style="width: 100%" :disabled="streamEnabled">
+          <a-select-option value="mp3">mp3</a-select-option>
+          <a-select-option value="wav">wav</a-select-option>
+          <a-select-option value="pcm">pcm</a-select-option>
+        </a-select>
+      </div>
+      <div class="playground-kind__params-field playground-kind__params-field--row">
+        <span class="playground-kind__params-label playground-kind__params-label--inline">
+          {{ $t('aice.aiproxy.playground.tts.autoplay') }}
+        </span>
+        <a-switch v-model="autoplayEnabled" />
+      </div>
+      <div class="playground-kind__params-field playground-kind__params-field--row">
+        <span class="playground-kind__params-label playground-kind__params-label--inline">
+          {{ $t('aice.aiproxy.playground.tts.stream') }}
+        </span>
+        <a-switch v-model="streamEnabled" />
+      </div>
+      <div v-if="showRefAudio" class="playground-kind__params-field playground-kind__params-field--row">
+        <span class="playground-kind__params-label playground-kind__params-label--inline">
+          {{ $t('aice.aiproxy.playground.tts.x_vector_only_mode') }}
+        </span>
+        <a-switch v-model="xVectorOnlyMode" />
+      </div>
+      <div class="playground-kind__params-field">
+        <div class="playground-kind__params-label">{{ $t('aice.aiproxy.playground.tts.task_type') }}</div>
+        <a-select
+          v-model="taskType"
+          style="width: 100%"
+          allow-clear
+          :placeholder="$t('aice.aiproxy.playground.optional')">
+          <a-select-option value="CustomVoice">CustomVoice</a-select-option>
+          <a-select-option value="VoiceDesign">VoiceDesign</a-select-option>
+          <a-select-option value="Base">Base</a-select-option>
+        </a-select>
+      </div>
+      <div v-if="!showInstructionsPrimary" class="playground-kind__params-field">
+        <div class="playground-kind__params-label">{{ $t('aice.aiproxy.playground.tts.instructions') }}</div>
+        <a-input v-model="instructions" :placeholder="$t('aice.aiproxy.playground.optional')" allow-clear />
+      </div>
+      <div class="playground-kind__params-field">
+        <div class="playground-kind__params-label">{{ $t('aice.aiproxy.playground.tts.language') }}</div>
+        <a-input v-model="language" :placeholder="$t('aice.aiproxy.playground.optional')" allow-clear />
+      </div>
+    </template>
+
+    <template #footer>
+      <div v-if="showStreamStatus" class="playground-kind-result-card mb-3">
+        <div class="playground-tts__stream-status">
+          <a-spin size="small" class="mr-2" />
+          <span>{{ streamStatusText }}</span>
+        </div>
+      </div>
+      <div v-if="audioUrl" class="playground-kind-result-card">
         <div class="d-flex align-items-center justify-content-between flex-wrap">
           <div class="playground-tts__player">
             <audio
@@ -151,9 +131,9 @@
             </a-button>
           </div>
         </div>
-      </a-card>
+      </div>
     </template>
-  </div>
+  </playground-kind-layout>
 </template>
 
 <script>
@@ -162,14 +142,15 @@ import { buildAudioSpeechUrl, rewriteAiproxyUrlForBrowser } from '@Ai/utils/aipr
 import { pcmToWavBlob } from '@Ai/utils/pcmToWav'
 import { createPcmStreamPlayer } from '@Ai/utils/pcmStreamPlayer'
 import { createSpeechSseParser, looksLikeSpeechSse } from '@Ai/utils/speechStreamSse'
-import PlaygroundViewCode from './PlaygroundViewCode.vue'
+import PlaygroundKindLayout from './PlaygroundKindLayout.vue'
+import PlaygroundBatchTextarea from './PlaygroundBatchTextarea.vue'
 
 const OPENAI_VOICE_HINTS = ['alloy', 'echo', 'fable', 'onyx', 'nova', 'shimmer']
 const QWEN_CUSTOM_VOICE_HINTS = ['Vivian', 'Serena', 'Uncle_Fu', 'Dylan', 'Eric', 'Ryan', 'Aiden', 'Ono_Anna', 'Sohee']
 
 export default {
   name: 'ResourcePlaygroundTtsPanel',
-  components: { PlaygroundViewCode },
+  components: { PlaygroundKindLayout, PlaygroundBatchTextarea },
   props: {
     selection: {
       type: Object,
@@ -274,6 +255,13 @@ export default {
     },
   },
   watch: {
+    code: {
+      handler (val) {
+        this.$emit('code-snippets-change', val)
+      },
+      immediate: true,
+      deep: true,
+    },
     'selection.model': {
       immediate: true,
       handler (model) {

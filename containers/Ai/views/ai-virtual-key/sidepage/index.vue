@@ -18,8 +18,7 @@
       :data="detailData"
       :on-manager="onManager"
       :columns="columns"
-      :params="tabParams"
-      :fixed-filter-labels="fixedFilterLabels" />
+      :params="tabParams" />
   </base-side-page>
 </template>
 
@@ -27,7 +26,7 @@
 import SidePageMixin from '@/mixins/sidePage'
 import WindowsMixin from '@/mixins/windows'
 import Actions from '@/components/PageList/Actions'
-import AiproxyRequestRecordsPanel from '@Ai/views/aiproxy-usage/components/AiproxyRequestRecordsPanel'
+import AiproxyRequestRecordsPanel from '@Ai/sections/AiproxyRequestRecordsPanel'
 import Detail from './Detail'
 import SingleActionsMixin from '../mixins/singleActions'
 import ColumnsMixin from '../mixins/columns'
@@ -65,12 +64,6 @@ export default {
         return { api_key_id: this.data.id }
       }
       return {}
-    },
-    fixedFilterLabels () {
-      if (this.params.windowData.currentTab !== 'request-record-table') return {}
-      const id = this.data?.id || this.detailData?.id
-      const label = this.detailData?.name || this.detailData?.display_key || id
-      return id ? { api_key_id: label } : {}
     },
   },
 }

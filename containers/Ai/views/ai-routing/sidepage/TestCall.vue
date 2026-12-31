@@ -9,9 +9,6 @@
         <a-input-number v-model="form.max_tokens" :min="1" :max="1024" />
       </a-form-model-item>
     </a-form-model>
-    <div class="mb-3">
-      <a-button type="primary" :loading="loading" @click="runTest">{{ $t('aice.aiproxy.route_test.run') }}</a-button>
-    </div>
     <a-alert v-if="errorMessage" type="error" show-icon :message="errorMessage" class="mb-3" />
     <template v-if="result">
       <a-alert
@@ -26,20 +23,32 @@
         <a-descriptions-item :label="$t('aice.aiproxy.last_status_code')">{{ result.http_status || '-' }}</a-descriptions-item>
         <a-descriptions-item :label="$t('aice.aiproxy.observability.latency')">{{ result.latency_ms != null ? `${result.latency_ms}ms` : '-' }}</a-descriptions-item>
         <a-descriptions-item :label="$t('aice.aiproxy.request_id')">
-          <copy v-if="result.request_id" :message="result.request_id" class="mr-1" />
-          <span>{{ result.request_id || '-' }}</span>
+          <span v-if="result.request_id" class="route-test-copyable">
+            <span class="route-test-copyable-text">{{ result.request_id }}</span>
+            <copy :message="result.request_id" class="route-test-copy-icon" />
+          </span>
+          <span v-else>-</span>
         </a-descriptions-item>
         <a-descriptions-item :label="$t('aice.aiproxy.preview.selected_target')">
-          <copy v-if="result.target_id" :message="result.target_id" class="mr-1" />
-          <span>{{ targetLabel || '-' }}</span>
+          <span v-if="result.target_id" class="route-test-copyable">
+            <span class="route-test-copyable-text">{{ targetLabel || result.target_id }}</span>
+            <copy :message="result.target_id" class="route-test-copy-icon" />
+          </span>
+          <span v-else>-</span>
         </a-descriptions-item>
         <a-descriptions-item :label="$t('aice.aiproxy.model')">
-          <copy v-if="result.model_id" :message="result.model_id" class="mr-1" />
-          <span>{{ modelLabel || '-' }}</span>
+          <span v-if="result.model_id" class="route-test-copyable">
+            <span class="route-test-copyable-text">{{ modelLabel || result.model_id }}</span>
+            <copy :message="result.model_id" class="route-test-copy-icon" />
+          </span>
+          <span v-else>-</span>
         </a-descriptions-item>
         <a-descriptions-item :label="$t('aice.aiproxy.provider')">
-          <copy v-if="result.provider_id" :message="result.provider_id" class="mr-1" />
-          <span>{{ providerLabel || '-' }}</span>
+          <span v-if="result.provider_id" class="route-test-copyable">
+            <span class="route-test-copyable-text">{{ providerLabel || result.provider_id }}</span>
+            <copy :message="result.provider_id" class="route-test-copy-icon" />
+          </span>
+          <span v-else>-</span>
         </a-descriptions-item>
         <a-descriptions-item :label="$t('aice.aiproxy.observability.tokens')">{{ result.input_tokens || 0 }} / {{ result.output_tokens || 0 }}</a-descriptions-item>
         <a-descriptions-item :label="$t('aice.aiproxy.observability.cost')">{{ formatMicros(result.cost_micro, result.currency || '') }}</a-descriptions-item>
@@ -85,6 +94,11 @@ export default {
         max_tokens: 1,
       },
     }
+  },
+  watch: {
+    loading (val) {
+      this.$emit('loading-change', val)
+    },
   },
   methods: {
     formatMicros,
@@ -153,5 +167,26 @@ export default {
   border-radius: 4px;
   max-height: 280px;
   overflow-y: auto;
+}
+.route-test-copyable {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  vertical-align: top;
+}
+.route-test-copyable-text {
+  min-width: 0;
+  word-break: break-all;
+}
+.route-test-copyable .route-test-copy-icon {
+  flex-shrink: 0;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.15s ease;
+}
+.route-test-copyable:hover .route-test-copy-icon {
+  opacity: 1;
+  visibility: visible;
 }
 </style>

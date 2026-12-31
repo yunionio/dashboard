@@ -1,88 +1,64 @@
 <template>
-  <div class="playground-embedding">
-    <a-card size="small" class="mb-3">
-      <div class="d-flex align-items-center justify-content-between mb-2">
-        <div class="playground-section-title">{{ $t('aice.aiproxy.playground.embedding.input') }}</div>
-        <div class="playground-doc-actions">
-          <span class="mr-2 text-color-help">{{ $t('aice.aiproxy.playground.batch_mode') }}</span>
-          <a-switch v-model="batchMode" size="small" class="mr-3" />
-          <a-button
-            v-if="!batchMode"
-            size="small"
-            icon="plus"
-            class="mr-2"
-            @click="addInput">
-            {{ $t('aice.aiproxy.playground.embedding.add_input') }}
-          </a-button>
-          <a-button size="small" icon="delete" class="mr-2" :disabled="loading" @click="reset">
-            {{ $t('aice.aiproxy.playground.clear') }}
-          </a-button>
-          <playground-view-code :snippets="code" />
-        </div>
-      </div>
-
-      <a-textarea
-        v-if="batchMode"
-        v-model="batchText"
-        class="playground-limited"
-        :rows="6"
-        :placeholder="$t('aice.aiproxy.playground.batch_placeholder')" />
-      <div v-else class="playground-doc-list playground-limited">
-        <div
-          v-for="(row, index) in inputs"
-          :key="row.key"
-          class="playground-doc-card">
-          <div class="playground-doc-card__head">
-            <a-textarea
-              v-model="row.text"
-              :auto-size="{ minRows: 1, maxRows: 4 }"
-              :placeholder="$t('aice.aiproxy.playground.embedding.input_placeholder')" />
-            <a-button
-              class="playground-doc-card__remove"
-              type="link"
-              icon="delete"
-              :disabled="inputs.length <= 2"
-              @click="removeInput(index)" />
-          </div>
-        </div>
-      </div>
-
-      <a-row :gutter="16" class="mt-3">
-        <a-col :span="8">
-          <div class="playground-field-label">{{ $t('aice.aiproxy.playground.embedding.dimensions') }}</div>
-          <a-input-number
-            v-model="dimensions"
-            :min="1"
-            style="width: 100%"
-            :placeholder="$t('aice.aiproxy.playground.optional')" />
-        </a-col>
-        <a-col :span="8">
-          <div class="playground-field-label">{{ $t('aice.aiproxy.playground.embedding.encoding_format') }}</div>
-          <a-select v-model="encodingFormat" style="width: 100%">
-            <a-select-option value="float">float</a-select-option>
-            <a-select-option value="base64">base64</a-select-option>
-          </a-select>
-        </a-col>
-        <a-col :span="8" class="d-flex align-items-end">
+  <playground-kind-layout>
+    <div class="playground-kind-block">
+      <playground-doc-text-list
+        :title="$t('aice.aiproxy.playground.embedding.input')"
+        :batch-mode.sync="batchMode"
+        :batch-text.sync="batchText"
+        :items="inputs"
+        :default-batch-text="$t('aice.aiproxy.playground.embedding.sample_batch')"
+        :row-placeholder="$t('aice.aiproxy.playground.embedding.input_placeholder')"
+        :batch-placeholder="$t('aice.aiproxy.playground.batch_placeholder')"
+        :add-button-text="$t('aice.aiproxy.playground.embedding.add_input')"
+        :clear-all-disabled="loading"
+        :disabled="loading"
+        @update:items="onInputsReplace"
+        @batch-mode-change="onBatchModeChange"
+        @change="rawResponse = null"
+        @add="addInput"
+        @remove="removeInput"
+        @clear-all="reset">
+        <template #footer-actions>
           <a-button type="primary" :loading="loading" @click="submit">
             {{ $t('aice.aiproxy.playground.submit') }}
           </a-button>
-        </a-col>
-      </a-row>
-    </a-card>
+          <a-button v-if="batchMode" icon="delete" :disabled="loading" @click="reset">
+            {{ $t('aice.aiproxy.playground.clear') }}
+          </a-button>
+        </template>
+      </playground-doc-text-list>
+    </div>
 
-    <a-alert v-if="errorMessage" type="error" show-icon :message="errorMessage" class="mb-3" />
-
-    <template v-if="result">
-      <a-card size="small" class="mb-3">
-        <div>
-          <span class="mr-4">{{ $t('aice.aiproxy.playground.embedding.vectors') }}: {{ result.vectors }}</span>
-          <span class="mr-4">{{ $t('aice.aiproxy.playground.embedding.dimension') }}: {{ result.dimension || '-' }}</span>
-          <span>{{ $t('aice.aiproxy.playground.token_usage') }}: {{ result.promptTokens }}</span>
+    <template #params>
+      <div class="playground-kind__params-field">
+        <div class="playground-kind__params-label">
+          {{ $t('aice.aiproxy.playground.embedding.dimensions') }}
+          <span class="playground-kind__params-optional">({{ $t('aice.aiproxy.playground.optional') }})</span>
         </div>
-      </a-card>
+        <a-input-number
+          v-model="dimensions"
+          :min="1"
+          style="width: 100%"
+          :placeholder="$t('aice.aiproxy.playground.optional')" />
+      </div>
+      <div class="playground-kind__params-field playground-kind__params-field--last">
+        <div class="playground-kind__params-label">
+          {{ $t('aice.aiproxy.playground.embedding.encoding_format') }}
+        </div>
+        <a-select v-model="encodingFormat" style="width: 100%">
+          <a-select-option value="float">float</a-select-option>
+          <a-select-option value="base64">base64</a-select-option>
+        </a-select>
+      </div>
+    </template>
 
-      <a-card size="small">
+    <template v-if="result" #footer>
+      <div class="playground-kind-result-meta mb-3">
+        <span class="mr-4">{{ $t('aice.aiproxy.playground.embedding.vectors') }}: {{ result.vectors }}</span>
+        <span class="mr-4">{{ $t('aice.aiproxy.playground.embedding.dimension') }}: {{ result.dimension || '-' }}</span>
+        <span>{{ $t('aice.aiproxy.playground.token_usage') }}: {{ result.promptTokens }}</span>
+      </div>
+      <div class="playground-kind-result-card">
         <a-tabs v-model="resultTab" size="small">
           <a-tab-pane key="chart" :tab="$t('aice.aiproxy.playground.embedding.chart')">
             <a-alert
@@ -105,9 +81,9 @@
             <pre class="playground-code">{{ jsonText }}</pre>
           </a-tab-pane>
         </a-tabs>
-      </a-card>
+      </div>
     </template>
-  </div>
+  </playground-kind-layout>
 </template>
 
 <script>
@@ -119,11 +95,12 @@ import { computePca2D } from '@Ai/utils/pca'
 import { buildCodeSnippets, buildEmbeddingPayload } from '@Ai/utils/playgroundCode'
 import { buildEmbeddingsUrl, rewriteAiproxyUrlForBrowser } from '@Ai/utils/aiproxyEndpoint'
 import { uuid } from '@/utils/utils'
-import PlaygroundViewCode from './PlaygroundViewCode.vue'
+import PlaygroundKindLayout from './PlaygroundKindLayout.vue'
+import PlaygroundDocTextList from './PlaygroundDocTextList.vue'
 
 export default {
   name: 'ResourcePlaygroundEmbeddingPanel',
-  components: { EChart, PlaygroundViewCode },
+  components: { EChart, PlaygroundKindLayout, PlaygroundDocTextList },
   props: {
     selection: {
       type: Object,
@@ -132,10 +109,6 @@ export default {
   },
   data () {
     return {
-      // Sample texts are clustered on purpose: two cafe questions, a place to
-      // study, and two unrelated facts. The PCA scatter then shows the
-      // "closer points = higher similarity" hint from the chart caption.
-      // Locale-aware via i18n (zh-CN Chinese; other languages English).
       inputs: [1, 2, 3, 4, 5].map(i => ({
         key: uuid(),
         text: this.$t(`aice.aiproxy.playground.embedding.sample_input_${i}`),
@@ -145,7 +118,6 @@ export default {
       dimensions: undefined,
       encodingFormat: 'float',
       loading: false,
-      errorMessage: '',
       rawResponse: null,
       resultTab: 'chart',
     }
@@ -220,13 +192,21 @@ export default {
       })
     },
   },
+  watch: {
+    code: {
+      handler (val) {
+        this.$emit('code-snippets-change', val)
+      },
+      immediate: true,
+    },
+  },
   methods: {
-    /**
-     * Resolve the virtual key, waiting for a pending secret fetch. The toolbar
-     * emits the key id synchronously and the secret asynchronously, so a submit
-     * landing in between would otherwise report "select a virtual key first".
-     * Returns the usable secret ('' when none is available).
-     */
+    onInputsReplace (next) {
+      this.inputs = next
+    },
+    onBatchModeChange () {
+      this.rawResponse = null
+    },
     async ensureVirtualKeyReady () {
       const pending = this.selection?.virtualKeyFetchPromise
       if (pending) {
@@ -234,7 +214,7 @@ export default {
           const secret = await pending
           if (secret) return secret
         } catch (e) {
-          // the mixin already reset the key on failure
+          // handled in mixin
         }
       }
       return this.selection?.virtualKey || ''
@@ -245,31 +225,27 @@ export default {
     removeInput (index) {
       if (this.inputs.length <= 2) return
       this.inputs.splice(index, 1)
+      this.rawResponse = null
     },
     reset () {
       this.rawResponse = null
-      this.errorMessage = ''
     },
     async submit () {
-      this.errorMessage = ''
       if (!this.endpoint) {
-        this.errorMessage = this.$t('aice.aiproxy.playground.endpoint_missing')
+        this.$message.error(this.$t('aice.aiproxy.playground.endpoint_missing'))
         return
       }
-      // Picking a virtual key stores its id immediately but the secret arrives
-      // from a follow-up request. Wait for it so the first submit already has
-      // the key instead of asking the user to pick it twice.
       const virtualKey = await this.ensureVirtualKeyReady()
       if (!virtualKey) {
-        this.errorMessage = this.$t('aice.aiproxy.playground.vk_missing')
+        this.$message.error(this.$t('aice.aiproxy.playground.vk_missing'))
         return
       }
       if (!this.selection?.model) {
-        this.errorMessage = this.$t('aice.aiproxy.playground.model_missing')
+        this.$message.error(this.$t('aice.aiproxy.playground.model_missing'))
         return
       }
       if (!this.texts.length) {
-        this.errorMessage = this.$t('aice.aiproxy.playground.embedding.input_required')
+        this.$message.warning(this.$t('aice.aiproxy.playground.embedding.input_required'))
         return
       }
       this.loading = true
@@ -287,12 +263,12 @@ export default {
         })
         const text = await response.text()
         if (!response.ok) {
-          this.errorMessage = this.extractError(text, response.status)
+          this.$message.error(this.extractError(text, response.status))
           return
         }
         this.rawResponse = JSON.parse(text)
       } catch (e) {
-        this.errorMessage = String(e?.message || e)
+        this.$message.error(String(e?.message || e))
       } finally {
         this.loading = false
       }
@@ -316,10 +292,20 @@ export default {
 </script>
 
 <style lang="less" scoped>
-@import './playground-shared.less';
-
 .playground-chart-caption {
   font-size: 12px;
   line-height: 1.6;
+}
+
+.playground-kind-result-meta {
+  font-size: 13px;
+  color: rgba(0, 0, 0, 0.65);
+}
+
+.playground-kind-result-card {
+  padding: 12px 16px;
+  background: #fff;
+  border: 1px solid #e8e8e8;
+  border-radius: 8px;
 }
 </style>

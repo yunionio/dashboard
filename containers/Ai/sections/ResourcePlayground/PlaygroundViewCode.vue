@@ -1,7 +1,6 @@
 <template>
   <span class="playground-view-code">
     <a-button
-      size="small"
       :class="buttonClass"
       :icon="icon"
       :disabled="disabled"
