@@ -103,6 +103,9 @@ export default {
       decorators: {
         type: [
           'type',
+          {
+            initialValue: this.params.title !== 'edit' ? 'custom' : undefined,
+          },
         ],
         source: [
           'source',
@@ -203,7 +206,7 @@ export default {
       portsCheckboxDisabled: selectItem.protocol === 'any' || selectItem.protocol === 'icmp',
       portsChecked: JSON.stringify(selectItem) === '{}' ? false : !selectItem.ports,
       decLabel: this.params.type === 'in' ? this.$t('compute.text_979') : this.$t('compute.text_978'),
-      protocolDisabled: this.params.title !== 'edit',
+      protocolDisabled: false,
       priorityMin,
       priorityMax,
       isPrioritySupport: !item.priorityNoSupport,
@@ -281,7 +284,7 @@ export default {
         }
       } else if (value.indexOf('-') !== -1) {
         const ports = value.split('-')
-        if (ports.length !== 2 || ports.some(item => !portReg.test(item) || +item < 3306 || +item > 20000)) {
+        if (ports.length !== 2 || ports.some(item => !portReg.test(item) || +item < 0 || +item > 65535) || +ports[0] > +ports[1]) {
           callback(new Error(this.$t('validator.ports')))
           return
         }
