@@ -5,7 +5,9 @@
         <a-radio value="all">{{ $t('aice.aiproxy.allow_all_routes') }}</a-radio>
         <a-radio value="selected">{{ $t('aice.aiproxy.authorized_routes_only') }}</a-radio>
       </a-radio-group>
-      <div class="text-color-help mt-1">{{ routeAccessHint }}</div>
+      <template slot="extra">
+        <span class="text-color-help">{{ routeAccessHint }}</span>
+      </template>
     </a-form-model-item>
     <a-form-model-item v-if="!form.allow_all_routes" :label="$t('aice.aiproxy.authorized_routes')">
       <a-select

@@ -3,59 +3,150 @@
     class="mcp-chat-container"
     :class="{
       'is-chat-test': isChatTest,
+      'is-playground-chat': isPlaygroundChatTest,
       'is-mcp-resource': isMcpResource,
       'is-mcp-navbar-drawer': showMcpComposerConfig,
     }">
-    <div v-if="isChatTest" class="chat-header">
-      <h3>{{ $t('ai.mcp.chat') }}</h3>
-      <div class="chat-test-header-config">
-        <div class="chat-test-field">
-          <div class="chat-test-field-label">{{ $t('ai.mcp.chat_test.protocol') }}</div>
+    <div
+      v-if="isChatTest"
+      class="chat-header"
+      :class="{ 'chat-header--playground': isPlaygroundChatTest }">
+      <h3 v-if="!isPlaygroundChatTest">{{ $t('ai.mcp.chat') }}</h3>
+      <div
+        class="chat-test-header-config"
+        :class="{ 'chat-test-header-config--left': isPlaygroundChatTest }">
+        <template v-if="isPlaygroundChatTest">
+          <a-select
+            class="chat-playground-select chat-playground-select--scenario"
+            option-label-prop="children"
+            dropdown-class-name="oc-select-dropdown"
+            :value="playgroundKind"
+            :dropdown-match-select-width="false"
+            :placeholder="playgroundSelectPlaceholder('aice.aiproxy.playground.scenario')"
+            @change="onPlaygroundKindChange">
+            <a-select-option
+              v-for="k in chatPlaygroundKindOptions"
+              :key="k"
+              :value="k"
+              :disabled="!availablePlaygroundKinds.includes(k)">
+              <playground-select-option-label
+                :prefix="$t('aice.aiproxy.playground.scenario')"
+                :text="playgroundKindLabel(k)" />
+            </a-select-option>
+          </a-select>
           <a-select
             v-model="chatProtocol"
-            class="chat-test-protocol-select"
+            class="chat-playground-select chat-playground-select--protocol"
+            option-label-prop="children"
+            dropdown-class-name="oc-select-dropdown"
+            :placeholder="playgroundSelectPlaceholder('ai.mcp.chat_test.protocol')"
             @change="onChatProtocolChange">
             <a-select-option
               v-for="item in chatProtocolOptions"
               :key="item.value"
               :value="item.value">
-              {{ item.label }}
+              <playground-select-option-label
+                :prefix="$t('ai.mcp.chat_test.protocol')"
+                :text="item.label" />
             </a-select-option>
           </a-select>
-        </div>
-        <div class="chat-test-vk-model">
-          <div class="chat-test-field chat-test-field-vk">
-            <div class="chat-test-field-label">{{ $t('aice.aiproxy.virtual_key') }}</div>
-            <base-select
-              v-model="selectedVirtualKeyId"
-              resource="ai_virtual_keys"
-              :params="virtualKeySelectParams"
-              :extra-opts="virtualKeyExtraOpts"
-              filterable
-              version="v2"
-              class="chat-test-vk-select"
-              :select-props="virtualKeySelectProps"
-              @change="onVirtualKeySelectChange"
-              @update:item="onVirtualKeyItemSelected" />
-          </div>
-          <div v-if="showChatModelSelect" class="chat-test-field chat-test-field-model">
-            <div class="chat-test-field-label">{{ $t('aice.aiproxy.client_model_select') }}</div>
+          <div class="chat-test-vk-model">
+            <div class="chat-test-field-vk">
+              <base-select
+                v-model="playgroundVirtualKeyId"
+                resource="ai_virtual_keys"
+                :params="virtualKeySelectParams"
+                :extra-opts="virtualKeyExtraOpts"
+                filterable
+                version="v2"
+                min-width="0"
+                option-label-prop="children"
+                class="chat-test-vk-select chat-playground-select"
+                :mapper="virtualKeySelectMapper"
+                :select-props="virtualKeySelectProps"
+                @change="onVirtualKeySelectChange"
+                @update:item="onVirtualKeyItemSelected">
+                <template #optionLabelTemplate="{ item }">
+                  <playground-select-option-label
+                    :prefix="$t('aice.aiproxy.virtual_key')"
+                    :text="item.name" />
+                </template>
+              </base-select>
+              <div v-if="virtualKeyRevealError" class="chat-test-vk-error text-color-danger">{{ virtualKeyRevealError }}</div>
+            </div>
             <a-select
-              v-model="selectedChatModelId"
-              class="chat-test-model-select"
+              v-if="showChatModelSelect"
+              v-model="playgroundChatModelId"
+              class="chat-playground-select chat-playground-select--model"
+              option-label-prop="children"
+              dropdown-class-name="oc-select-dropdown"
+              allow-clear
               :loading="chatModelsLoading"
-              :placeholder="$t('aice.aiproxy.client_model_select')"
-              :dropdownMatchSelectWidth="false"
+              :dropdown-match-select-width="false"
+              :placeholder="playgroundSelectPlaceholder('aice.aiproxy.client_model_select')"
               @change="onChatModelChange">
               <a-select-option
                 v-for="opt in chatModelOptions"
                 :key="opt.id"
                 :value="opt.id">
-                {{ opt.id }}
+                <playground-select-option-label
+                  :prefix="$t('aice.aiproxy.client_model_select')"
+                  :text="opt.id" />
               </a-select-option>
             </a-select>
           </div>
-        </div>
+        </template>
+        <template v-else>
+          <div class="chat-test-field">
+            <div class="chat-test-field-label">{{ $t('ai.mcp.chat_test.protocol') }}</div>
+            <a-select
+              v-model="chatProtocol"
+              class="chat-test-protocol-select"
+              @change="onChatProtocolChange">
+              <a-select-option
+                v-for="item in chatProtocolOptions"
+                :key="item.value"
+                :value="item.value">
+                {{ item.label }}
+              </a-select-option>
+            </a-select>
+          </div>
+          <div class="chat-test-vk-model">
+            <div class="chat-test-field chat-test-field-vk">
+              <div class="chat-test-field-label">{{ $t('aice.aiproxy.virtual_key') }}</div>
+              <base-select
+                v-model="selectedVirtualKeyId"
+                resource="ai_virtual_keys"
+                :params="virtualKeySelectParams"
+                :extra-opts="virtualKeyExtraOpts"
+                filterable
+                version="v2"
+                class="chat-test-vk-select"
+                :mapper="virtualKeySelectMapper"
+                :select-props="virtualKeySelectProps"
+                @change="onVirtualKeySelectChange"
+                @update:item="onVirtualKeyItemSelected" />
+              <div v-if="virtualKeyRevealError" class="chat-test-vk-error text-color-danger">{{ virtualKeyRevealError }}</div>
+            </div>
+            <div v-if="showChatModelSelect" class="chat-test-field chat-test-field-model">
+              <div class="chat-test-field-label">{{ $t('aice.aiproxy.client_model_select') }}</div>
+              <a-select
+                v-model="selectedChatModelId"
+                class="chat-test-model-select"
+                :loading="chatModelsLoading"
+                :placeholder="$t('aice.aiproxy.client_model_select')"
+                :dropdown-match-select-width="false"
+                @change="onChatModelChange">
+                <a-select-option
+                  v-for="opt in chatModelOptions"
+                  :key="opt.id"
+                  :value="opt.id">
+                  {{ opt.id }}
+                </a-select-option>
+              </a-select>
+            </div>
+          </div>
+        </template>
         <playground-view-code
           button-class="chat-view-code-btn"
           :snippets="chatCodeSnippets" />
@@ -70,7 +161,7 @@
         class="mcp-chat-alert"
         :message="$t('ai.mcp.update_routing_required_hint')" />
       <div class="chat-main">
-        <div v-if="isChatTest" class="chat-system-prompt">
+        <div v-if="isChatTest && !isPlaygroundChatTest" class="chat-system-prompt">
           <a-collapse v-model="systemPromptPanel" :bordered="false">
             <a-collapse-panel key="system" :header="$t('aice.aiproxy.playground.chat.system_prompt')">
               <a-textarea
@@ -150,7 +241,7 @@
               <div v-if="!message.isIntro" class="message-footer">
                 <div class="message-time">{{ $moment(message.time).format('YYYY-MM-DD HH:mm:ss') }}</div>
                 <button
-                  v-if="isMcpResource && message.content && !message.isError"
+                  v-if="(isMcpResource || isPlaygroundChatTest) && message.content && !message.isError"
                   type="button"
                   class="message-copy-btn message-copy-btn--text"
                   @click="copyMessage(message)">
@@ -180,7 +271,7 @@
           </div>
         </div>
 
-        <div v-if="isMcpResource" class="mcp-composer-wrap">
+        <div v-if="isMcpResource || isPlaygroundChatTest" class="mcp-composer-wrap">
           <div
             class="mcp-composer"
             :class="{ 'mcp-composer--idle': mcpComposerIdle }">
@@ -191,15 +282,15 @@
                 v-show="mcpComposerIdle"
                 class="mcp-composer-placeholder-hint"
                 aria-hidden="true">
-                {{ mcpComposerPlaceholder }}
+                {{ composerPlaceholder }}
               </div>
               <textarea
                 ref="mcpComposerInput"
                 v-model="inputMessage"
                 class="mcp-composer-native"
                 rows="1"
-                :disabled="loading || mcpNeedsRoutingUpdate"
-                :aria-label="mcpComposerPlaceholder"
+                :disabled="composerDisabled"
+                :aria-label="composerPlaceholder"
                 @input="syncMcpComposerHeight"
                 @keydown="handleMcpComposerKeydown" />
             </div>
@@ -229,9 +320,9 @@
               <button
                 type="button"
                 class="mcp-composer-clear"
-                :disabled="loading || !hasMcpClearableHistory"
-                @click="handleMcpClearMessages">
-                {{ $t('ai.mcp.clear_messages') }}
+                :disabled="loading || !hasComposerClearableHistory"
+                @click="handleComposerClear">
+                {{ composerClearLabel }}
               </button>
               <button
                 type="button"
@@ -246,7 +337,7 @@
             </div>
           </div>
         </div>
-        <div v-else class="chat-input-area">
+        <div v-else-if="isChatTest" class="chat-input-area">
           <a-textarea
             v-model="inputMessage"
             :placeholder="chatTestInputPlaceholder"
@@ -283,9 +374,12 @@
         :temperature.sync="chatTemperature"
         :top-p.sync="chatTopP"
         :max-tokens.sync="chatMaxTokens"
+        :system-prompt.sync="systemPrompt"
+        @reset="handleResetParams"
         @update:temperature="onChatParamsChange"
         @update:topP="onChatParamsChange"
-        @update:maxTokens="onChatParamsChange" />
+        @update:maxTokens="onChatParamsChange"
+        @update:systemPrompt="onChatParamsChange" />
     </div>
   </div>
 </template>
@@ -294,8 +388,9 @@
 import { mapGetters } from 'vuex'
 import VueMarkdown from 'vue-markdown'
 import WindowsMixin from '@/mixins/windows'
-import { Manager } from '@/utils/manager'
 import { resolveModelCategoryFromList } from '@Ai/constants/aiModelCategory'
+import AiproxyVirtualKeySelectMixin from '@Ai/mixins/aiproxyVirtualKeySelectMixin'
+import { filterVirtualKeysForRouting } from '@Ai/utils/aiproxyVirtualKeyForm'
 import { getAiproxyVirtualKeySelectParams } from '@Ai/constants/aiproxyResources'
 import {
   buildAnthropicChatTestRequestConfig,
@@ -320,6 +415,7 @@ import {
 } from '@Ai/utils/aiproxyClientModelId'
 import { buildChatCodeSnippets } from '@Ai/utils/playgroundCode'
 import PlaygroundViewCode from '@Ai/sections/ResourcePlayground/PlaygroundViewCode.vue'
+import PlaygroundSelectOptionLabel from '@Ai/sections/ResourcePlayground/PlaygroundSelectOptionLabel.vue'
 import ChatParamsSidebar from './ParamsSidebar.vue'
 
 const MCP_GREETING_TOOLS_TOKEN = '[[tools]]'
@@ -330,8 +426,9 @@ export default {
     VueMarkdown,
     ChatParamsSidebar,
     PlaygroundViewCode,
+    PlaygroundSelectOptionLabel,
   },
-  mixins: [WindowsMixin],
+  mixins: [WindowsMixin, AiproxyVirtualKeySelectMixin],
   props: {
     mode: {
       type: String,
@@ -358,10 +455,33 @@ export default {
       type: String,
       default: '',
     },
+    chatTestLayout: {
+      type: String,
+      default: 'default',
+      validator: value => ['default', 'playground'].includes(value),
+    },
+    playgroundKinds: {
+      type: Array,
+      default: () => [],
+    },
+    playgroundKind: {
+      type: String,
+      default: 'chat',
+    },
+    availablePlaygroundKinds: {
+      type: Array,
+      default: () => ['chat'],
+    },
     /** Navbar 抽屉会话：输入框底栏展示配置入口（对齐 v3） */
     showMcpComposerConfig: {
       type: Boolean,
       default: false,
+    },
+    /** Playground context: 'routing' | 'deployment' — routing filters VK by authorized_route_ids. */
+    targetType: {
+      type: String,
+      default: 'deployment',
+      validator: v => ['deployment', 'routing'].includes(v),
     },
   },
   data () {
@@ -372,12 +492,8 @@ export default {
       streamingMessageIndex: -1,
       mcpTools: [],
       toolsPopoverVisible: false,
-      selectedVirtualKeyId: '',
-      selectedVirtualKey: '',
-      virtualKeyExtraOpts: [],
       endpointUrl: '',
       endpointLoading: false,
-      virtualKeyLoading: false,
       chatTestConfig: null,
       chatProtocol: 'openai',
       anthropicStreamState: {},
@@ -401,6 +517,15 @@ export default {
     },
     isChatTest () {
       return this.mode === 'chatTest'
+    },
+    isPlaygroundChatTest () {
+      return this.isChatTest && this.chatTestLayout === 'playground'
+    },
+    chatPlaygroundKindOptions () {
+      if (Array.isArray(this.playgroundKinds) && this.playgroundKinds.length) {
+        return this.playgroundKinds
+      }
+      return ['chat', 'embedding', 'rerank', 'tts', 'stt', 'image']
     },
     chatCodeSnippets () {
       if (!this.isChatTest) {
@@ -465,6 +590,21 @@ export default {
       }
       return this.$t('ai.mcp.input_placeholder')
     },
+    composerPlaceholder () {
+      if (this.isPlaygroundChatTest) {
+        return this.chatTestInputPlaceholder
+      }
+      return this.mcpComposerPlaceholder
+    },
+    composerDisabled () {
+      return this.loading || this.mcpNeedsRoutingUpdate
+    },
+    composerClearLabel () {
+      if (this.isPlaygroundChatTest) {
+        return this.$t('ai.mcp.clear')
+      }
+      return this.$t('ai.mcp.clear_messages')
+    },
     mcpComposerIdle () {
       return !String(this.inputMessage || '').trim()
     },
@@ -475,6 +615,12 @@ export default {
       return this.messages.some(
         m => !m.isIntro && (m.role === 'user' || (m.role === 'assistant' && String(m.content || '').trim())),
       )
+    },
+    hasComposerClearableHistory () {
+      if (this.isPlaygroundChatTest) {
+        return this.messages.length > 0
+      }
+      return this.hasMcpClearableHistory
     },
     chatTestInputPlaceholder () {
       if (this.mcpNeedsRoutingUpdate) {
@@ -492,6 +638,9 @@ export default {
       }
       if (this.virtualKeyLoading || this.endpointLoading) {
         return this.$t('common.loading')
+      }
+      if (this.virtualKeyRevealError) {
+        return this.virtualKeyRevealError
       }
       if (!this.selectedVirtualKey) {
         return this.$t('ai.mcp.chat_test.api_key_required')
@@ -511,10 +660,24 @@ export default {
         this.isChatTest ? this.data : null,
       )
     },
+    playgroundRoutingId () {
+      if (!this.isChatTest || this.targetType !== 'routing') return ''
+      return String(this.data?.id || this.resId || '').trim()
+    },
+    virtualKeySelectMapper () {
+      if (!this.playgroundRoutingId) return undefined
+      const routingId = this.playgroundRoutingId
+      return list => filterVirtualKeysForRouting(list, routingId)
+    },
     virtualKeySelectProps () {
+      const vkTitle = this.$t('aice.aiproxy.virtual_key')
       return {
-        placeholder: this.$t('aice.llm_deployment.chat_test_select_vk'),
+        placeholder: this.isPlaygroundChatTest
+          ? this.$t('common.tips.select', [vkTitle])
+          : this.$t('aice.llm_deployment.chat_test_select_vk'),
         allowClear: true,
+        loading: this.virtualKeyLoading,
+        dropdownClassName: this.isPlaygroundChatTest ? 'oc-select-dropdown' : undefined,
       }
     },
     chatProtocolOptions () {
@@ -525,6 +688,22 @@ export default {
     },
     showChatModelSelect () {
       return this.chatModelOptions.length > 0
+    },
+    playgroundVirtualKeyId: {
+      get () {
+        return this.selectedVirtualKeyId || undefined
+      },
+      set (val) {
+        this.selectedVirtualKeyId = val || ''
+      },
+    },
+    playgroundChatModelId: {
+      get () {
+        return this.selectedChatModelId || undefined
+      },
+      set (val) {
+        this.selectedChatModelId = val || ''
+      },
     },
   },
   watch: {
@@ -576,9 +755,19 @@ export default {
         this.applyChatTestConfig()
       }
     },
+    selectedVirtualKey () {
+      if (this.isChatTest) {
+        this.applyChatTestConfig()
+      }
+    },
+    virtualKeyRevealError () {
+      if (this.isChatTest) {
+        this.applyChatTestConfig()
+      }
+    },
   },
   mounted () {
-    if (this.isMcpResource) {
+    if (this.isMcpResource || this.isPlaygroundChatTest) {
       this.$nextTick(() => this.syncMcpComposerHeight())
     }
   },
@@ -1063,75 +1252,25 @@ export default {
     onChatProtocolChange () {
       this.loadChatTestEndpoint()
     },
-    onVirtualKeySelectChange (id) {
-      this.onVirtualKeyChange(id)
+    onPlaygroundKindChange (value) {
+      const next = String(value || '').trim()
+      if (!next || next === this.playgroundKind) return
+      this.$emit('update:playgroundKind', next)
+    },
+    playgroundKindLabel (kind) {
+      return this.$t(`aice.aiproxy.playground.kind.${kind}`)
+    },
+    playgroundSelectPlaceholder (i18nKey) {
+      return this.$t('common.tips.select', [this.$t(i18nKey)])
+    },
+    async onVirtualKeySelectChange (id) {
+      await this.onVirtualKeyChange(id)
+      this.applyChatTestConfig()
     },
     onVirtualKeyItemSelected (item) {
       if (!this.isChatTest || !item?.id) return
       if (item.name) {
         this.virtualKeyExtraOpts = [{ id: item.id, name: item.name }]
-      }
-      if (item.virtual_key) {
-        this.selectedVirtualKey = item.virtual_key
-        this.applyChatTestConfig()
-      }
-    },
-    resolveVirtualKeyId (id) {
-      if (!id) return ''
-      if (typeof id === 'object') {
-        return String(id.key || id.id || '').trim()
-      }
-      return String(id).trim()
-    },
-    async onVirtualKeyChange (id) {
-      const virtualKeyId = this.resolveVirtualKeyId(id)
-      if (!virtualKeyId) {
-        this.selectedVirtualKey = ''
-        this.virtualKeyExtraOpts = []
-        this.applyChatTestConfig()
-        return
-      }
-      if (
-        this.selectedVirtualKey &&
-        !isPlaceholderApiKey(`Bearer ${this.selectedVirtualKey}`) &&
-        this.resolveVirtualKeyId(this.selectedVirtualKeyId) === virtualKeyId
-      ) {
-        this.applyChatTestConfig()
-        return
-      }
-      await this.fetchVirtualKeySecret(virtualKeyId)
-    },
-    async fetchVirtualKeySecret (id) {
-      const virtualKeyId = this.resolveVirtualKeyId(id)
-      if (!virtualKeyId) {
-        this.selectedVirtualKey = ''
-        this.virtualKeyExtraOpts = []
-        this.applyChatTestConfig()
-        return
-      }
-      const cachedVirtualKey = this.selectedVirtualKey
-      this.virtualKeyLoading = true
-      try {
-        const manager = new Manager('ai_virtual_keys')
-        const { data } = await manager.get({
-          id: virtualKeyId,
-          params: getAiproxyVirtualKeySelectParams(this, {}, this.isChatTest ? this.data : null),
-        })
-        this.selectedVirtualKey = data?.virtual_key || cachedVirtualKey || ''
-        if (data?.id && data?.name) {
-          this.virtualKeyExtraOpts = [{
-            id: data.id,
-            name: data.name,
-          }]
-        }
-      } catch (e) {
-        if (!cachedVirtualKey) {
-          this.selectedVirtualKey = ''
-          this.virtualKeyExtraOpts = []
-        }
-      } finally {
-        this.virtualKeyLoading = false
-        this.applyChatTestConfig()
       }
     },
     applyChatTestConfig () {
@@ -1165,6 +1304,13 @@ export default {
         this.applyChatTestConfig()
       }
     },
+    handleResetParams () {
+      this.chatTemperature = 1
+      this.chatTopP = 1
+      this.chatMaxTokens = undefined
+      this.systemPrompt = ''
+      this.onChatParamsChange()
+    },
     handleStop () {
       this.abortRequest()
     },
@@ -1193,14 +1339,13 @@ export default {
     async applyInitialVirtualKey (virtualKeyId, virtualKey = '') {
       const id = this.resolveVirtualKeyId(virtualKeyId)
       if (!id) return
-      this.selectedVirtualKeyId = id
-      if (virtualKey) {
+      if (virtualKey && !isPlaceholderApiKey(`Bearer ${virtualKey}`)) {
+        this.selectedVirtualKeyId = id
         this.selectedVirtualKey = virtualKey
-      }
-      if (!virtualKey) {
-        await this.fetchVirtualKeySecret(id)
+        this.applyChatTestConfig()
         return
       }
+      await this.onVirtualKeyChange(id)
       this.applyChatTestConfig()
     },
     abortRequest () {
@@ -1226,6 +1371,14 @@ export default {
         this.initGreetingMessage()
         this.syncMcpComposerHeight()
       }
+    },
+    handleComposerClear () {
+      if (this.isPlaygroundChatTest) {
+        this.handleClear()
+        this.syncMcpComposerHeight()
+        return
+      }
+      this.handleMcpClearMessages()
     },
     handleMcpComposerKeydown (event) {
       if (!event || event.isComposing || event.keyCode === 229) return
@@ -1360,7 +1513,7 @@ export default {
 .chat-view-code-btn {
   flex-shrink: 0;
   margin-left: auto;
-  align-self: flex-end;
+  align-self: center;
 }
 
 .chat-header {
@@ -1377,6 +1530,17 @@ export default {
     font-weight: 500;
   }
 
+  &--playground {
+    justify-content: flex-start;
+    border-bottom: none;
+
+    .chat-view-code-btn {
+      margin-left: auto;
+      align-self: center;
+      flex-shrink: 0;
+    }
+  }
+
   .chat-test-header-config {
     flex: 1;
     max-width: 760px;
@@ -1385,6 +1549,32 @@ export default {
     gap: 16px;
     align-items: flex-end;
     flex-wrap: wrap;
+
+    &--left {
+      flex: 1;
+      min-width: 0;
+      max-width: none;
+      margin-left: 0;
+      justify-content: flex-start;
+      align-items: center;
+      flex-wrap: wrap;
+      row-gap: 12px;
+    }
+
+    .chat-playground-select {
+      flex-shrink: 0;
+
+      &--scenario,
+      &--protocol {
+        width: 180px;
+      }
+
+      &--model {
+        flex: 1 1 200px;
+        min-width: 0;
+        max-width: 360px;
+      }
+    }
 
     .chat-test-field {
       display: flex;
@@ -1405,35 +1595,60 @@ export default {
     }
 
     .chat-test-vk-model {
-      flex: 1;
+      flex: 1 1 360px;
       min-width: 0;
+      max-width: 100%;
       display: flex;
-      gap: 16px;
-      align-items: flex-end;
+      gap: 12px;
+      align-items: center;
     }
 
     .chat-test-field-vk {
-      flex: 4 1 0;
+      flex: 1 1 160px;
       min-width: 0;
+      max-width: 280px;
+      overflow: hidden;
 
       .chat-test-vk-select {
         width: 100%;
         min-width: 0;
+        max-width: 100%;
+
+        ::v-deep .base-select-wrap,
+        ::v-deep .ant-select {
+          width: 100%;
+          max-width: 100%;
+          min-width: 0;
+        }
+      }
+
+      .chat-test-vk-error {
+        margin-top: 4px;
+        font-size: 12px;
+        line-height: 1.4;
       }
     }
 
     .chat-test-vk-model:not(:has(.chat-test-field-model)) .chat-test-field-vk {
-      flex: 0 0 40%;
+      flex: 0 1 280px;
+      max-width: 320px;
     }
 
     .chat-test-field-model {
-      flex: 6 1 0;
+      flex: 1 1 200px;
       min-width: 0;
+      max-width: 360px;
+      overflow: hidden;
 
       .chat-test-model-select {
         width: 100%;
         min-width: 0;
+        max-width: 100%;
       }
+    }
+
+    .chat-header--playground .chat-view-code-btn {
+      align-self: center;
     }
   }
 }
@@ -1735,6 +1950,8 @@ export default {
   .chat-main {
     flex: 1;
     min-height: 0;
+    display: flex;
+    flex-direction: column;
   }
 
   &.is-mcp-navbar-drawer .chat-messages {
@@ -1828,6 +2045,149 @@ export default {
     .message-intro-greeting {
       color: rgba(0, 0, 0, 0.88);
     }
+  }
+}
+
+.mcp-chat-container.is-playground-chat {
+  min-height: 0;
+  height: 100%;
+  padding-bottom: 16px;
+  background: #fff;
+
+  .chat-header {
+    flex-shrink: 0;
+    padding: 0;
+    margin-bottom: 16px;
+    background: #fff;
+    border-bottom: none;
+  }
+
+  .chat-test-header-config--left {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    row-gap: 12px;
+  }
+
+  .chat-body--with-params {
+    flex: 1;
+    min-height: 0;
+    flex-direction: row;
+    align-items: stretch;
+    padding: 0;
+    gap: 0;
+  }
+
+  .chat-main {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid #e8e8e8;
+    border-right: none;
+    border-radius: 8px 0 0 8px;
+    background: #fff;
+    overflow: hidden;
+  }
+
+  .chat-messages {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 12px 16px 8px;
+
+    .message-item {
+      &.assistant .message-content {
+        background: #f5f5f5;
+        color: rgba(0, 0, 0, 0.88);
+        border: 1px solid #f0f0f0;
+      }
+
+      &.user .message-content {
+        background: @primary-color;
+        color: #fff;
+        border: none;
+
+        .message-time {
+          color: rgba(255, 255, 255, 0.72);
+        }
+
+        .message-copy-btn--text {
+          color: rgba(255, 255, 255, 0.72);
+
+          &:hover {
+            color: rgba(255, 255, 255, 0.92);
+          }
+        }
+      }
+
+      &.is-error .message-content {
+        background: #fff2f0;
+        border: 1px solid #ffccc7;
+        color: rgba(0, 0, 0, 0.88);
+
+        .message-text,
+        .stream-plain {
+          color: @error-color;
+        }
+      }
+
+      .message-avatar {
+        background: #f0f0f0;
+
+        .anticon,
+        .message-avatar-ai {
+          color: rgba(0, 0, 0, 0.45);
+        }
+      }
+
+      &.user .message-avatar {
+        background: fade(@primary-color, 14%);
+
+        .anticon {
+          color: @primary-color;
+        }
+      }
+
+      .message-time {
+        color: rgba(0, 0, 0, 0.45);
+        opacity: 1;
+      }
+
+      .message-copy-btn--text {
+        padding: 0;
+        border: none;
+        background: transparent;
+        font-size: 12px;
+        line-height: 1.5;
+        color: rgba(0, 0, 0, 0.45);
+        cursor: pointer;
+
+        &:hover {
+          color: rgba(0, 0, 0, 0.65);
+        }
+      }
+    }
+  }
+
+  .mcp-composer-wrap {
+    flex-shrink: 0;
+    padding: 4px 16px 14px;
+    background: #fff;
+  }
+
+  /deep/ .chat-params-sidebar {
+    flex-shrink: 0;
+    align-self: stretch;
+    min-height: 0;
+    background: #fafbfc;
+    border: 1px solid #e8e8e8;
+    border-left: none;
+    border-radius: 0 8px 8px 0;
   }
 }
 

@@ -16,8 +16,10 @@
               <a-input v-model="form.generate_name" />
             </a-form-model-item>
             <a-form-model-item :label="$t('aice.aiproxy.model_key')" prop="model_key">
-              <a-input v-model="form.model_key" :placeholder="modelKeyPlaceholder" />
-              <div class="text-color-help mt-1">{{ $t('aice.aiproxy.routing_model_key_tip') }}</div>
+              <a-input v-model="form.model_key" />
+              <template slot="extra">
+                <span class="text-color-help">{{ $t('aice.aiproxy.routing_model_key_tip') }}</span>
+              </template>
             </a-form-model-item>
 
             <route-strategy-fields
@@ -25,21 +27,22 @@
               :target-model-ids="targetModelIds"
               :models="availableRouteModels" />
 
-            <a-form-model-item :label="$t('aice.aiproxy.wizard.set_targets')">
+            <a-form-model-item :label="$t('aice.aiproxy.routing_models')">
               <route-targets-panel
                 v-if="!modelsLoading"
                 v-model="targets"
                 :models="routeModels"
                 :max-targets="maxTargets"
                 :show-header="false"
-                @go-provider="goProviderList"
+                @go-provider="goProviderCreate"
                 @configure-provider="goProvider" />
-              <div slot="extra" class="text-color-help routing-binding-provider-hint">
+              <template slot="extra">
                 <routing-binding-provider-hint
+                  class="text-color-help"
                   :use-stack-create-link="false"
                   link-deployment
-                  @create-provider="goProviderList" />
-              </div>
+                  @create-provider="goProviderCreate" />
+              </template>
             </a-form-model-item>
           </a-form-model>
         </a-spin>
@@ -47,7 +50,7 @@
     </page-body>
     <page-footer>
       <template v-slot:right>
-        <a-button type="primary" :loading="loading" @click="handleSubmit">{{ $t('aice.aiproxy.create_route') }}</a-button>
+        <a-button type="primary" class="mr-2" :loading="loading" @click="handleSubmit">{{ $t('aice.aiproxy.create_route') }}</a-button>
         <a-button @click="handleCancel">{{ $t('dialog.cancel') }}</a-button>
       </template>
     </page-footer>
@@ -191,8 +194,8 @@ export default {
         this.loading = false
       }
     },
-    goProviderList () {
-      this.$router.push({ name: 'AiProviderList' })
+    goProviderCreate () {
+      this.$router.push({ name: 'AiProviderCreate' })
     },
     goProvider (providerId, reason = '') {
       const tab = reason === 'model_disabled' ? 'provider-models-list' : 'provider-api-keys-list'
