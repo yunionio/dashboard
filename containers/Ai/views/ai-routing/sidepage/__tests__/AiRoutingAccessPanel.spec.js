@@ -21,6 +21,9 @@ jest.mock('@Ai/constants/aiproxyResources', () => ({
   getAiproxyResourceScope: () => 'system',
   getAiproxyVirtualKeySelectParams: () => ({}),
 }), { virtual: true })
+jest.mock('@Ai/utils/aiproxyVirtualKeyForm', () => ({
+  virtualKeyAuthorizesRouting: () => true,
+}), { virtual: true })
 jest.mock('@Ai/utils/aiproxyEndpoint', () => ({
   buildOpenAIEndpointUrl: () => 'https://example.com/v1/chat/completions',
   resolveAiproxyAnthropicBaseUrl: () => Promise.resolve(''),
@@ -86,7 +89,7 @@ describe('AiRoutingAccessPanel', () => {
     const text = wrapper.text()
     expect(text).not.toContain('aice.aiproxy.reveal_api_key')
     expect(text).not.toContain('aice.aiproxy.playground.open')
-    expect(text).toContain('aice.aiproxy.routing_no_api_key_hint')
+    expect(text).toContain('aice.aiproxy.routing_access_hint')
     wrapper.destroy()
   })
 
@@ -96,7 +99,6 @@ describe('AiRoutingAccessPanel', () => {
     await wrapper.vm.$nextTick()
     const detail = wrapper.findComponent({ name: 'AiproxyClientAccessDetail' })
     expect(detail.props('virtualKey')).toBe('sk-0123456789abcdef')
-    expect(wrapper.text()).not.toContain('aice.aiproxy.routing_no_api_key_hint')
     wrapper.destroy()
   })
 })

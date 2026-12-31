@@ -16,6 +16,74 @@ jest.mock('@Ai/utils/aiproxyEndpoint', () => ({
 jest.mock('@Ai/utils/aiproxyVirtualKeyApi', () => ({
   revealVirtualKey: jest.fn().mockResolvedValue({ secret: 'sk-test', name: 'test-key' }),
 }), { virtual: true })
+jest.mock('@Ai/mixins/aiproxyVirtualKeySelectMixin', () => {
+  const { revealVirtualKey } = require('@Ai/utils/aiproxyVirtualKeyApi')
+  const { isPlaceholderApiKey } = require('@Ai/utils/aiproxyEndpoint')
+  const { extractAiproxyError } = require('@Ai/utils/aiproxyFormat')
+  const { hasPermission } = require('@/utils/auth')
+  return {
+    __esModule: true,
+    default: {
+      data () {
+        return {
+          selectedVirtualKeyId: '',
+          selectedVirtualKey: '',
+          virtualKeyExtraOpts: [],
+          virtualKeyLoading: false,
+          virtualKeyRevealError: '',
+          virtualKeyFetchPromise: null,
+          virtualKeyRequestSeq: 0,
+        }
+      },
+      methods: {
+        resolveVirtualKeyId (id) {
+          if (!id) return ''
+          if (typeof id === 'object') return String(id.key || id.id || '').trim()
+          return String(id).trim()
+        },
+        clearVirtualKeySelection () {
+          this.virtualKeyRequestSeq += 1
+          this.selectedVirtualKeyId = ''
+          this.selectedVirtualKey = ''
+          this.virtualKeyExtraOpts = []
+          this.virtualKeyRevealError = ''
+          this.virtualKeyFetchPromise = null
+          this.virtualKeyLoading = false
+        },
+        async onVirtualKeyChange (id) {
+          const virtualKeyId = this.resolveVirtualKeyId(id)
+          this.virtualKeyRequestSeq += 1
+          this.selectedVirtualKeyId = virtualKeyId
+          this.selectedVirtualKey = ''
+          this.virtualKeyExtraOpts = []
+          this.virtualKeyRevealError = ''
+          if (!virtualKeyId) {
+            this.clearVirtualKeySelection()
+            return ''
+          }
+          if (!hasPermission({ key: 'ai_virtual_keys_perform_reveal' })) {
+            this.virtualKeyRevealError = this.$t('aice.aiproxy.virtual_key_unavailable_hint')
+            return ''
+          }
+          this.virtualKeyLoading = true
+          try {
+            const entry = await revealVirtualKey(virtualKeyId)
+            this.selectedVirtualKey = entry.secret
+            this.virtualKeyExtraOpts = entry.name
+              ? [{ id: virtualKeyId, name: entry.name }]
+              : []
+            return entry.secret
+          } catch (e) {
+            this.virtualKeyRevealError = extractAiproxyError(e) || this.$t('aice.aiproxy.reveal_failed')
+            return ''
+          } finally {
+            this.virtualKeyLoading = false
+          }
+        },
+      },
+    },
+  }
+}, { virtual: true })
 jest.mock('@Ai/utils/aiproxyFormat', () => ({
   extractAiproxyError: jest.fn(() => ''),
 }), { virtual: true })
@@ -147,6 +215,18 @@ describe('AiChat playground', () => {
     wrapper.vm.handleComposerKeydown(composing)
     expect(composing.preventDefault).not.toHaveBeenCalled()
     expect(handleSend).toHaveBeenCalledTimes(1)
+    wrapper.destroy()
+  })
+
+  it('reveals virtual key secret when selecting API key in chat test', async () => {
+    const { revealVirtualKey } = require('@Ai/utils/aiproxyVirtualKeyApi')
+    revealVirtualKey.mockResolvedValue({ secret: 'sk-0123456789abcdef', name: 'glb-test' })
+    const wrapper = mountChat()
+    await flushPromises()
+    await wrapper.vm.onVirtualKeySelectChange('e8d29b93-4023-4b79-875c-be056804049f')
+    await flushPromises()
+    expect(revealVirtualKey).toHaveBeenCalledWith('e8d29b93-4023-4b79-875c-be056804049f')
+    expect(wrapper.vm.selectedVirtualKey).toBe('sk-0123456789abcdef')
     wrapper.destroy()
   })
 

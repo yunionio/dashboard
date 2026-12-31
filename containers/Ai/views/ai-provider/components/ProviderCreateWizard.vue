@@ -15,8 +15,8 @@
         ref="form"
         :model="form"
         :rules="rules"
-        :label-col="{ span: 4 }"
-        :wrapper-col="{ span: wrapperColSpan }">
+        :label-col="formLabelCol"
+        :wrapper-col="formWrapperCol">
         <div v-show="currentStep === 0" class="provider-create-connection-step">
           <a-divider orientation="left">{{ $t('aice.aiproxy.wizard.step_connection') }}</a-divider>
           <provider-connection-fields :form="form" />
@@ -179,8 +179,17 @@ export default {
     }
   },
   computed: {
-    wrapperColSpan () {
-      return this.compact ? 20 : 16
+    formLabelCol () {
+      if (this.compact) {
+        return { span: 4 }
+      }
+      return { md: { span: 6 }, xl: { span: 4 }, xxl: { span: 2 } }
+    },
+    formWrapperCol () {
+      if (this.compact) {
+        return { span: 20 }
+      }
+      return { md: { span: 18 }, xl: { span: 20 }, xxl: { span: 22 } }
     },
     showWizardBody () {
       return !(this.showDoneCard && this.completed)
@@ -533,9 +542,3 @@ export default {
   },
 }
 </script>
-
-<style lang="less" scoped>
-.provider-create-done {
-  max-width: 780px;
-}
-</style>

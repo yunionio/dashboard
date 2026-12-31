@@ -190,7 +190,6 @@ export function buildCodexClimcExample ({
   const lines = []
   pushShellComment(lines, comments.mkdir)
   lines.push('mkdir -p ~/.codex-aiproxy')
-  lines.push('')
   pushShellComment(lines, comments.climc)
   lines.push('climc ai-codex-config \\')
   lines.push(`  --virtual-key ${vk} \\`)
@@ -199,7 +198,6 @@ export function buildCodexClimcExample ({
     lines.push(`  --routing ${routing} \\`)
   }
   lines.push('  --codex-home ~/.codex-aiproxy')
-  lines.push('')
   pushShellComment(lines, comments.launch)
   lines.push('source ~/.codex-aiproxy/aiproxy.env && CODEX_HOME=~/.codex-aiproxy codex --cd "$PWD"')
   return lines.join('\n')

@@ -23,6 +23,13 @@ jest.mock('@Ai/utils/aiproxyRouteCreate', () => ({
     DEPLOYMENT: 'deployment',
   },
   routeModelReasonLabelKey: reason => `aice.aiproxy.route_model_reason.${reason}`,
+  formatRouteTargetsOrderSummary: (targets = [], resolveModelName = () => '-') => {
+    const rows = (Array.isArray(targets) ? targets : [])
+      .filter(item => item && String(item.ai_model_id || '').trim())
+    if (!rows.length) return '-'
+    const sorted = rows.slice().sort((a, b) => (Number(a.priority) || 0) - (Number(b.priority) || 0))
+    return resolveModelName(sorted[0])
+  },
 }), { virtual: true })
 
 const STUBS = {
@@ -44,6 +51,7 @@ const STUBS = {
     template: '<button :disabled="disabled" :title="title" @click="$emit(\'click\')"><slot /></button>',
   },
   'a-tag': { template: '<span><slot /></span>' },
+  'a-tooltip': { template: '<div><slot /></div>' },
   'a-icon': true,
   'aiproxy-provider-icon': {
     props: ['providerKey', 'size'],
@@ -129,7 +137,7 @@ describe('RouteTargetsEditor', () => {
     expect(wrapper.vm.normalizedTargets).toHaveLength(1)
     expect(wrapper.vm.providerOptions.map(provider => provider.providerId)).toEqual(['p1', 'p2'])
     expect(wrapper.findAll('.route-target-card')).toHaveLength(1)
-    expect(wrapper.find('.route-target-rule-hint').text()).toContain('aice.aiproxy.route_targets_priority_weight_hint')
+    expect(wrapper.find('.route-target-meta-hint').text()).toContain('aice.aiproxy.route_targets_priority_weight_hint')
     const selects = wrapper.findAll('.select-stub')
     expect(selects).toHaveLength(3)
     expect(selects.at(0).attributes('data-disabled')).toBeUndefined()
